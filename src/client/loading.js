@@ -23,6 +23,7 @@ export async function loadGame() {
 
   await Promise.all([
     document.fonts.load('20px "Bagel Fat One"', "Aşğİ"),
+    document.fonts.load('700 20px "Cinzel"', "Aşğİ"),
     document.fonts.load("600 20px Gabarito", "Aş"),
     document.fonts.load("900 20px Gabarito", "Aş"),
   ]).catch(() => {});

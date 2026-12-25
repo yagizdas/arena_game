@@ -17,6 +17,7 @@ import {
 import { TAU, easeOutBack, smoothstep } from "../../core/math.js";
 import { TEAM_THREE_COLORS } from "../../data/colors.js";
 import { createBuilder } from "./builder.js";
+import { world } from "../current-map.js";
 import { MAX_DEBRIS, MAX_PARTS } from "./constants.js";
 
 const PART_VERTEX_GLSL = `attribute vec4 tag;uniform mat4 uP[${MAX_PARTS}];uniform mat4 uB;uniform vec2 uBend;uniform float uT,uStill;
@@ -75,12 +76,13 @@ vN2=normalize(transformedNormal);vV2=-mvPosition.xyz;`,
         else if(k==7.){vec2 q=vU*vec2(7.,8.);vec2 f=fract(q);float l=max(step(f.x,.05),step(f.y,.07));float t=fract(sin(dot(floor(q),vec2(12.9,78.2)))*43758.5);diffuseColor.rgb=mix(vec3(.27,.30,.36)*(.85+.3*t),vec3(.12),l);
           float gl=step(.72,fract(t*5.3))*lamp(t*.9);diffuseColor.rgb*=1.-gl*.6;em=vec3(1.,.48,.15)*gl*.6*(1.-l)*smoothstep(1.,.2,length(f-.5)*1.3);}
         else if(k==8.){vec2 q=vU*w;vec2 f=fract(q);float l=max(step(f.x,.14),step(f.y,.14));float on=lamp(ph+floor(vU.y*1.9)*.31);diffuseColor.rgb=mix(mix(vec3(.10,.13,.16),vec3(.16,.08,.03),on),vec3(.34,.15,.10),l);em=mix(vec3(1.,.40,.10),vec3(1.,.60,.22),clamp(vU.y*.4,0.,1.))*on*(1.-l)*.9;}
-        diffuseColor.rgb+=uFlash*.5;em+=uFlash*vec3(.25,.2,.15); }`,
+        ${world.currentMap ? "" : "if(k<.5||k>8.5){vec3 wn=normalize((vec4(normalize(vN2),0.)*viewMatrix).xyz);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.50,.60),smoothstep(.6,.85,wn.y)*.8);}"}
+        diffuseColor.rgb*=.90;diffuseColor.rgb+=uFlash*.5;em+=uFlash*vec3(.25,.2,.15); }`,
       )
       .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance+=em;");
   };
 
-  t.customProgramCacheKey = () => "bina";
+  t.customProgramCacheKey = () => `bina${world.currentMap}`;
 
   const i = new MeshDepthMaterial({
     depthPacking: RGBADepthPacking,

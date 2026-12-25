@@ -59,7 +59,7 @@
   font-size: 17px;
 }
 #v-champs p {
-  color: #ffeacbd0;
+  color: #e9e2d2d0;
 }
 
 /* yama notları */
@@ -70,14 +70,14 @@
   overflow: auto;
   padding: 22px 22px 20px;
   scrollbar-width: thin;
-  scrollbar-color: #ffeacb50 transparent;
+  scrollbar-color: #e9e2d250 transparent;
 }
 #news h2 {
   font-size: 30px;
   margin-bottom: 12px;
 }
 #news details {
-  border-top: 2px solid #ffeacb1f;
+  border-top: 2px solid #e9e2d21f;
 }
 #news summary {
   display: grid;
@@ -97,7 +97,7 @@
 }
 #news summary time {
   grid-column: 1 / 3;
-  color: #ffeacb90;
+  color: #e9e2d290;
   font-size: 13.5px;
 }
 #news summary:hover span {
@@ -125,16 +125,16 @@
   height: 10px;
   margin-top: 8px;
   border-radius: 50%;
-  background: #ffeacb55;
+  background: #e9e2d255;
 }
 #news li b {
   margin-left: 8px;
 }
 #news em {
   padding: 1px 8px 2px;
-  border-radius: 99px;
+  border-radius: 4px;
   font: 800 12.5px/1.3 var(--text);
-  background: #ffeacb2b;
+  background: #e9e2d22b;
 }
 #news em.yeni {
   background: var(--gold);
@@ -150,7 +150,7 @@
   margin-top: 3px;
   font-size: 15px;
   line-height: 1.35;
-  color: #ffeacbd8;
+  color: #e9e2d2d8;
 }
 
 /* fan art */
@@ -165,7 +165,7 @@
   font-size: 26px;
   writing-mode: vertical-rl;
   rotate: 180deg;
-  text-shadow: 0 1px 10px #120700;
+  text-shadow: 0 1px 10px #040a10;
 }
 #arts .row {
   display: flex;
@@ -181,8 +181,8 @@
   height: 132px;
   padding: 0;
   overflow: hidden;
-  border-radius: 18px;
-  box-shadow: 0 6px 18px #12070080;
+  border-radius: 4px;
+  box-shadow: 0 6px 18px #040a1080;
 }
 #arts img {
   width: 100%;
@@ -202,7 +202,7 @@
   text-align: left;
   color: #fff;
   font-size: 15px;
-  background: linear-gradient(#12070000, #120700d0 55%);
+  background: linear-gradient(#040a1000, #040a10d0 55%);
 }
 #art {
   z-index: 26;
@@ -213,7 +213,7 @@
   width: 100%;
   max-height: calc(100dvh - 250px);
   object-fit: contain;
-  border-radius: 18px;
+  border-radius: 4px;
   margin-bottom: 16px;
 }
 #art h2 {
@@ -272,7 +272,7 @@
   flex: 0 1 104px;
   min-width: 0;
   text-align: center;
-  text-shadow: 0 1px 8px #120700;
+  text-shadow: 0 1px 8px #040a10;
 }
 .picks .face {
   display: grid;
@@ -280,12 +280,12 @@
   width: 60px;
   height: 60px;
   border-radius: 50%;
-  background: #1f0f05b0;
-  box-shadow: 0 0 0 3px #ffeacb40;
+  background: #0a131cb0;
+  box-shadow: 0 0 0 3px #e9e2d240;
 }
 .picks .face b {
   font: 400 26px/1 var(--fat);
-  color: #ffeacb70;
+  color: #e9e2d270;
 }
 .picks .face .pf {
   width: 60px;
@@ -312,7 +312,7 @@
   line-height: 1.2;
 }
 .picks .who small {
-  color: #ffeacbc0;
+  color: #e9e2d2c0;
   font-size: 13px;
 }
 .picks .me .who b {
@@ -325,7 +325,7 @@
   width: 250px;
   padding: 10px 18px 14px;
   background: var(--panel);
-  border-radius: 24px;
+  border-radius: 5px;
   text-align: center;
 }
 .clock p {
@@ -338,14 +338,14 @@
 .clock i {
   width: 100%;
   height: 8px;
-  border-radius: 9px;
-  background: linear-gradient(90deg, var(--gold) var(--v, 100%), #ffeacb26 var(--v, 100%));
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--gold) var(--v, 100%), #e9e2d226 var(--v, 100%));
 }
 .soon .clock time {
   color: #ff6a55;
 }
 .soon .clock i {
-  background: linear-gradient(90deg, #ff6a55 var(--v, 100%), #ffeacb26 var(--v, 100%));
+  background: linear-gradient(90deg, #ff6a55 var(--v, 100%), #e9e2d226 var(--v, 100%));
 }
 #lock {
   grid-area: 2/2/3/3;
@@ -353,7 +353,7 @@
   z-index: 1;
   min-width: 240px;
   font-size: 20px;
-  box-shadow: 0 8px 26px #120700a0;
+  box-shadow: 0 8px 26px #040a10a0;
 }
 #strip button:disabled {
   opacity: 1;

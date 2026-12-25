@@ -4,6 +4,8 @@ import { selectChampion, showMessage } from "./client/menu.js";
 import { app } from "./client/state.js";
 import * as state from "./client/state.js";
 import { $, bodyEl } from "./core/dom.js";
+import { createPost } from "./render/post.js";
+import { installSurfaceLook } from "./render/surface.js";
 
 // Test handles; esbuild drops this from the published page.
 if (__DEBUG__) {
@@ -13,6 +15,8 @@ if (__DEBUG__) {
 if (app.renderer) {
   app.renderer.toneMapping = NeutralToneMapping;
   app.renderer.toneMappingExposure = 1;
+  installSurfaceLook();
+  app.post = createPost(app.renderer);
   app.renderer.shadowMap.enabled = true;
   app.renderer.shadowMap.type = PCFShadowMap;
   loadGame().catch((A) => {

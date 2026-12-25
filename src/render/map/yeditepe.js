@@ -211,16 +211,21 @@ export const campusGroundWeights = (x, z) => {
   return [paved ? 1 : 0, 0, brick];
 };
 
-// Large pale slabs, one quiet border line along the lane, plain lawn and a plain path.
+// Large worn slabs, one quiet border line along the lane, dry lawn and a plain path.
 export const CAMPUS_GROUND_GLSL = `
-      { float pv=smoothstep(.4,.6,S.r),bk=smoothstep(.4,.6,S.b);
-        vec3 G0=mix(vec3(.125,.190,.095),vec3(.150,.220,.112),b.r)*(.94+.12*bl);
-        vec2 q=vec2(p.x/3.+.5*step(.5,fract(p.y*.25)),p.y/2.),id=floor(q),f=abs(fract(q)-.5);float hh=fract(sin(dot(id,vec2(12.99,78.23)))*43758.5);
-        vec3 P0=mix(vec3(.375,.36,.33),vec3(.405,.388,.355),hh)*(.96+.08*c.g);P0*=1.-.13*max(smoothstep(.488,.498,f.x),smoothstep(.482,.497,f.y));
-        float bd=smoothstep(5.3,5.24,abs(p.y))*smoothstep(4.96,5.02,abs(p.y))*step(abs(p.x),36.);P0=mix(P0,vec3(.235,.285,.31),bd*.75);
-        vec3 B0=mix(vec3(.29,.255,.215),vec3(.32,.28,.24),b.r)*(.95+.1*c.g);
+      { float n1=(b.r-.5)*.5+(c.r-.5)*.35,pv=smoothstep(.36,.64,S.r+n1*.22),bk=smoothstep(.34,.66,S.b+n1*.5);
+        vec3 G0=mix(vec3(.110,.145,.074),vec3(.180,.205,.100),smoothstep(.25,.75,b.r))*(.70+.55*bl)*(1.+lit*.5);
+        G0=mix(G0,vec3(.20,.15,.075)*(.75+.5*c.g),smoothstep(.62,.8,a.r*.6+c.r*.4)*.55);
+        vec2 q=vec2(p.x/3.4+.5*step(.5,fract(p.y*.2)),p.y/2.5),id=floor(q),g=fract(q)-.5,f=abs(g)+(c.r-.5)*.022;float hh=fract(sin(dot(id,vec2(12.99,78.23)))*43758.5),h2=fract(hh*57.3);
+        vec3 P0=mix(vec3(.276,.266,.250),vec3(.306,.295,.275),hh)*(.80+.38*c.g)*(.86+.28*a.r);
+        float gap=max(smoothstep(.474,.494,f.x),smoothstep(.462,.490,f.y));
+        P0*=1.+.11*(smoothstep(.40,.48,-g.x)+smoothstep(.38,.47,g.y))-.10*(smoothstep(.40,.48,g.x)+smoothstep(.38,.47,-g.y));
+        P0*=1.-.24*smoothstep(.024,.0,abs(texture2D(nz,p*.10+hh).r-.47))*step(.8,h2);
+        P0=mix(P0,vec3(.075,.085,.045)*(.7+.6*c.g),gap*.42);
+        float bd=smoothstep(5.3,5.24,abs(p.y))*smoothstep(4.96,5.02,abs(p.y))*step(abs(p.x),36.);P0=mix(P0,vec3(.105,.120,.135)*(.8+.4*c.g),bd*.8);
+        vec3 B0=mix(vec3(.205,.176,.142),vec3(.262,.226,.182),b.r)*(.76+.45*c.g)*mix(1.,tr,.35);
         col=mix(G0,B0,bk);col=mix(col,P0,pv);
-        float ed=max(pv*(1.-pv),bk*(1.-bk))*4.;col=mix(col,vec3(.33,.31,.275),ed*.6); }`;
+        float ed=pv*(1.-pv)*4.;col*=1.-.22*ed; }`;
 
 // Three faculties behind the courtyard and one in each base. Nothing stands between them and the
 // lane, and nothing at all in front of it, so the play area stays easy to read.

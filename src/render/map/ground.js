@@ -9,20 +9,19 @@ import {
   LinearFilter,
   Matrix4,
   Mesh,
-  MeshBasicMaterial,
   MeshLambertMaterial,
   MeshPhongMaterial,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { smoothstep } from "../../core/math.js";
 import { ARENA } from "../../data/arena.js";
 import { world } from "../current-map.js";
-import { MAP_BOUNDS, MAP_DEPTH, MAP_WIDTH, WATER_Y } from "./bounds.js";
+import { MAP_BOUNDS, MAP_DEPTH, MAP_WIDTH } from "./bounds.js";
 import { stripAttributes } from "./geometry.js";
 import { createGroundNormalMap } from "./ground-texture.js";
-import { color, glslColor, valueNoise } from "./helpers.js";
+import { color, glslColor } from "./helpers.js";
 import { groundHeight, groundWeights } from "./terrain.js";
 import { createPitTexture } from "./theme.js";
+import { SNOW_CAP_GLSL, WINTER_GROUND_GLSL } from "./winter.js";
 import { CAMPUS_GROUND_GLSL } from "./yeditepe.js";
 import { NOISE_GLSL } from "../shaders/noise.js";
 
@@ -56,13 +55,7 @@ export function buildGround(map) {
       const f = MAP_BOUNDS.x0 + (z + 0.5) / WEIGHT_SCALE;
       const J = MAP_BOUNDS.z0 + (k + 0.5) / WEIGHT_SCALE;
       const y = groundWeights(f, J);
-      let $ = weightHeights[k * weightWidth + z];
-      if (!world.currentMap && y[1] > 0.1) {
-        $ = Math.max(
-          $,
-          y[1] * 0.34 * smoothstep(0.42, 0.7, valueNoise(f * 0.42 + 70, J * 0.42)) * (1 - y[2] * 0.6),
-        );
-      }
+      const $ = weightHeights[k * weightWidth + z];
       weightPixels[Z] = y[0] * 255;
       weightPixels[Z + 1] = y[1] * 255;
       weightPixels[Z + 2] = y[2] * 255;
@@ -89,17 +82,12 @@ export function buildGround(map) {
   const columns = MAP_WIDTH / 1.5;
   const groundPositions = [];
   const groundIndex = [];
-  const waterPositions = [];
-  const waterDepths = [];
-  const waterIndex = [];
 
   for (const k of rows) {
     for (let Z = 0; Z <= columns; Z++) {
       const z = MAP_BOUNDS.x0 + Z * 1.5;
       const f = groundHeight(z, k);
       groundPositions.push(z, f, k);
-      waterPositions.push(z, WATER_Y, k);
-      waterDepths.push(WATER_Y - f);
     }
   }
 
@@ -111,9 +99,6 @@ export function buildGround(map) {
       const y = J + 1;
       const $ = [z, J, f, f, J, y];
       groundIndex.push(...$);
-      if (Math.max(waterDepths[z], waterDepths[f], waterDepths[J], waterDepths[y]) > -0.1) {
-        waterIndex.push(...$);
-      }
     }
   }
 
@@ -142,12 +127,14 @@ varying vec3 vG;`,
 
   const groundMaterial = new MeshLambertMaterial();
 
+  groundMaterial.customProgramCacheKey = () => `ground${world.currentMap}`;
   groundMaterial.onBeforeCompile = (k) => {
     Object.assign(k.uniforms, {
       splat: {
         value: weightTexture,
       },
       nz: noiseUniform,
+      time: timeUniform,
       track: {
         value: groundNormalMap,
       },
@@ -157,7 +144,7 @@ varying vec3 vG;`,
       .replace(
         "#include <common>",
         `#include <common>
-varying vec3 vG;uniform sampler2D splat,nz,track;`,
+varying vec3 vG;uniform sampler2D splat,nz,track;uniform float time;`,
       )
       .replace(
         "#include <map_fragment>",
@@ -182,7 +169,8 @@ varying vec3 vG;uniform sampler2D splat,nz,track;`,
       float peb=smoothstep(.62,.72,texture2D(nz,p*.17).b)*step(.62,texture2D(nz,p*.021+.5).g+b.r*.3);col=mix(col,${glslColor("#a89878")}*(.7+c.g*.5),peb*.12*max(dirt*.5,trail));
       float mud=smoothstep(-.02,-.3,vG.y+(c.r-.5)*.14);col=mix(col,${glslColor("#3d2f1e")}*(.8+.4*c.g),mud*.9);
       float far=smoothstep(50.,70.,abs(p.x))+smoothstep(-22.,-34.,p.y);col*=1.-.3*clamp(far,0.,1.);
-${world.currentMap ? CAMPUS_GROUND_GLSL : ""}
+${world.currentMap ? CAMPUS_GROUND_GLSL : WINTER_GROUND_GLSL}
+      col*=.80+.34*smoothstep(.34,.62,texture2D(nz,p*.0085+vec2(time*.0011,time*.0004)).r);
       diffuseColor.rgb=col*mix(vec3(.30,.27,.33),vec3(1.),S.a);`,
       );
   };
@@ -199,61 +187,6 @@ ${world.currentMap ? CAMPUS_GROUND_GLSL : ""}
   addMesh(groundGeometry, groundMaterial, {
     receiveShadow: true,
   });
-
-  const waterGeometry = new BufferGeometry();
-  waterGeometry.setAttribute("position", new Float32BufferAttribute(waterPositions, 3));
-  waterGeometry.setAttribute("dep", new Float32BufferAttribute(waterDepths, 1));
-  waterGeometry.setIndex(waterIndex);
-
-  const waterMaterial = new MeshBasicMaterial({
-    transparent: true,
-    depthWrite: false,
-  });
-
-  waterMaterial.onBeforeCompile = (k) => {
-    Object.assign(k.uniforms, {
-      nz: noiseUniform,
-      time: timeUniform,
-    });
-    injectGroundUniforms(k);
-    k.vertexShader = k.vertexShader
-      .replace(
-        "#include <common>",
-        `#include <common>
-attribute float dep;varying float vD;`,
-      )
-      .replace(
-        "#include <begin_vertex>",
-        `#include <begin_vertex>
-vD=dep;`,
-      );
-    k.fragmentShader = k.fragmentShader
-      .replace(
-        "#include <common>",
-        `#include <common>
-varying vec3 vG;varying float vD;uniform sampler2D nz;uniform float time;`,
-      )
-      .replace(
-        "#include <map_fragment>",
-        `
-      vec2 p=vG.xz;float t=time*.012;
-      float r1=texture2D(nz,p*vec2(.022,.06)+vec2(t,t*.6)).r,r2=texture2D(nz,p*vec2(.06,.21)+vec2(-t*1.4,t)).r,r3=texture2D(nz,p*vec2(.13,.52)+vec2(t*2.,-t*1.6)).r,r4=texture2D(nz,p*vec2(.13,.52)+vec2(t*2.,-t*1.6+.012)).r;
-      float w=r1*.55+r2*.3+r3*.15,d=vD+(r2-.5)*.12,rip=clamp((r3-r4)*5.,-1.,1.);
-      vec3 col=mix(${glslColor("#6b5d3a")},${glslColor("#2f4239")},smoothstep(.05,.75,d));
-      col=mix(col,${glslColor("#b58e6c")},smoothstep(.25,.85,w)*.28);col*=1.+rip*.12;col+=${glslColor("#ffd9a0")}*smoothstep(.35,.95,rip)*smoothstep(.45,.7,r1)*.28*smoothstep(.2,.6,d);
-      float lap=smoothstep(.055,.0,abs(d-.07-.03*sin(time*.7+p.x*.8)));col+=${glslColor("#d8b890")}*lap*.3;
-      diffuseColor=vec4(col,smoothstep(-.02,.22,d)*.94);`,
-      );
-  };
-
-  if (waterIndex.length) {
-    addMesh(waterGeometry, waterMaterial, {
-      renderOrder: -6,
-    });
-  } else {
-    waterGeometry.dispose();
-    waterMaterial.dispose();
-  }
 
   {
     const k = new CircleGeometry(1, 56).rotateX(-Math.PI / 2);
@@ -316,7 +249,7 @@ varying vec3 vG;varying vec4 vP;varying vec2 vL;uniform sampler2D nz;` + NOISE_G
   textures.push(L);
   addDecal(L, ARENA.PIT[0], 0.014, ARENA.PIT[1], 11, 7.3, 0).material.opacity = 0.6;
 
-  const finishWater = (k) => {
+  const finishSolid = (k) => {
     k.uniforms.nz = noiseUniform;
     injectGroundUniforms(k);
     k.fragmentShader = k.fragmentShader
@@ -328,7 +261,7 @@ varying vec3 vG;uniform sampler2D nz;`,
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
-{vec3 gn=abs(normalize(cross(dFdx(vG),dFdy(vG))));vec4 q=gn.y>.6?texture2D(nz,vG.xz*.45):gn.x>gn.z?texture2D(nz,vG.zy*.45):texture2D(nz,vG.xy*.45);diffuseColor.rgb*=(.72+.4*q.g+.24*q.r)*mix(.55,1.,smoothstep(-.1,.45,vG.y));}`,
+{vec3 gn=abs(normalize(cross(dFdx(vG),dFdy(vG))));vec4 q=gn.y>.6?texture2D(nz,vG.xz*.45):gn.x>gn.z?texture2D(nz,vG.zy*.45):texture2D(nz,vG.xy*.45);diffuseColor.rgb*=(.72+.4*q.g+.24*q.r)*mix(.5,1.,smoothstep(-.1,.7,vG.y));${world.currentMap ? "" : SNOW_CAP_GLSL}}`,
       );
   };
 
@@ -336,7 +269,8 @@ varying vec3 vG;uniform sampler2D nz;`,
     vertexColors: true,
   });
 
-  litMaterial.onBeforeCompile = finishWater;
+  litMaterial.customProgramCacheKey = () => `solid${world.currentMap}`;
+  litMaterial.onBeforeCompile = finishSolid;
 
   const shinyMaterial = new MeshPhongMaterial({
     vertexColors: true,

@@ -79,8 +79,8 @@ export function createSea() {
 export function createHills() {
   const A = new Group();
   [
-    [-68, 7.5, "#4b3220", 3],
-    [-52, 4, "#3a2515", 9],
+    [-68, 7.5, "#3d5169", 3],
+    [-52, 4, "#26374b", 9],
   ].forEach(([e, t, i, n]) => {
     const o = new PlaneGeometry(240, 1, 160, 1);
     const a = o.attributes.position;
@@ -188,7 +188,7 @@ function createTree(seed, height, radius) {
 
 export function createTrees(scene) {
   const e = new MeshLambertMaterial({
-    color: "#4a2a14",
+    color: "#2a2f38",
   });
   [
     [-8.6, -4.6, 9.5, 1.05, 11],
@@ -212,9 +212,9 @@ export function createRock(scene) {
   const i = new Vector3();
   const n = [];
   const s = new Color();
-  const o = new Color("#2a1405");
-  const a = new Color("#8a5420");
-  const c = new Color("#4c3f17");
+  const o = new Color("#1c222b");
+  const a = new Color("#6b747f");
+  const c = new Color("#a9b8c8");
   const r = (d, u, w) => {
     const F = Math.sin(d * 127.1 + u * 311.7 + w * 74.7) * 43758.5453;
     return F - Math.floor(F);

@@ -167,6 +167,7 @@ export function drawLobby(dt) {
   app.lobby.w.motes?.update?.(dt);
   aimLobbyLight();
   app.renderer.render(app.lobby.w.scene, camera);
+  app.post.apply("menu", app.lobby.t);
   overlay.clearRect(0, 0, app.viewWidth, app.viewHeight);
   overlay.textAlign = "center";
   overlay.lineJoin = "round";
@@ -178,7 +179,7 @@ export function drawLobby(dt) {
       const o = ((1 - lobbyPoint.y) / 2) * app.viewHeight;
       overlay.font = "700 17px Gabarito";
       overlay.lineWidth = 4;
-      overlay.strokeStyle = "#1f0f05c0";
+      overlay.strokeStyle = "#0a131cc0";
       overlay.strokeText(n.name, s, o);
       overlay.fillStyle = n.team ? "#ffb0a6" : "#a9ccff";
       overlay.fillText(n.name, s, o);

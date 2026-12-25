@@ -8,8 +8,8 @@ import { color } from "./helpers.js";
 // Tall grass you can hide in. Blades sway, lean away from whoever walks through, and thin
 // out while my champion stands inside so that I still see myself.
 const PALETTES = [
-  { root: "#22433c", tip: "#7fa888", other: "#5d8c78", flower: "#d9c7d6" },
-  { root: "#2d5230", tip: "#93b06a", other: "#6d955a", flower: "#e6dcae" },
+  { root: "#16303a", tip: "#6f93a0", other: "#4f7a86", flower: "#c8d8e2" },
+  { root: "#27381d", tip: "#9a9a52", other: "#74833f", flower: "#d9bd72" },
 ];
 const BLADES_PER_AREA = 15;
 const STEPS = 3;

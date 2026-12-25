@@ -2,7 +2,6 @@ import { Mesh, MeshLambertMaterial, PlaneGeometry } from "three";
 import { ARENA, WALL_SEGMENTS } from "../../data/arena.js";
 import { SIDE_COLORS } from "../../data/colors.js";
 import { world } from "../current-map.js";
-import { WATER_Y } from "./bounds.js";
 import { box, cylinder } from "./geometry.js";
 import { color, valueNoise } from "./helpers.js";
 import { createSquareTree } from "./square-tree.js";
@@ -111,6 +110,16 @@ export function buildProps(map) {
     ...ARENA.CAMPS.map(([k, Z], z) => [k, Z, 3.5, 2.95, 9, "#8b7257", 31 + z]),
   );
 
+  // the edge of the causeway: one low, even row of kerb stones
+  for (let i = 0; i < (world.currentMap ? 0 : 60); i++) {
+    const x = -57.5 + i * 1.95;
+    addStatic(box(1.86, 0.44 + random() * 0.07, 0.62, random() < 0.5 ? "#6d7680" : "#78818a", 0, 0.16, 0), x, 6.22, (random() - 0.5) * 0.05, 1, {
+      r: 0.5,
+      dark: 0.35,
+      y: 0,
+    });
+  }
+
   // a few trees far behind the lane, none in front of it
   const trees = world.currentMap
     ? [
@@ -155,7 +164,7 @@ export function buildProps(map) {
     !paths.some((f) => Math.abs(f[0] - k) < 4 && Math.hypot(f[0] - k, f[1] - Z) < f[2] * 0.8 + z);
 
   // thin on purpose: grass only hints at the edges
-  const grassDensity = density * (world.currentMap ? 0.05 : 0.18);
+  const grassDensity = density * 0.05;
 
   for (let k = 0, Z = 13500 * grassDensity; k < Z; k++) {
     const z = (random() - 0.5) * 124;
@@ -179,52 +188,6 @@ export function buildProps(map) {
         y > 0.5
           ? ["#74835f", "#667a58", "#7f8a66"][(random() * 3) | 0]
           : ["#8d9376", "#838c6c", "#7a8567"][(random() * 3) | 0],
-      );
-    }
-  }
-
-  for (let k = 0, Z = 7000 * grassDensity; k < Z; k++) {
-    const z = (random() - 0.5) * 156;
-    const f = -34 + random() * 48;
-    const J = world.currentMap ? 99 : shoreDistance(z, f);
-    const y = groundHeight(z, f);
-    if (
-      !(f < -18 || f > 6.5 || Math.abs(z) > 57) ||
-      J > (f > 6 ? 0.3 : 4) ||
-      y < -0.45 ||
-      !qe(z, f, 0.2) ||
-      (f > 6 && Math.abs(z) > 35.5 && Math.abs(z) < 51) ||
-      valueNoise(z * 0.3 + 20, f * 0.3) < (f > 6 ? 0.34 : 0.3)
-    ) {
-      continue;
-    }
-    const v = f > 6 ? 0.6 : 1.15;
-    addFoliage(
-      random() < 0.22 ? "cat" : "reed",
-      z,
-      f,
-      1 + random() * 0.5,
-      v * (0.7 + random() * 0.45),
-      random() < 0.6 ? "#8f9a86" : "#7f8c78",
-    );
-  }
-
-  for (let k = 0; k < 260 * grassDensity; k++) {
-    const Z = (random() - 0.5) * 150;
-    const z = random() < 0.5 ? 7.4 + random() * 7 : -23 - random() * 9;
-    if (!(
-      groundHeight(Z, z) > -0.75 ||
-      valueNoise(Z * 0.22, z * 0.25 + 60) < 0.5 ||
-      (z > 6 && Math.abs(Z) > 36 && Math.abs(Z) < 51)
-    )) {
-      addFoliage(
-        random() < 0.2 ? "lilyf" : "lily",
-        Z,
-        z,
-        0.28 + random() * 0.34,
-        0.6,
-        random() < 0.5 ? "#ffffff" : "#d8e0a0",
-        WATER_Y + 0.03,
       );
     }
   }

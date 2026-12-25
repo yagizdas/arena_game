@@ -1,0 +1,177 @@
+/* The look of the frames: dark steel, one thin bronze line, engraved headings. Loaded last. */
+.panel,
+#bar,
+#score,
+#mapbox,
+#mine,
+#shop,
+#tip,
+.clock {
+  background: linear-gradient(#122130f0, #08111af2 60%);
+  border: 1px solid var(--edge);
+  box-shadow:
+    inset 0 0 0 2px #060d14,
+    inset 0 0 0 3px #7d6a4230,
+    0 10px 34px #02060a90;
+}
+h1,
+h2,
+h3 {
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+h1,
+.panel h2 {
+  color: #f1e6cb;
+}
+button,
+button.big.cream {
+  background: linear-gradient(#22384a, #14232f);
+  color: var(--cream);
+  box-shadow:
+    inset 0 0 0 1px var(--edge),
+    inset 0 1px 0 1px #ffffff14;
+}
+button:hover,
+button.big.cream:hover {
+  background: linear-gradient(#2d4a60, #1a2e3e);
+}
+button.big {
+  background: linear-gradient(#c93a34, #8c1c20);
+  color: #fff4e2;
+  box-shadow:
+    inset 0 0 0 1px #e0a868,
+    inset 0 1px 0 1px #ffffff26,
+    0 4px 14px #02060a80;
+  text-shadow: 0 1px 2px #0008;
+}
+button.big:hover:not(:disabled) {
+  background: linear-gradient(#dc4a40, #a32429);
+}
+button.plain {
+  background: #e9e2d212;
+  box-shadow: inset 0 0 0 1px #e9e2d22e;
+}
+input:not([type]),
+input[type="text"],
+.field input,
+#rchat input {
+  background: #050b11;
+  color: var(--cream);
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+::placeholder {
+  color: #e9e2d280;
+}
+kbd {
+  background: #22384a;
+  color: var(--cream);
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+
+/* abilities: a dark plate with a bronze sign on it */
+.ab,
+.sm .ab,
+.tile {
+  background: radial-gradient(circle at 50% 32%, #2b4357, #101c27 78%);
+  color: #ecd9ab;
+  box-shadow:
+    inset 0 0 0 1px #060d14,
+    inset 0 0 0 2px var(--edge),
+    0 2px 6px #02060a90;
+}
+.ab:hover {
+  background: radial-gradient(circle at 50% 32%, #395a74, #162735 78%);
+}
+.kr .ab,
+.tile.ult {
+  background: radial-gradient(circle at 50% 32%, #a8382f, #3d0f14 82%);
+  color: #ffe6bd;
+}
+#hud .ab.passive,
+#cskills .tile.passive,
+.tile.pas {
+  background: radial-gradient(circle at 50% 32%, #57492a, #1d1a12 82%);
+  color: #f3d58e;
+}
+.ab.none {
+  background: #0d1721;
+  color: #e9e2d255;
+}
+.ab kbd,
+.tile kbd {
+  background: #060d14;
+}
+.ab.again {
+  box-shadow: 0 0 0 2px var(--gold);
+}
+#hud .item,
+.ware {
+  background: linear-gradient(#0c161f, #13212d);
+  box-shadow: inset 0 0 0 1px #7d6a4270;
+}
+#hud .item:hover,
+.ware:hover {
+  background: #1f3343;
+}
+.ware.on {
+  background: linear-gradient(#2d4a60, #1a2e3e);
+  color: var(--cream);
+  box-shadow: inset 0 0 0 2px var(--gold);
+}
+.ware.on small {
+  color: var(--gold);
+}
+#life,
+#xp {
+  background: #050b11;
+  box-shadow: 0 0 0 1px var(--edge2);
+}
+#life i {
+  background: linear-gradient(#7fcf74, #3f9a4c 55%, #2f7d3e);
+}
+#hud #gold.ready {
+  background: linear-gradient(#e4c274, #a47f38);
+  color: #1b1408;
+}
+#hud #gold {
+  background: #050b11;
+}
+#face canvas,
+.red #face canvas {
+  background: #22323f;
+  box-shadow:
+    0 0 0 2px #060d14,
+    0 0 0 4px #b2924f,
+    0 0 0 5px #060d14;
+}
+#lvl {
+  box-shadow: 0 0 0 1.5px #b2924f;
+}
+#hud .ib,
+#b-sound {
+  background: #0a131ceb;
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+.touch #bar {
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+.touch .ab {
+  box-shadow:
+    inset 0 0 0 2px var(--edge),
+    0 0 0 2px #060d14b0;
+}
+#brand path {
+  stroke: #b2924f;
+  stroke-width: 1.6;
+}
+#brand h1 {
+  background: linear-gradient(#fff6de 20%, #c9a75f 85%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 3px 10px #02060ac0);
+}

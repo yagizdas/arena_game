@@ -50,15 +50,15 @@ export const groundHeight = (x, z) => {
   if (world.currentMap) {
     return 0;
   }
-  const t = shoreDistance(x, z);
-  return t > 0
-    ? z < -18
-      ? smoothstep(0, 1.5, t) * smoothstep(-18, -20, z) * 0.35 * valueNoise(x * 0.5, z * 0.5)
-      : 0
-    : Math.max(
-        -1.15 * smoothstep(0, 1.7, -t),
-        -1.15 + 1.5 * smoothstep(0.62, 0.74, valueNoise(x * 0.13 + 3, z * 0.15 + 8)) * smoothstep(2.5, 5, -t),
-      );
+  const inside = shoreDistance(x, z);
+  if (inside > 0) {
+    return z < -18
+      ? smoothstep(0, 1.5, inside) * smoothstep(-18, -20, z) * 0.35 * valueNoise(x * 0.5, z * 0.5)
+      : 0;
+  }
+  // a rock face that steps back a little on its way down
+  const ledge = valueNoise(x * 0.45 + 3, z * 0.6 + 8);
+  return -1.6 * smoothstep(0, 0.5, -inside) - (8.5 + ledge * 2) * smoothstep(0.35 + ledge * 0.9, 3.2, -inside);
 };
 
 export const groundWeights = (x, z) => {

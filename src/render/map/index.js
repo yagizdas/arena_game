@@ -10,7 +10,8 @@ import { buildGround } from "./ground.js";
 import { color, vec3 } from "./helpers.js";
 import { buildProps } from "./props.js";
 import { createNoiseTexture, groundHeight } from "./terrain.js";
-import { FOG_COLORS } from "./theme.js";
+import { FOG_COLORS, LIGHTS } from "./theme.js";
+import { addAbyss, addWeather } from "./winter.js";
 
 export function createMap(scene, { still = false, density: requested = 1 } = {}) {
   const map = {};
@@ -19,7 +20,7 @@ export function createMap(scene, { still = false, density: requested = 1 } = {})
   group.name = "harita";
   scene.add(group);
   scene.background = color(FOG_COLORS[world.currentMap]);
-  scene.fog = new Fog(FOG_COLORS[world.currentMap], 27, world.currentMap ? 95 : 74);
+  scene.fog = new Fog(FOG_COLORS[world.currentMap], 24, world.currentMap ? 78 : 62);
 
   const timeUniform = {
     value: 0,
@@ -82,14 +83,14 @@ export function createMap(scene, { still = false, density: requested = 1 } = {})
         k = "tuft";
       }
       if (k === "tuft") {
-        y = ["#83a062", "#759355", "#8fa96d"][(Math.abs(Z * 7) | 0) % 3];
+        y = ["#8a8f58", "#7d8650", "#96955f"][(Math.abs(Z * 7) | 0) % 3];
         J *= 0.6;
       } else if (k === "reed") {
-        y = ["#7a9a5a", "#6d8d50"][(Math.abs(Z * 7) | 0) % 2];
+        y = ["#7f8a52", "#737f4a"][(Math.abs(Z * 7) | 0) % 2];
         J *= 0.42;
       }
     } else if (k !== "lily" && k !== "lilyf") {
-      y = ["#7f8f86", "#8a978c", "#74857f"][(Math.abs(Z * 7) | 0) % 3];
+      y = ["#8b97a0", "#98a3ab", "#7b8892"][(Math.abs(Z * 7) | 0) % 3];
     }
     const v = k + ":" + Math.floor(Z / CHUNK_SIZE) + ":" + (z > 6 ? 2 : z > -6 ? 1 : z > -18 ? 0 : -1);
     if (!foliageChunks.has(v)) {
@@ -99,13 +100,9 @@ export function createMap(scene, { still = false, density: requested = 1 } = {})
   };
 
   const addGlow = (k, Z, z, f, J, y = 0.3) => glowPoints.push([k, Z, z, f, color(J), y, random()]);
-  const sun = new DirectionalLight(world.currentMap ? "#fff6e6" : "#ffeedb", world.currentMap ? 3.1 : 3.4);
-
-  const skyLight = new HemisphereLight(
-    world.currentMap ? "#dbe6f0" : "#cfdbe8",
-    world.currentMap ? "#7f8470" : "#4d5660",
-    world.currentMap ? 2.2 : 2.5,
-  );
+  const lights = LIGHTS[world.currentMap];
+  const sun = new DirectionalLight(lights.sun, lights.sunPower);
+  const skyLight = new HemisphereLight(lights.sky, lights.ground, lights.skyPower);
 
   sun.castShadow = true;
   sun.shadow.mapSize.set(density < 0.6 ? 1536 : 2048, density < 0.6 ? 1024 : 2048);
@@ -188,6 +185,12 @@ export function createMap(scene, { still = false, density: requested = 1 } = {})
   buildProps(map);
   buildGround(map);
   buildFoliage(map);
+  if (!world.currentMap) {
+    addAbyss(map);
+  }
+  if (!still) {
+    addWeather(map);
+  }
   const bushes = addBushes(map);
 
   const feet = feetUniform.value.map(() => ({

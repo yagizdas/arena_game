@@ -132,16 +132,16 @@ export function paintMinimap(ctx, width, height) {
 
   const [r, B, l, d] = world.currentMap
     ? [
-        [100, 122, 82],
-        [100, 122, 82],
-        [186, 178, 162],
-        [146, 132, 114],
+        [96, 106, 70],
+        [88, 98, 64],
+        [150, 144, 134],
+        [128, 116, 100],
       ]
     : [
-        [92, 106, 102],
-        [76, 92, 88],
-        [168, 162, 150],
-        [128, 130, 122],
+        [128, 144, 164],
+        [112, 130, 152],
+        [92, 100, 110],
+        [96, 106, 118],
       ];
 
   for (let u = 0, w = 0; u < a; u++) {
@@ -170,7 +170,7 @@ export function paintMinimap(ctx, width, height) {
     height,
   );
 
-  ctx.fillStyle = world.currentMap ? "#5c7049" : "#2f434f";
+  ctx.fillStyle = world.currentMap ? "#5f6a44" : "#121d29";
   ctx.beginPath();
   ctx.moveTo(0, height);
 
@@ -180,7 +180,7 @@ export function paintMinimap(ctx, width, height) {
 
   ctx.lineTo(width, height);
   ctx.fill();
-  ctx.fillStyle = "#39401f";
+  ctx.fillStyle = world.currentMap ? "#4b5236" : "#33424f";
 
   for (const [u, w] of [
     [-48, -36],
@@ -197,14 +197,14 @@ export function paintMinimap(ctx, width, height) {
       ctx.arc(toX(lerp(u, w, F)), toY(p), 1.5 * scale, 0, 7);
       ctx.fill();
     });
-    ctx.fillStyle = "#39401f";
+    ctx.fillStyle = world.currentMap ? "#4b5236" : "#33424f";
   }
 
   ctx.lineCap = "round";
 
   for (const [u, w] of [
-    [0, "#241a10"],
-    [-0.35, "#6f7040"],
+    [0, "#10161c"],
+    [-0.35, world.currentMap ? "#6f7a48" : "#8a97a3"],
   ]) {
     ctx.strokeStyle = w;
     ctx.lineWidth = Math.max(1.5, (u ? 1 : 1.9) * scale);

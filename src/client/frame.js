@@ -153,7 +153,10 @@ export function frame(time) {
       fastFrames++;
     }
     if (countedFrames >= 90) {
-      if (slowFrames > 45 && app.pixelRatio > 0.7) {
+      if (slowFrames > 45 && app.post.on && app.pixelRatio < 1.1) {
+        // a slow machine loses the polish before it loses sharpness
+        app.post.on = false;
+      } else if (slowFrames > 45 && app.pixelRatio > 0.7) {
         app.pixelRatio = Math.max(0.7, app.pixelRatio * 0.82);
         match2.easy = -20;
         resize();
@@ -217,6 +220,7 @@ export function frame(time) {
   drawIndicators(match2, me, dt);
   match2.fx.update(simDelta, sample);
   app.renderer.render(app.stage.scene, app.stage.cam);
+  app.post.apply(app.stage.mapN, match2.t);
   overlay.clearRect(0, 0, app.viewWidth, app.viewHeight);
 
   app.hud.bars(

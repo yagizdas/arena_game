@@ -51,7 +51,14 @@ export const GROUND_RECOLOR = [
   },
 ];
 
-export const FOG_COLORS = ["#5d6f7c", "#c3d2da"];
+export const FOG_COLORS = ["#33475c", "#8b7f86"];
+
+export const LIGHTS = [
+  // low winter sun, blue sky light
+  { sun: "#ffe3c2", sunPower: 2.7, sky: "#8fb0dc", ground: "#2c3442", skyPower: 1.75 },
+  // the last hour of a warm day
+  { sun: "#ffd3a2", sunPower: 3.5, sky: "#a3b4d8", ground: "#585048", skyPower: 1.95 },
+];
 
 export const createRug = (side) =>
   paintTexture(512, 320, (e, t, i) => {
