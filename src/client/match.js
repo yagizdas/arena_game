@@ -5,6 +5,7 @@ import { resize } from "./frame.js";
 import { saveMatch } from "./history.js";
 import { resetInput } from "./input.js";
 import { showView } from "./menu.js";
+import { correctOwn, predictOwn } from "./predict.js";
 import { app, lastSeen, settings, units, unitsById } from "./state.js";
 import { createAimMarkers } from "./targeting.js";
 import { $, REDUCED_MOTION, bodyEl, rootEl } from "../core/dom.js";
@@ -53,6 +54,7 @@ export async function startMatch(info) {
     off: null,
     rt: 0,
     jit: 0,
+    step: 0.033,
     delay: app.session.host ? 0.05 : 0.1,
     lock: settings.cam || app.touch,
     fx: null,
@@ -204,12 +206,16 @@ export function receiveSnapshot(snapshot) {
     e.off = t;
   } else {
     e.jit += (Math.abs(t - e.off) - e.jit) * 0.05;
+    e.step += (Math.min(0.1, snapshot.t - (e.buf.at(-1)?.s.t ?? snapshot.t - 0.033)) - e.step) * 0.05;
     e.off += (t - e.off) * (t < e.off ? 0.4 : 0.02);
   }
   e.buf.push({
     s: snapshot,
     m: null,
   });
+  if (!app.session?.host) {
+    correctOwn(e, snapshot, app.session?.ping || 0);
+  }
   if (e.buf.length > 120) {
     e.buf.splice(0, e.buf.length - 60);
   }
@@ -227,7 +233,8 @@ export function interpolate(dt) {
   }
 
   if (!app.session?.host) {
-    const p = clamp(0.05 + match2.jit * 3, 0.08, 0.32);
+    // others are drawn as little in the past as the line allows
+    const p = clamp(match2.step * 1.3 + match2.jit * 2.5, 0.05, 0.3);
     match2.delay += (p - match2.delay) * Math.min(1, dt);
   }
 
@@ -337,6 +344,10 @@ export function interpolate(dt) {
       lastSeen.delete(p);
       unitsById.delete(p);
     }
+  }
+
+  if (!app.session?.host) {
+    predictOwn(match2, unitsById.get(match2.myId), dt);
   }
 
   const F = (p) => {

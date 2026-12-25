@@ -92,6 +92,8 @@ tools/balance.mjs     botları birbirine oynatıp kazanma oranlarını yazan den
 
 **Augment eklemek.** `src/data/augments/` içinde sınıfının dosyasına yeni bir satır aç. `n` ad, `d` açıklama, `ic` ikon, `st` düz stat, `mod` kural değiştirir, geri kalanı olaylara bağlanır: `hit` normal vuruş, `dealt` verilen hasar, `taken` yenen hasar, `cast`, `slain`, `tick`... Alanların tam listesi `index.js` içinde. Karaktere özel olanlar `champions.js` içinde durur, yeteneğin kodu `me.aug.<ad>` ile sorar. Kaçıncı seviyede geleceği `AUGMENT_LEVELS`.
 
+**Gecikme.** Oyuncular birbirine doğrudan bağlanır (`src/net/webrtc.js`). Beş saniyede olmazsa maç aracı sunucudan başlar (`relay.js`), doğrudan bağlantı arkada denenmeye devam eder ve kurulunca `channel.moveTo` ile oraya geçilir. Odaya katılan oyuncunun kendi karakterini `src/client/predict.js` önden yürütür, kurucudan gelen görüntü küçük farkları düzeltir.
+
 **Dengeyi ölçmek.** `node tools/balance.mjs 90 7` doksan bot maçı oynatır, karakterlerin ve augmentlerin kazanma oranını yazar. İkinci sayı tohum. Az maçla çıkan sonuç çok oynar.
 
 **Ses değiştirmek.** `src/audio/recipes.js`. `a_baris` savurma, `h_baris` isabet, `baris_q` yetenek. Her tarif ton, gürültü ve vurulan cisim katmanlarından oluşur.

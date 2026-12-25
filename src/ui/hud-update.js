@@ -300,8 +300,13 @@ export function installHudUpdate(ui) {
 
     setProp($("#kda"), "textContent", ui.me.kda.join(" / "));
     setProp($("#cs"), "textContent", `${ui.me.cs} minyon`);
-    setProp($("#ping"), "textContent", ie.ping ? `${Math.round(ie.ping)} ms` : "");
-    toggleClass($("#ping"), "bad", ie.ping > 180);
+    setProp(
+      $("#ping"),
+      "textContent",
+      ie.ping ? `${Math.round(ie.ping)} ms${ie.relayed ? ", aracı" : ""}` : "",
+    );
+    setProp($("#ping"), "title", ie.relayed ? "Doğrudan bağlantı kurulamadı, aracı sunucudan gidiyor" : "");
+    toggleClass($("#ping"), "bad", ie.relayed || ie.ping > 120);
 
     for (const $e of teamTables) {
       for (const [L, ze] of $e) {

@@ -2,6 +2,28 @@
 // "yeni" new, "duzen" changed.
 export const PATCH_NOTES = [
   {
+    name: "Yama 1.6.1",
+    title: "Daha az gecikme",
+    date: "25 Aralık 2026",
+    notes: [
+      [
+        null,
+        "duzen",
+        "Oda aracı sunucuya düşse bile oyun arkada doğrudan bağlantıyı denemeye devam ediyor. Kurulunca maç kesilmeden ona geçiyor, ping düşüyor.",
+      ],
+      [
+        null,
+        "duzen",
+        "Odaya katılan oyuncunun karakteri tıklar tıklamaz yürüyor, kurucudan cevap beklemiyor.",
+      ],
+      [
+        null,
+        "yeni",
+        "Ping’in yanında “aracı” yazıyorsa bağlantı doğrudan değildir. VPN kapatmak ya da odayı başkasının kurması düzeltebilir.",
+      ],
+    ],
+  },
+  {
     name: "Yama 1.6",
     title: "Augment devri",
     date: "25 Aralık 2026",

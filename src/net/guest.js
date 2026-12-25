@@ -146,6 +146,10 @@ export function joinSession({ code: code, name: name, champ: champ, tok: token, 
       } else if (U.t === "q") {
         if (isFiniteNumber(U.n)) {
           const b = now() - U.n;
+          if (session.relayed !== !!channel.relayed) {
+            session.relayed = !!channel.relayed;
+            session.ping = 0;
+          }
           if (b >= 0 && b < 2e4) {
             session.ping = session.ping ? session.ping * 0.6 + b * 0.4 : b;
             events.ping?.(session.ping);
@@ -248,7 +252,7 @@ export function joinSession({ code: code, name: name, champ: champ, tok: token, 
     const U = now();
     if (
       channel &&
-      (U - p > 2e3 &&
+      (U - p > 1e3 &&
         ((p = U),
         channel.send({
           t: "p",

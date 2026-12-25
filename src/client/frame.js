@@ -238,6 +238,7 @@ export function frame(time) {
     unit: me,
     id: match2.myId,
     ping: app.session?.host ? 0 : app.session?.ping,
+    relayed: !app.session?.host && app.session?.relayed,
   });
 
   if (match2.aim?.pts && isPenSpell(match2.aim.k)) {

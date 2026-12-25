@@ -1,10 +1,14 @@
 import { screenToGround } from "./camera.js";
+import { predictOrder } from "./predict.js";
 import { app, unitsById } from "./state.js";
 import { unitAt } from "./targeting.js";
 import { ABILITY_KEYS, canShop } from "../ui/format.js";
 import { recognizeStroke } from "../ui/pen-spells.js";
 
 export const sendCommand = (command) => {
+  if (app.match && app.match.over < 0 && !app.session?.host) {
+    predictOrder(app.match, command);
+  }
   if (!(!app.match || app.match.over >= 0) && (app.session?.cmd(command), command.c === "buy")) {
     const e = app.hud.my();
     if (e && !canShop(e)) {

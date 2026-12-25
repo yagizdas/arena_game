@@ -676,6 +676,8 @@ export function createGame(players, options = {}) {
           (h.fx.pen || 0) * 100,
           h.mod.vamp * 100,
           (h.fx.tough || 0) * 100,
+          // how fast the champion walks right now, for the prediction on the other side
+          sim.moveSpeed(h) * 100,
         ].map(Math.round),
         au: h.augs.map((id) => AUGMENT_IDS.indexOf(id)),
         // the open choice: round, tier, three cards, rerolls left per card

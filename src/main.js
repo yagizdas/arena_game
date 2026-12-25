@@ -1,6 +1,7 @@
 import { NeutralToneMapping, PCFShadowMap } from "three";
 import { loadGame } from "./client/loading.js";
 import { selectChampion, showMessage } from "./client/menu.js";
+import { sendCommand } from "./client/commands.js";
 import { app } from "./client/state.js";
 import * as state from "./client/state.js";
 import { $, bodyEl } from "./core/dom.js";
@@ -9,7 +10,7 @@ import { installSurfaceLook } from "./render/surface.js";
 
 // Test handles; esbuild drops this from the published page.
 if (__DEBUG__) {
-  window.arena = { ...state, selectChampion };
+  window.arena = { ...state, selectChampion, sendCommand };
 }
 
 if (app.renderer) {

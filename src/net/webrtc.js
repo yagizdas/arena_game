@@ -14,6 +14,8 @@ export function openPeer(A, e, { link: t, fail: i, big: n }) {
 
   const connection = new RTCPeerConnection({
     iceServers: ICE_SERVERS,
+    // addresses are looked up before they are needed
+    iceCandidatePoolSize: 1,
   });
 
   const api = {};
@@ -21,6 +23,8 @@ export function openPeer(A, e, { link: t, fail: i, big: n }) {
   let pendingCandidates = [];
   let closed = false;
   let F = 0;
+  // opened directly, there was never a relay
+  let fresh = false;
 
   const close = () => {
     if (!closed) {
@@ -53,11 +57,7 @@ export function openPeer(A, e, { link: t, fail: i, big: n }) {
             if (channel || closed) {
               return R.close();
             }
-            channel = R;
-            closed = true;
-            try {
-              connection.close();
-            } catch {}
+            keepTrying(R);
             t(R);
           },
           fail: close,
@@ -65,15 +65,102 @@ export function openPeer(A, e, { link: t, fail: i, big: n }) {
         });
         return;
       }
-      closed = true;
-      try {
-        connection.close();
-      } catch {}
       relay = openRelay(remoteId, remoteKey, false, {
-        link: t,
-        fail: i,
+        link: (R) => {
+          if (channel || closed) {
+            return R.close();
+          }
+          keepTrying(R);
+          t(R);
+        },
+        fail: close,
         big: n,
       });
+    }
+  };
+
+  /**
+   * The relay works, but every message goes through a server far away. The direct connection keeps
+   * trying in the background, its signals travel over the relay, and the game moves once it opens.
+   */
+  let tries = 0;
+  let retryTimer = 0;
+  let sideCount = 0;
+  const keepTrying = (R) => {
+    channel = R;
+    const say = (k, d) => R.send({ t: "~sig", k, d });
+    A = say;
+    R.onside = ({ t: type, k, d }) => {
+      if (type !== "~sig" || !d || typeof d != "object" || ++sideCount > 400 || closed) {
+        return;
+      }
+      if (k === "OFFER" && !n) {
+        answerAgain(d);
+      } else if (k === "ANSWER" && n) {
+        acceptAgain(d);
+      } else if (k === "CANDIDATE") {
+        api.ice(d.candidate);
+      }
+    };
+    for (const end of ["close", "gone"]) {
+      const run = R[end];
+      R[end] = () => {
+        giveUp();
+        run();
+      };
+    }
+    if (n) {
+      retryTimer = setTimeout(tryAgain, connection.connectionState === "failed" ? 500 : 6e3);
+    }
+  };
+
+  const giveUp = () => {
+    if (!channel?.relayed || closed) {
+      return;
+    }
+    closed = true;
+    clearTimeout(retryTimer);
+    try {
+      connection.close();
+    } catch {}
+  };
+
+  const tryAgain = async () => {
+    if (closed || !channel?.open || !channel.relayed) {
+      return giveUp();
+    }
+    if (++tries > 8) {
+      return giveUp();
+    }
+    retryTimer = setTimeout(tryAgain, 12e3 + tries * 4e3);
+    try {
+      const R = await connection.createOffer({ iceRestart: true });
+      await connection.setLocalDescription(R);
+      A("OFFER", { sdp: { type: R.type, sdp: R.sdp } });
+    } catch {}
+  };
+
+  const answerAgain = async (d) => {
+    const C = isDescription(d.sdp, "offer");
+    if (!C) {
+      return;
+    }
+    try {
+      await connection.setRemoteDescription(C);
+      await flushCandidates();
+      const R = await connection.createAnswer();
+      await connection.setLocalDescription(R);
+      A("ANSWER", { sdp: { type: R.type, sdp: R.sdp } });
+    } catch {}
+  };
+
+  const acceptAgain = async (d) => {
+    const C = isDescription(d.sdp, "answer");
+    if (C && connection.signalingState === "have-local-offer") {
+      try {
+        await connection.setRemoteDescription(C);
+        await flushCandidates();
+      } catch {}
     }
   };
 
@@ -81,34 +168,44 @@ export function openPeer(A, e, { link: t, fail: i, big: n }) {
 
   const attachDataChannel = (R) => {
     R.binaryType = "arraybuffer";
+    const line = {
+      send: (C) => R.send(C),
+      get bufferedAmount() {
+        return R.bufferedAmount;
+      },
+      shut: () => {
+        closed = true;
+        try {
+          connection.close();
+        } catch {}
+      },
+    };
     R.onopen = () => {
+      if (channel?.relayed && channel.open && !closed) {
+        clearTimeout(retryTimer);
+        channel.relayed = false;
+        channel.moveTo(line, () => setTimeout(() => relay?.cancel(), 1500));
+        return;
+      }
       if (!(closed || channel)) {
         clearTimeout(relayTimer);
         relay?.cancel();
-        channel = createChannel(
-          {
-            send: (C) => R.send(C),
-            get bufferedAmount() {
-              return R.bufferedAmount;
-            },
-            shut: () => {
-              closed = true;
-              try {
-                connection.close();
-              } catch {}
-            },
-          },
-          n,
-        );
+        channel = createChannel(line, n);
+        fresh = true;
         t(channel);
       }
     };
-    R.onmessage = (C) => channel?.take(C.data);
-    R.onclose = close;
+    R.onmessage = (C) => (fresh ? channel.take(C.data) : channel?.takeNew(C.data));
+    R.onclose = () => {
+      // while the game runs over the relay, a failed attempt changes nothing
+      if (!channel?.relayed) {
+        close();
+      }
+    };
   };
 
   connection.ondatachannel = (R) => {
-    if (!channel && R.channel.label === "game") {
+    if ((!channel || channel.relayed) && R.channel.label === "game") {
       attachDataChannel(R.channel);
     } else {
       R.channel.close();
@@ -128,6 +225,9 @@ export function openPeer(A, e, { link: t, fail: i, big: n }) {
   connection.onconnectionstatechange = () => {
     const R = connection.connectionState;
     clearTimeout(F);
+    if (channel?.relayed) {
+      return;
+    }
     if (R === "failed") {
       if (channel) {
         close();

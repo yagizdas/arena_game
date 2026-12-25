@@ -11,6 +11,36 @@ export function createChannel(sendRaw, closeRaw) {
     got: 0,
   };
 
+  // Messages of the connection itself start with "~" and never reach the game.
+  // A relayed channel can move to a direct line while it is in use: each side says "~moved" as
+  // its last word on the old line, and holds back what already came in on the new one until then.
+  let raw = sendRaw;
+  let held = [];
+  let moved = false;
+  let onOldEmpty = null;
+
+  channel.moveTo = (next, done) => {
+    channel.send({ t: "~moved" });
+    raw = next;
+    moved = true;
+    onOldEmpty = done;
+    if (!held) {
+      done();
+    }
+  };
+
+  /** Data from the new line. */
+  channel.takeNew = (data) => (held ? held.push(data) : channel.take(data));
+
+  const oldIsEmpty = () => {
+    const waiting = held || [];
+    held = null;
+    waiting.forEach(channel.take);
+    if (moved) {
+      onOldEmpty?.();
+    }
+  };
+
   const encoder = new TextEncoder();
   const decoder = new TextDecoder();
   let s = 0;
@@ -23,7 +53,7 @@ export function createChannel(sendRaw, closeRaw) {
     const c = JSON.stringify(a);
     try {
       if (c.length < MAX_CHUNK / 3) {
-        sendRaw.send(c);
+        raw.send(c);
         channel.sent += c.length;
         return true;
       }
@@ -41,7 +71,7 @@ export function createChannel(sendRaw, closeRaw) {
         u[1] = l;
         u[2] = B;
         u.set(d, 3);
-        sendRaw.send(u.buffer);
+        raw.send(u.buffer);
       }
       return true;
     } catch {
@@ -56,7 +86,7 @@ export function createChannel(sendRaw, closeRaw) {
     channel.heard = now();
     let c = null;
     if (typeof a == "string") {
-      if (a.length > (closeRaw ? MAX_CHUNK : 2e3)) {
+      if (a.length > (closeRaw ? MAX_CHUNK : 6e3)) {
         return;
       }
       c = a;
@@ -98,12 +128,16 @@ export function createChannel(sendRaw, closeRaw) {
     } catch {
       return;
     }
-    if (r && typeof r == "object" && typeof r.t == "string") {
+    if (r?.t === "~moved") {
+      oldIsEmpty();
+    } else if (typeof r?.t == "string" && r.t[0] === "~") {
+      channel.onside?.(r);
+    } else if (r && typeof r == "object" && typeof r.t == "string") {
       channel.onmsg?.(r);
     }
   };
 
-  channel.buffered = () => sendRaw.bufferedAmount || 0;
+  channel.buffered = () => raw.bufferedAmount || 0;
 
   channel.gone = () => {
     if (channel.open) {
@@ -117,7 +151,7 @@ export function createChannel(sendRaw, closeRaw) {
       channel.open = false;
       setTimeout(() => {
         try {
-          sendRaw.shut();
+          raw.shut();
         } catch {}
       }, 250);
     }
