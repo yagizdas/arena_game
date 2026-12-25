@@ -5,11 +5,11 @@ export const baris = {
   name: "Barış",
   role: "Dövüşçü",
   about: "Ranked’da Riven main. İçi karanlık, klavyesi ışıklı.",
-  hp: 720,
-  hpl: 100,
-  ad: 60,
+  hp: 815,
+  hpl: 107,
+  ad: 64,
   adl: 3.4,
-  ar: 36,
+  ar: 38,
   as: 0.68,
   range: 2,
   ms: 4.75,
@@ -36,7 +36,7 @@ export const baris = {
     if (me.kombo) {
       me.kombo--;
       game.cool(me, "e", 0.5);
-      return 8 + me.lvl * 2.5 + me.st.ad * 0.2;
+      return 10 + me.lvl * 3 + me.st.ad * 0.23;
     }
     return 0;
   },
@@ -61,27 +61,27 @@ export const baris = {
       const vur = (s) => (i, n) => {
         baris.tus(game, me);
         game.dash(me, i, n, {
-          max: s === 3 ? 2.9 : 2.3,
+          max: s >= 3 ? 2.9 : 2.3,
           full: 1,
-          sp: s === 3 ? 10 : 15,
-          leap: s === 3 ? 1.5 : 0,
+          sp: s >= 3 ? 10 : 15,
+          leap: s >= 3 ? 1.5 : 0,
           end: () => {
             const R = me.formn ? 0.5 : 0;
             game.circle(
               me,
               me.x + Math.sin(me.yaw) * 0.9,
               me.z + Math.cos(me.yaw) * 0.9,
-              (s === 3 ? 2.4 : 1.9) + R,
-              perRank(rank, 32, 18) + me.st.ad * 0.46,
+              (s >= 3 ? 2.4 : 1.9) + R,
+              (perRank(rank, 36, 20) + me.st.ad * 0.54) * (s === 4 ? 2 : 1),
               {
-                k: s === 3 ? "kombo3" : "kombo",
-                pop: s === 3 ? 0.7 : 0,
-                big: s === 3 ? 1 : 0,
+                k: s >= 3 ? "kombo3" : "kombo",
+                pop: s >= 3 ? 0.7 : 0,
+                big: s >= 3 ? 1 : 0,
               },
             );
           },
         });
-        if (s < 3) {
+        if (s < (me.aug.baris_q ? 4 : 3)) {
           game.again(me, "q", 4, vur(s + 1), ai, 0.65);
         }
       };
@@ -104,9 +104,10 @@ export const baris = {
     use: "near",
     go: (game, me, rank) => {
       baris.tus(game, me);
-      game.circle(me, me.x, me.z, 2.6 + (me.formn ? 0.4 : 0), perRank(rank, 55, 32) + me.st.ad * 0.7, {
+      const r = (2.6 + (me.formn ? 0.4 : 0)) * (me.aug.baris_w ? 1.4 : 1);
+      game.circle(me, me.x, me.z, r, perRank(rank, 55, 32) + me.st.ad * 0.7, {
         k: "klavyekir",
-        stun: 0.75,
+        stun: me.aug.baris_w ? 1.15 : 0.75,
         big: 1,
       });
     },
@@ -132,7 +133,7 @@ export const baris = {
         max: 3.8,
         sp: 18,
       });
-      game.shield(me, me, perRank(rank, 65, 34) + me.st.ad * 0.7, 2);
+      game.shield(me, me, (perRank(rank, 75, 38) + me.st.ad * 0.75) * (me.aug.baris_e ? 1.4 : 1), 2);
     },
   },
   r: {
@@ -166,37 +167,38 @@ export const baris = {
         me.up = b;
       }
       baris.tus(game, me);
-      game.form(me, 1, 12);
+      const seconds = me.aug.baris_r ? 18 : 12;
+      game.form(me, 1, seconds);
       game.fx("upgrade", me.x, me.z, 2.2);
-      game.again(
-        me,
-        "r",
-        12,
-        (i, n) => {
-          const hit = new Set();
-          const d = perRank(rank, 85, 60) + me.st.ad * 0.5;
-          baris.tus(game, me);
-          game.say(me, "GG EZ!", 1);
-          for (const a of [-0.2, 0, 0.2]) {
-            game.shot(me, i, n, {
-              a,
-              hit,
-              k: "ggez",
-              sp: 19,
-              r: 0.75,
-              range: 9.5,
-              pierce: 1,
-              dmg: d,
-              on: (o) => {
-                if (o.kind === "c") {
-                  game.hurt(me, o, d * 1.5 * (1 - o.hp / o.st.hp), "abi");
-                }
-              },
-            });
-          }
-        },
-        (g) => g.f && g.d < 8 && (g.f.hp < g.f.st.hp * 0.45 || me.formTill - game.t < 2) && g.f,
-      );
+      let throws = me.aug.baris_r ? 2 : 1;
+      const ai = (g) => g.f && g.d < 8 && (g.f.hp < g.f.st.hp * 0.45 || me.formTill - game.t < 2) && g.f;
+      const ggez = (i, n) => {
+        const hit = new Set();
+        const d = perRank(rank, 85, 60) + me.st.ad * 0.5;
+        baris.tus(game, me);
+        game.say(me, "GG EZ!", 1);
+        for (const a of me.aug.baris_r ? [-0.4, -0.2, 0, 0.2, 0.4] : [-0.2, 0, 0.2]) {
+          game.shot(me, i, n, {
+            a,
+            hit,
+            k: "ggez",
+            sp: 19,
+            r: 0.75,
+            range: 9.5,
+            pierce: 1,
+            dmg: d,
+            on: (o) => {
+              if (o.kind === "c") {
+                game.hurt(me, o, d * 1.5 * (1 - o.hp / o.st.hp), "abi");
+              }
+            },
+          });
+        }
+        if (--throws > 0 && me.formTill - game.t > 1) {
+          game.again(me, "r", me.formTill - game.t, ggez, ai, 1);
+        }
+      };
+      game.again(me, "r", seconds, ggez, ai);
     },
   },
   alt: {

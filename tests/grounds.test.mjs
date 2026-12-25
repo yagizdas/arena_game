@@ -68,3 +68,56 @@ test("her bossun kendi saldırısı var ve can yakar", () => {
     assert.ok(mehmet.hp < hp - 60, `${boss.k}: ${hp - mehmet.hp}`);
   }
 });
+
+test("dükkân üsten çıkınca kapanır, ölünce açılır", () => {
+  const game = startMatch(["baris"], ["ozan"]);
+  const [me] = game.champs;
+  me.x = -44;
+  me.left = false;
+  run(game, 0.1);
+  game.cmd(0, { c: "buy", id: "simit" });
+  assert.ok(me.items.includes("simit:1"));
+  me.x = -20;
+  run(game, 0.1);
+  me.x = -44;
+  run(game, 0.1);
+  game.cmd(0, { c: "buy", id: "simit" });
+  assert.ok(me.items.includes("simit:1"));
+  game.hurt(game.champs[1], me, 1e6, "atk");
+  assert.ok(me.dead);
+  game.cmd(0, { c: "buy", id: "simit" });
+  assert.ok(me.items.includes("simit:2"));
+});
+
+test("çalıdaki karakterin yanındaki ajanlar da görünmez", () => {
+  const game = startMatch(["kemal"], ["ozan"]);
+  const [kemal, ozan] = game.champs;
+  ozan.x = 6;
+  ozan.z = 0;
+  [kemal.x, kemal.z] = [0, 5.2];
+  kemal.path = [];
+  kemal.seenTill = 0;
+  const agent = game.summon(kemal, { look: "ajan", hp: 100, ad: 1, as: 1, ms: 5, range: 1, x: 0.5, z: 5 });
+  game.tick();
+  assert.ok(kemal.hidden);
+  assert.ok(agent.hidden);
+});
+
+test("koridordaki çay can doldurur, sonra yeniden gelir", () => {
+  const game = startMatch(["ozan"], ["emre"]);
+  const [me, foe] = game.champs;
+  foe.x = 40;
+  game.t = 45;
+  game.tick();
+  const tea = () => game.zones.filter((zone) => zone.k === "askida").length;
+  assert.equal(tea(), 4);
+  me.hp = me.st.hp * 0.3;
+  [me.x, me.z] = [-9, -3.4];
+  const before = me.hp;
+  game.tick();
+  assert.ok(me.hp > before * 1.4);
+  assert.equal(tea(), 3);
+  me.x = -30;
+  run(game, 46);
+  assert.equal(tea(), 4);
+});

@@ -4,19 +4,8 @@ import { cachedColor } from "./math.js";
 import { STATE } from "../actors/state-flags.js";
 
 export function installUnitTracking(fx) {
-  const {
-    still,
-    context,
-    tmpMatrix,
-    tmpC,
-    set4,
-    playAt,
-    domeLayer,
-    emitParticle,
-    DUST_COLOR,
-    jitter,
-    addScorch,
-  } = fx;
+  const { still, context, tmpMatrix, tmpC, set4, domeLayer, emitParticle, DUST_COLOR, jitter, addScorch } =
+    fx;
   const trackedUnits = new Map();
 
   const UNIT_HEIGHT = {
@@ -204,38 +193,6 @@ export function installUnitTracking(fx) {
         const Ge = cachedColor(TEAM_COLORS[Y.team] || TEAM_COLORS[2]);
         tmpMatrix.makeScale(we, we * 1.05, we).setPosition(Y.x, T + 1.35 * q, Y.z);
         domeLayer.add(tmpMatrix, set4(tmpC, Ge.r * 0.5 + 0.5, Ge.g * 0.5 + 0.5, Ge.b * 0.5 + 0.45, Y.sh));
-      }
-      if (Y.flags & 16) {
-        if (!Y.rc) {
-          Y.rc = 1;
-          playAt("recall", Y.x, Y.z, 0.8);
-        }
-        if (!still && Math.random() < I * 9) {
-          const q = Math.random() * TAU;
-          emitParticle(
-            1,
-            Y.x + Math.cos(q) * 0.9,
-            0.1,
-            Y.z + Math.sin(q) * 0.9,
-            0,
-            1.6 + Math.random(),
-            0,
-            0.09,
-            1,
-            TEAM_COLORS[Y.team],
-            {
-              drag: 0.1,
-            },
-          );
-          if (Math.random() < 0.3) {
-            emitParticle(0, Y.x, 1.5, Y.z, 0.1, 0.8, 0, 0.1, 1, "#fff4dc", {
-              a: 0.35,
-              grow: 2,
-            });
-          }
-        }
-      } else {
-        Y.rc = 0;
       }
       if (!still && Y.fx2) {
         stateParticles(I, Y);

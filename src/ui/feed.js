@@ -1,7 +1,9 @@
 import { $, createEl, setProp, toggleClass } from "../core/dom.js";
+import { augmentAt } from "../data/augments/index.js";
 import { BOSSES } from "../data/bosses.js";
 import { CHAMPIONS } from "../data/champions/index.js";
 import { getAbility } from "../data/rules.js";
+import { augmentBadge } from "./augment-panel.js";
 import { ICONS, iconSvg } from "./icons.js";
 
 export function installFeed(ui) {
@@ -136,6 +138,12 @@ export function installFeed(ui) {
       );
     } else if (he === "lvl" && le === ui.me?.id) {
       toggleClass(abilityBar, "pop", true);
+    } else if (he === "aug" && et[le]) {
+      const augment = augmentAt(De);
+      // the top tier is worth telling everybody, the rest only matters to the one who took it
+      if (augment && (le === ui.mySlot || augment.t === 2)) {
+        addFeed(playerTag(le), augmentBadge(augment, "small"), createEl("b", "", augment.n));
+      }
     } else if (he === "buy" && le === ui.mySlot) {
       ui.shopKey = "";
     }

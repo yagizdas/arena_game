@@ -13,4 +13,6 @@ export const STATE = {
   xray: 1024,
   inhale: 2048, // Ozan
   turbo: 8192,
+  large: 16384, // grown by an augment
+  huge: 32768,
 };

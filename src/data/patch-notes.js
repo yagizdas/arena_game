@@ -2,6 +2,54 @@
 // "yeni" new, "duzen" changed.
 export const PATCH_NOTES = [
   {
+    name: "Yama 1.6",
+    title: "Augment devri",
+    date: "25 Aralık 2026",
+    notes: [
+      [
+        null,
+        "yeni",
+        "Augment geldi: 1, 5, 11 ve 14. seviyede üç karttan birini seçiyorsun. Dumb Ass, Normal Ass ve Smart Ass diye üç sınıf var, o tur herkese aynısı düşüyor.",
+      ],
+      [
+        null,
+        "yeni",
+        "Toplam 140 augment: 100 tanesi herkese açık, 40 tanesi karakterlerin kendi yeteneklerine özel. Her kartı bir kere değiştirebilirsin.",
+      ],
+      [
+        null,
+        "duzen",
+        "Eve dönmek kalktı. Dükkân maç başında ve her ölünce açılıyor, augment de o zaman seçiliyor. Koridora can dolduran çaylar kondu.",
+      ],
+      [
+        null,
+        "yeni",
+        "Alttaki çubuğun solunda statların duruyor. C’ye basınca can çalma, zırh delme gibi kalanlar da çıkıyor.",
+      ],
+      [null, "yeni", "Bütün vuruş ve yetenek sesleri baştan yapıldı. Her karakterin kendi sesi var."],
+      [
+        null,
+        "yeni",
+        "Menüde profil ve arkadaşlar: istatistiklerin birikiyor, arkadaşını koduyla ekleyip tek tıkla odana çağırıyorsun.",
+      ],
+      [
+        null,
+        "duzen",
+        "Çalıya girince yanındaki ajanlar ve ikizin de saklanıyor, canının altında “gizli” yazıyor.",
+      ],
+      [null, "duzen", "Son seviye 14 oldu, bütün yetenek puanları kullanılabiliyor."],
+      ["baris", "guc", "Canı, zırhı, Q hasarı, yüklü vuruşu ve E kalkanı arttı."],
+      ["berkay", "guc", "Canı, Q çarpması, hızlı vuruşu ve ayağa kalkınca dolan canı arttı."],
+      ["bora", "guc", "Canı, Q hasarı ve şifası arttı. R yanındakilere daha sert vuruyor."],
+      ["kemal", "guc", "Kendisi ve ajanları daha dayanıklı, W kalkanı büyüdü."],
+      ["ikiz", "guc", "Canı ve Q hasarı arttı."],
+      ["emre", "zayif", "W, mayın ve boya patlaması biraz hafifledi."],
+      ["kaan", "zayif", "Canı, Q’su ve dördüncü vuruşu biraz düştü."],
+      ["cihan", "zayif", "Şırınga, serum ve reçete biraz daha az can veriyor."],
+      ["ozan", "zayif", "Canı biraz düştü, R’de yutma sınırı daraldı."],
+    ],
+  },
+  {
     name: "Yama 1.5",
     title: "Akıcı hareketler, spiker ve deniz",
     date: "25 Aralık 2026",

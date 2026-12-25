@@ -3,8 +3,19 @@ import { CHAMPIONS } from "../data/champions/index.js";
 import { MAX_LEVEL, TOWER_RANGE, xpForLevel } from "../data/rules.js";
 
 export function installCombat(sim) {
-  const { botSkill, game, emit, round2, isAlive, distance, hasBuff, buffTotal, isStructure, clampToArena } =
-    sim;
+  const {
+    botSkill,
+    random,
+    game,
+    emit,
+    round2,
+    isAlive,
+    distance,
+    hasBuff,
+    buffTotal,
+    isStructure,
+    clampToArena,
+  } = sim;
 
   const isEnemy = (unit, other) => unit.team !== other.team;
 
@@ -20,6 +31,7 @@ export function installCombat(sim) {
     }
 
     const S = target.st;
+    let big = source === "crit" ? 1 : 0;
 
     if (!Number.isFinite(amount) || amount <= 0) {
       return 0;
@@ -30,6 +42,17 @@ export function installCombat(sim) {
       (100 +
         Math.max(0, (S.ar || 0) + buffTotal(target, "armor") - buffTotal(target, "shred")) *
           (1 - (attacker?.fx?.pen || 0)));
+
+    if (attacker?.kind === "c" && attacker !== target) {
+      amount *= 1 + sim.total(attacker, "out", target, source);
+      if (source === "abi" && attacker.mod.abiCrit && random() < attacker.st.crit) {
+        amount *= 1.5 + attacker.mod.critDmg * 0.5;
+        big = 1;
+      }
+    }
+    if (target.kind === "c") {
+      amount *= Math.max(0.3, 1 - sim.total(target, "in", attacker, source));
+    }
 
     if (attacker && attacker.buffs && hasBuff(attacker, "weak")) {
       amount *= 1 - buffTotal(attacker, "weak");
@@ -60,7 +83,6 @@ export function installCombat(sim) {
     }
 
     if (target.kind === "c") {
-      target.recall = 0;
       target.fought = game.t;
       if (attacker?.kind === "s") {
         target.by[attacker.owner.id] = game.t;
@@ -100,15 +122,26 @@ export function installCombat(sim) {
     if (target.kind === "c") {
       target.taken += N;
     }
-    emit("h", target.id, Math.round(N), source === "crit" ? 1 : 0, attacker?.id || 0);
+    // 1: critical, 2: a skill did it, 4: something that keeps ticking
+    const kind = big | (source === "abi" ? 2 : 0) | (source === "dot" || source === "aug" ? 4 : 0);
+    emit("h", target.id, Math.round(N), kind, attacker?.id || 0);
 
     if (attacker?.kind === "c" && attacker !== target) {
       CHAMPIONS[attacker.champ].dealt?.(game, attacker, target, source);
+      // what an augment does never sets off another augment
+      if (source !== "aug") {
+        sim.fire(attacker, "dealt", target, N, source);
+      }
+      if (attacker.mod.vamp && isAlive(attacker)) {
+        const before = attacker.hp;
+        restoreHp(attacker, N * attacker.mod.vamp);
+        attacker.healed += attacker.hp - before;
+      }
     }
 
     if (attacker?.kind === "c" && isAlive(attacker)) {
       if (attacker.st.ls && source !== "dot") {
-        restoreHp(attacker, N * attacker.st.ls * (source === "abi" ? 0.35 : 1));
+        restoreHp(attacker, N * attacker.st.ls * (source === "abi" || source === "aug" ? 0.35 : 1));
       }
       if (source === "abi" && attacker.fx.burn && !isStructure(target)) {
         const O = target.buffs.find((Ae) => Ae.k === "burn");
@@ -124,7 +157,7 @@ export function installCombat(sim) {
           });
         }
       }
-      if (source !== "abi" && source !== "dot" && target.fx?.thorn) {
+      if ((source === "atk" || source === "crit") && target.fx?.thorn) {
         dealDamage(target, attacker, target.fx.thorn + target.lvl * 2, "dot");
       }
       if (target.kind === "c") {
@@ -161,6 +194,8 @@ export function installCombat(sim) {
 
     if (target.hp <= 0) {
       kill(target, attacker);
+    } else if (target.kind === "c" && attacker) {
+      sim.fire(target, "taken", attacker, N, source);
     }
 
     return N;
@@ -197,6 +232,7 @@ export function installCombat(sim) {
   };
 
   const giveReward = (champ, gold, xp) => {
+    gold *= 1 + champ.mod.gold;
     champ.gold += gold;
     champ.earned += gold;
     if (champ.lvl < MAX_LEVEL) {
@@ -208,7 +244,8 @@ export function installCombat(sim) {
         const m = champ.st.hp;
         sim.refreshStats(champ);
         champ.hp += champ.st.hp - m;
-        emit("lvl", champ.id);
+        emit("lvl", champ.id, champ.lvl);
+        sim.openRound(champ);
         if (champ.bot) {
           sim.spendPoints(champ);
         }
@@ -222,6 +259,9 @@ export function installCombat(sim) {
     let m = killer?.kind === "c" ? killer : killer?.kind === "s" ? killer.owner : null;
 
     if (victim.kind === "c") {
+      if (sim.ownedAugments(victim).some((augment) => augment.save?.(game, victim))) {
+        return;
+      }
       if (hasBuff(victim, "can")) {
         victim.hp = victim.st.hp * buffTotal(victim, "can");
         victim.buffs = [
@@ -265,16 +305,16 @@ export function installCombat(sim) {
       }
       if (m) {
         CHAMPIONS[m.champ].slain?.(game, m, victim);
+        sim.fire(m, "slain", victim);
       }
       victim.dead = true;
       victim.d++;
       victim.goal = null;
-      victim.respawn = 5 + victim.lvl * 1.5 + Math.min(12, game.t / 60);
+      victim.respawn = (5 + victim.lvl * 1.3 + Math.min(12, game.t / 60)) * (1 - victim.mod.respawn);
       victim.path = [];
       victim.order = null;
       victim.dash = null;
       victim.wind = null;
-      victim.recall = 0;
       victim.buffs = [];
       victim.again = {};
       victim.eaten = victim.art = null;
@@ -312,16 +352,24 @@ export function installCombat(sim) {
       }
       S.forEach((O) => {
         O.a++;
+        sim.fire(O, "assist", victim);
         giveReward(O, N * 0.45, 60 + victim.lvl * 15);
       });
       emit("kill", m ? m.slot : -1, victim.slot, game.first ? 0 : 1, m?.streak || 0);
       game.first = true;
       victim.streak = 0;
       victim.by = {};
+      sim.fire(victim, "died", m);
+      for (const friend of game.champs) {
+        if (friend !== victim && friend.team === victim.team && isAlive(friend)) {
+          sim.fire(friend, "palDied", victim);
+        }
+      }
     } else if (victim.kind === "m") {
       h.forEach((S) => giveReward(S, S === m ? 0 : 5, (34 / Math.sqrt(h.length)) * (victim.big ? 2.4 : 1)));
       if (m) {
         CHAMPIONS[m.champ].slain?.(game, m, victim);
+        sim.fire(m, "slain", victim);
         m.cs++;
         giveReward(m, victim.big ? 55 : victim.rng ? 17 : 22, 0);
         emit("gold", m.slot, victim.id, victim.big ? 55 : victim.rng ? 17 : 22);

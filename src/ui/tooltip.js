@@ -1,4 +1,5 @@
 import { $, createEl } from "../core/dom.js";
+import { AUGMENT_LEVELS, TIERS, augmentAt } from "../data/augments/index.js";
 import { CHAMPIONS } from "../data/champions/index.js";
 import { getAbility } from "../data/rules.js";
 import { SPELLS } from "../data/spells.js";
@@ -71,10 +72,29 @@ export function installTooltip(ui) {
       }
       return true;
     }
+    if (P.matches(".augslot")) {
+      const index = ui.me?.au[+P.dataset.a];
+      if (index === undefined) {
+        tip.replaceChildren(
+          createEl("b", "", "Boş augment yeri"),
+          createEl("p", "", `Augment ${AUGMENT_LEVELS.join(", ")}. seviyelerde gelir.`),
+        );
+        return true;
+      }
+      const augment = augmentAt(index);
+      const tier = createEl("small", "", TIERS[augment.t]);
+      tier.lang = "en";
+      tip.replaceChildren(createEl("b", "", augment.n), createEl("p", "", augment.d), tier);
+      return true;
+    }
+    if (P.matches(".stat")) {
+      tip.replaceChildren(createEl("b", "", P.dataset.stat), createEl("small", "", "Diğer statlar için C"));
+      return true;
+    }
     if (P.id === "gold") {
       tip.replaceChildren(
         createEl("b", "", "Dükkân (P)"),
-        createEl("p", "", "Üssündeyken ya da yerde yatarken alışveriş yapabilirsin."),
+        createEl("p", "", "Maç başında üsten çıkana kadar ve her ölünce açıktır."),
       );
       return true;
     }
@@ -98,7 +118,7 @@ export function installTooltip(ui) {
 
   $("#bar").addEventListener("pointerover", (P) => {
     if (P.pointerType === "mouse") {
-      showTip(P.target.closest(".ab,.plus,.item,#gold"));
+      showTip(P.target.closest(".ab,.plus,.item,.augslot,.stat,#gold"));
     }
   });
 
@@ -106,7 +126,7 @@ export function installTooltip(ui) {
 
   $("#bar").addEventListener("focusin", (P) => {
     if (P.target.matches(":focus-visible")) {
-      showTip(P.target.closest(".ab,.plus,.item,#gold"));
+      showTip(P.target.closest(".ab,.plus,.item,.augslot,.stat,#gold"));
     }
   });
 

@@ -132,6 +132,7 @@ export async function startMatch(info) {
 
   i.fx.sound.on = settings.snd;
   i.fx.team = myTeam;
+  i.fx.sound.prepare(champs);
 
   if (app.gestured) {
     i.fx.sound.wake();
@@ -183,7 +184,7 @@ export function endMatch(keepAudio) {
     $("#hud").hidden = true;
     $("#menu").hidden = false;
     $("#load").hidden = true;
-    for (const e of ["#pause", "#end", "#board", "#shop", "#help", "#history"]) {
+    for (const e of ["#pause", "#end", "#board", "#shop", "#help", "#history", "#friends"]) {
       $(e).hidden = true;
     }
     if (app.lobby) {

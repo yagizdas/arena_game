@@ -1,3 +1,4 @@
+import { addToCareer, renderCareer, showProfileName } from "./career.js";
 import { $, createEl } from "../core/dom.js";
 import { localStore, parseJson } from "../core/storage.js";
 import { CHAMPIONS } from "../data/champions/index.js";
@@ -35,6 +36,7 @@ export function saveMatch(match, won) {
     return;
   }
   match.saved = true;
+  const before = readHistory();
   const entry = {
     ...summarizeMatch(match.info.roster, match.info.me, snapshot),
     at: Date.now(),
@@ -42,7 +44,8 @@ export function saveMatch(match, won) {
     seconds: Math.round(snapshot.t),
     won: won ? 1 : 0,
   };
-  localStore.set("history", JSON.stringify([entry, ...readHistory()].slice(0, KEPT)));
+  addToCareer(entry, before);
+  localStore.set("history", JSON.stringify([entry, ...before].slice(0, KEPT)));
 }
 
 const agoText = (at) => {
@@ -99,10 +102,12 @@ export function openHistory() {
   const list = $("#hislist");
   const matches = readHistory();
   list.replaceChildren();
-  const wins = matches.filter((match) => match.won).length;
+  showProfileName(localStore.get("name"));
+  renderCareer($("#career"), matches);
   $("#hissay").textContent = matches.length
-    ? `Son ${matches.length} maç: ${wins} galibiyet, ${matches.length - wins} yenilgi. Tıkla, hasarları gör.`
-    : "Henüz bitmiş maçın yok. Bir maçı sonuna kadar oyna, burada çıkar.";
+    ? `Bu tarayıcıda saklanır, hep buradan girersen birikir. Son ${matches.length} maçın aşağıda, tıklayınca açılır.`
+    : "Henüz bitmiş maçın yok. Bir maçı sonuna kadar oyna, istatistiklerin burada birikir.";
+  $("#histitle").hidden = !matches.length;
   for (const match of matches) {
     const row = createEl("details");
     row.name = "his";

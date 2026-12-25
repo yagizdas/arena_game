@@ -18,6 +18,13 @@ export const ARENA = {
     [-17, -12.8],
     [17, -12.8],
   ],
+  // tea glasses that heal, see engine/packs.js
+  PACKS: [
+    [-9, -3.4],
+    [9, -3.4],
+    [-21.5, 3.4],
+    [21.5, 3.4],
+  ],
   // tall grass: centre x, centre z, half width, half depth
   BUSHES: [
     [0, 5.2, 2.7, 1.05],

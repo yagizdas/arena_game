@@ -1,4 +1,3 @@
-import { ARENA } from "../data/arena.js";
 import { ITEMS, STAT_LABELS } from "../data/items.js";
 import { iconSvg } from "./icons.js";
 import { itemArt } from "./item-art.js";
@@ -35,5 +34,5 @@ export const itemStatsHtml = (item) =>
       return s ? `+%${formatDecimal(t * n)} ${i}` : `+${formatDecimal(t * n)} ${i}`;
     });
 
-export const canShop = (unit, me, team) =>
-  me?.rs > 0 || (!!unit && Math.abs(unit.x - (team ? ARENA.F : -ARENA.F)) < 7);
+/** In the base before the first step out of it, or dead. The engine decides. */
+export const canShop = (me) => !!me?.sh;

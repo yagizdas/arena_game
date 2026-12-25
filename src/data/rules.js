@@ -2,7 +2,7 @@ import { CHAMPIONS } from "./champions/index.js";
 import { ITEMS } from "./items.js";
 
 export const TICK = 1 / 30;
-export const MAX_LEVEL = 12;
+export const MAX_LEVEL = 14;
 export const TOWER_RANGE = 7.8;
 export const xpForLevel = (level) => 70 + 47 * level;
 export const DEFAULT_CHAMPION = Object.keys(CHAMPIONS)[0];

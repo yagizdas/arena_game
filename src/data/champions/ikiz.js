@@ -4,8 +4,8 @@ export const ikiz = {
   name: "İkiz",
   role: "Dövüşçü",
   about: "Seri numarası yok, çünkü iki tane basmışlar. Kazmaya bayılır.",
-  hp: 715,
-  hpl: 100,
+  hp: 790,
+  hpl: 104,
   ad: 62,
   adl: 3.4,
   ar: 35,
@@ -54,8 +54,8 @@ export const ikiz = {
     farm: 1,
     go: (game, me, rank, x, z) => {
       const y = Math.atan2(x - me.x, z - me.z);
-      for (let s = 0; s < 3; s++) {
-        game.later(s * 0.2, () => {
+      for (let s = 0; s < (me.aug.ikiz_q ? 5 : 3); s++) {
+        game.later(s * (me.aug.ikiz_q ? 0.17 : 0.2), () => {
           if (!(me.dead || game.has(me, "stun"))) {
             game.cone(
               me,
@@ -63,7 +63,7 @@ export const ikiz = {
               me.z + Math.cos(y),
               3.4,
               0.75,
-              perRank(rank, 28, 14) + me.st.ad * 0.27,
+              perRank(rank, 32, 16) + me.st.ad * 0.3,
               {
                 shred: 6,
               },
@@ -94,7 +94,7 @@ export const ikiz = {
       game.buff(me, "haste", 0.55, 1.5);
       game.later(1.5, () => {
         if (!me.dead) {
-          game.circle(me, me.x, me.z, 2.3, perRank(rank, 72, 40) + me.st.ad * 0.45, {
+          game.circle(me, me.x, me.z, me.aug.ikiz_w ? 3.3 : 2.3, perRank(rank, 80, 44) + me.st.ad * 0.5, {
             k: "toprak",
             pop: 0.65,
           });
@@ -122,12 +122,12 @@ export const ikiz = {
       for (const o of game.mine(me, "ikiz")) {
         o.hp = 0;
       }
-      game.summon(me, {
+      const brother = (z) => ({
         look: "ikiz",
         x: s.x,
-        z: s.z,
-        life: 8,
-        hp: me.st.hp * (0.2 + 0.04 * rank),
+        z,
+        life: me.aug.ikiz_e ? 14 : 8,
+        hp: me.st.hp * (0.26 + 0.04 * rank),
         ad: me.st.ad * (0.3 + 0.05 * rank),
         as: 0.75,
         ms: 5,
@@ -135,6 +135,9 @@ export const ikiz = {
         ar: 20,
         big: 1,
       });
+      for (const side of me.aug.ikiz_e ? [-1, 1] : [0]) {
+        game.summon(me, brother(s.z + side));
+      }
       game.fx("toprak", s.x, s.z, 1.6);
     },
   },
@@ -156,9 +159,10 @@ export const ikiz = {
     wait: 0.6,
     go: (game, me, rank, x, z) => {
       const s = game.aim(me, x, z, 7.5);
+      const r = me.aug.ikiz_r ? 4.3 : 3.2;
       game.zone(me, s.x, s.z, {
         k: "cukurac",
-        r: 3.2,
+        r,
         wait: 0.6,
         dmg: perRank(rank, 110, 75) + me.st.ad * 0.5,
         root: 1.1,
@@ -167,9 +171,9 @@ export const ikiz = {
       game.later(0.62, () =>
         game.zone(me, s.x, s.z, {
           k: "cukur",
-          r: 3.2,
+          r,
           wait: 0.2,
-          dur: 3.2,
+          dur: me.aug.ikiz_r ? 5.2 : 3.2,
           every: 0.4,
           dmg: perRank(rank, 22, 14) + me.st.ad * 0.1,
           slow: 0.5,

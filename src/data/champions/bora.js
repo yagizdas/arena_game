@@ -5,11 +5,11 @@ export const bora = {
   name: "Bora",
   role: "Dövüşçü",
   about: "Kafasında NO AI yazıyor ama kendisi robot. O kafa bazen yerinde bile durmuyor.",
-  hp: 780,
-  hpl: 116,
-  ad: 63,
+  hp: 870,
+  hpl: 121,
+  ad: 67,
   adl: 3.7,
-  ar: 38,
+  ar: 42,
   as: 0.66,
   range: 2,
   ms: 4.65,
@@ -83,16 +83,19 @@ export const bora = {
           o,
           big
             ? perRank(rank, 260, 130) + me.st.ap * 0.4
-            : (perRank(rank, 72, 38) + me.st.ap * 0.5 + me.st.hp * 0.035) * hot,
+            : (perRank(rank, 82, 42) + me.st.ap * 0.5 + me.st.hp * 0.038) * hot,
           { slow: 0.2, slowT: 0.8 },
         );
-        game.heal(
-          me,
-          me,
-          (perRank(rank, 62, 31) + me.st.ap * 0.45 + me.st.hp * 0.05) *
-            (o.kind === "m" ? 0.6 : 1) *
-            (me.hp < me.st.hp * 0.5 ? 1.35 : 1),
-        );
+        const heal =
+          (perRank(rank, 68, 34) + me.st.ap * 0.45 + me.st.hp * 0.055) *
+          (o.kind === "m" ? 0.6 : 1) *
+          (me.hp < me.st.hp * 0.5 ? 1.35 : 1) *
+          (me.aug.bora_q ? 1.5 : 1);
+        const spare = heal - (me.st.hp - me.hp);
+        game.heal(me, me, heal);
+        if (me.aug.bora_q && spare > 0) {
+          game.shield(me, me, spare, 5);
+        }
       });
     },
   },
@@ -110,14 +113,16 @@ export const bora = {
     ai: (view) =>
       !view.fleeing && view.f && view.d > 2 && view.d < 7 && view.odds > 0 && view.hp > 0.35 && view.f,
     go: (game, me, rank, x, z) => {
+      const more = me.aug.bora_w;
       game.charge(me, x, z, {
-        seconds: 3.6,
-        dmg: perRank(rank, 12, 6.5) + me.st.ad * 0.09 + me.st.ap * 0.06,
+        seconds: more ? 5.6 : 3.6,
+        pierce: more ? 1 : 0,
+        dmg: (perRank(rank, 12, 6.5) + me.st.ad * 0.09 + me.st.ap * 0.06) * (more ? 1.25 : 1),
       });
       game.again(
         me,
         "w",
-        3.5,
+        more ? 5.5 : 3.5,
         (i, n) => game.emptyMagazine(me, i, n),
         (g) => g.f && g.d < 4.5 && me.charge?.t > 1.4 && g.f,
       );
@@ -180,7 +185,8 @@ export const bora = {
     go: (game, me, rank) => {
       me.heat = 0;
       game.fx("tasdevri", me.x, me.z, 5);
-      const blow = perRank(rank, 48, 30) + me.st.ap * 0.18 + me.st.hp * 0.008;
+      const ice = me.aug.bora_r;
+      const blow = (perRank(rank, 48, 30) + me.st.ap * 0.18 + me.st.hp * 0.008) * (ice ? 1.3 : 1);
       const L = ["UGA BUGA!", "Ateş? Ateş!", "Ben vurmak!", "Mamut nerede?", "Uga?"];
       for (const o of game.champs) {
         if (o.team !== me.team && !o.dead) {
@@ -188,13 +194,12 @@ export const bora = {
             me,
             o,
             Math.hypot(o.x - me.x, o.z - me.z) < 5
-              ? perRank(rank, 90, 70) + me.st.ap * 0.5 + me.st.hp * 0.03
+              ? perRank(rank, 110, 85) + me.st.ap * 0.5 + me.st.hp * 0.035
               : 0,
             {
               on: (g) => {
                 g.buffs = g.buffs.filter((buff) => buff.k !== "magara");
-                g.buffs.push({ k: "magara", v: blow, t: 4, src: me });
-                g.recall = 0;
+                g.buffs.push({ k: "magara", v: blow, t: ice ? 5.5 : 4, src: me });
                 g.brawl = null;
                 g.atk = 0.3;
                 game.say(g, L[Math.floor(game.rnd() * L.length)], 1);

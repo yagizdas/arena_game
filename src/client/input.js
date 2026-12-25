@@ -206,7 +206,7 @@ export function initInput() {
       if (B === "Escape" && !$("#help").hidden) {
         toggleHelp(false);
       } else if (B === "Escape") {
-        for (const id of ["#history", "#sound", "#art"]) {
+        for (const id of ["#history", "#friends", "#sound", "#art"]) {
           $(id).hidden = true;
         }
       }
@@ -333,10 +333,7 @@ export function initInput() {
           c: "stop",
         }),
       KeyP: () => app.hud.shop(!app.hud.shopOpen()),
-      KeyB: () =>
-        sendCommand({
-          c: "recall",
-        }),
+      KeyC: () => app.hud.stats(),
       KeyY: () => {
         app.match.lock = settings.cam = !app.match.lock;
         $("#s-cam").checked = app.match.lock;
@@ -392,12 +389,8 @@ export function initInput() {
   $("#b-score").addEventListener("click", () => app.hud.board($("#board").hidden));
   $("#board").addEventListener("click", () => app.hud.board(false));
 
-  $("#b-home").addEventListener("click", (r) => {
-    sendCommand({
-      c: "recall",
-    });
-    r.currentTarget.blur();
-  });
+  // no room for the stat panel on a phone: tap the health bar
+  $("#life").addEventListener("click", () => app.hud.stats());
 
   for (const r of $$("#abs .plus")) {
     r.addEventListener("click", () => {

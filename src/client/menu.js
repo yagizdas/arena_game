@@ -1,7 +1,8 @@
 import { music, musicContext, updateMusicVolume } from "../audio/music.js";
+import { initFriends } from "./friends.js";
 import { openHistory } from "./history.js";
 import { endMatch, togglePause } from "./match.js";
-import { createSessionEvents, joinRoom, leaveSession, renderRoom, returnToRoom } from "./rooms.js";
+import { createSessionEvents, joinRoom, leaveSession, makeRoom, returnToRoom } from "./rooms.js";
 import { closeSelect, initSelect } from "./select.js";
 import { initSoundSettings } from "./sound-settings.js";
 import { BOT_LEVELS, CHAMPION_IDS, TEAM_SIZES, app, portraitCache, roomOptions, settings } from "./state.js";
@@ -270,22 +271,7 @@ export function initMenu() {
     app.session.start();
   });
 
-  $("#mkroom").addEventListener("click", () => {
-    leaveSession();
-    app.session = hostSession(
-      {
-        name: playerName(),
-        champ: app.champion,
-        size: 3,
-        skill: roomOptions.skill,
-        online: true,
-        map: roomOptions.map,
-      },
-      createSessionEvents(),
-    );
-    showView("room");
-    renderRoom(app.session.view());
-  });
+  $("#mkroom").addEventListener("click", makeRoom);
 
   $("#code").addEventListener("input", (c) => {
     c.target.value = normalizeRoomCode(c.target.value);
@@ -402,6 +388,7 @@ export function initMenu() {
 
   initSoundSettings();
   initSelect();
+  initFriends();
   renderNews();
 
   $("#b-sound").innerHTML = iconSvg(ICONS.sound);

@@ -9,7 +9,6 @@ export function installBots(sim) {
     botSkill,
     game,
     sideOf,
-    fountainX,
     isAlive,
     distance,
     hasBuff,
@@ -22,7 +21,6 @@ export function installBots(sim) {
     buyItem,
     castAbility,
     isVisible,
-    nearestEnemy,
   } = sim;
 
   const botShop = (champ) => {
@@ -95,8 +93,12 @@ export function installBots(sim) {
     const M = CHAMPIONS[champ.champ];
     const h = sideOf(champ.team);
     const m = champ.hp / champ.st.hp;
-    const S = Math.abs(champ.x - fountainX(champ.team)) < 5;
+    const S = sim.inShop(champ);
     const N = (Ke) => game.cmd(champ.slot, Ke);
+
+    if (sim.inBase(champ)) {
+      sim.botAugment(champ);
+    }
 
     if (S && (botShop(champ), m < 0.9)) {
       return N({
@@ -104,12 +106,7 @@ export function installBots(sim) {
       });
     }
 
-    if (
-      champ.dash ||
-      hasBuff(champ, "stun") ||
-      hasBuff(champ, "march") ||
-      (champ.recall > 0 && !nearestEnemy(champ, 9, (Ke) => Ke.kind === "c" || isMinion(Ke)))
-    ) {
+    if (champ.dash || hasBuff(champ, "stun") || hasBuff(champ, "march")) {
       return;
     }
 
@@ -193,7 +190,20 @@ export function installBots(sim) {
       }
     }
 
-    if (m < (champ.flee ? 0.5 : 0.25) && !S) {
+    // hurt: a glass of tea on the lane is worth a detour
+    if (m < 0.6 && !(Ae[0]?.d < 5)) {
+      const Ke = sim.nearestPack(champ, h);
+      if (Ke) {
+        return N({
+          c: "move",
+          x: Ke.x,
+          z: Ke.z,
+        });
+      }
+    }
+
+    // a full purse makes dying cheap, then they rather fight on
+    if (m < (champ.flee ? 0.4 : champ.gold > 1500 ? 0.14 : 0.23) && !S) {
       champ.flee = 1;
       const Ke = Ae[0];
       if (Ke && Ke.d < 7) {
@@ -223,16 +233,16 @@ export function installBots(sim) {
           castAbility(champ, "d", k.x, k.z);
         }
       }
-      return !nearestEnemy(champ, 10, (ht) => ht.kind === "c" || isMinion(ht)) &&
-        (!ae || distance(ae, champ) > 9)
-        ? N({
-            c: "recall",
-          })
-        : N({
-            c: "move",
-            x: fountainX(champ.team),
-            z: 0,
-          });
+      // no way home: wait behind the nearest building that still stands
+      const Ue = game.ents
+        .filter((ht) => isStructure(ht) && ht.team === champ.team && ht.hp > 0)
+        .sort((ht, pi) => distance(ht, champ) - distance(pi, champ))
+        .find((ht) => (champ.x - ht.x) * h > -3);
+      return N({
+        c: "move",
+        x: (Ue ? Ue.x : -h * ARENA.N) - h * 2.5,
+        z: champ.zo,
+      });
     }
 
     champ.flee = 0;
@@ -334,7 +344,7 @@ export function installBots(sim) {
       }
     }
 
-    if (botSkill && !Ae.length && m > 0.7 && champ.lvl >= 4 && champ.lvl < 12) {
+    if (botSkill && !Ae.length && m > 0.7 && champ.lvl >= 4 && champ.lvl < 13) {
       const Ke = game.ents.find(
         (ht) =>
           ht.kind === "j" &&

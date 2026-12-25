@@ -4,11 +4,11 @@ export const berkay = {
   name: "Berkay",
   role: "Dalıcı",
   about: "Kimyacı ama sandalyenin motoruyla daha çok ilgileniyor. Düz yolda hızlanır, virajda yana yatar.",
-  hp: 740,
-  hpl: 104,
-  ad: 58,
+  hp: 845,
+  hpl: 110,
+  ad: 59,
   adl: 3,
-  ar: 38,
+  ar: 40,
   as: 0.66,
   range: 4.4,
   ms: 4.7,
@@ -27,7 +27,7 @@ export const berkay = {
   tick(game, me, dt) {
     me.rage = me.rage || 0;
     if (me.formn) {
-      me.rage = Math.max(0, me.rage - dt * (9.4 - me.formR * 1.2));
+      me.rage = Math.max(0, me.rage - dt * (9.4 - me.formR * 1.2) * (me.aug.berkay_r ? 0.5 : 1));
       if (!me.rage) {
         game.form(me, 0);
         me.cd.r = 1;
@@ -47,7 +47,7 @@ export const berkay = {
     }
     const power = me.momentum;
     me.momentum *= 0.5;
-    return (20 + me.lvl * 5 + me.st.ap * 0.3) * power;
+    return (24 + me.lvl * 6 + me.st.ap * 0.34) * power;
   },
   dealt(game, me, target, how) {
     if (how !== "dot") {
@@ -74,15 +74,21 @@ export const berkay = {
         ? view.d < 9 && view.away
         : view.f && view.d > 3 && view.d < 13 && view.odds > -0.2 && view.f,
     go: (game, me, rank, x, z) => {
+      const nitro = me.aug.berkay_q;
+      if (nitro) {
+        me.speed = 9.5;
+        game.fx("turbo", me.x, me.z, 1.3);
+      }
+      const seconds = nitro ? 9 : 6;
       game.rush(me, x, z, {
-        seconds: 6,
-        dmg: perRank(rank, 118, 60) + me.st.ap * 0.7 + me.st.hp * 0.02,
+        seconds,
+        dmg: (perRank(rank, 124, 64) + me.st.ap * 0.75 + me.st.hp * 0.03) * (nitro ? 1.35 : 1),
         trail: perRank(rank, 10, 6) + me.st.ap * 0.06,
       });
       game.again(
         me,
         "q",
-        6,
+        seconds,
         () => game.brake(me),
         () => 0,
       );
@@ -117,9 +123,9 @@ export const berkay = {
       game.later(0.5, () =>
         game.zone(me, s.x, s.z, {
           k: "ojeli",
-          r: 2.3,
+          r: me.aug.berkay_w ? 2.9 : 2.3,
           wait: 0.05,
-          dur: 3,
+          dur: me.aug.berkay_w ? 6 : 3,
           every: 0.3,
           dmg: 1,
           slow: Math.min(0.6, 0.38 + rank * 0.05),
@@ -151,7 +157,7 @@ export const berkay = {
       me.speed = 0;
       game.buff(me, "patinajda", 1, 0.5);
       game.buff(me, "haste", 0.3, 2);
-      for (const wait of [0.08, 0.34]) {
+      for (const wait of me.aug.berkay_e ? [0.08, 0.34, 0.6, 0.86] : [0.08, 0.34]) {
         game.later(wait, () => {
           if (!me.dead) {
             game.circle(me, me.x, me.z, 2.8, perRank(rank, 44, 25) + me.st.ap * 0.34 + me.st.ad * 0.2, {
@@ -190,7 +196,7 @@ export const berkay = {
         return false;
       }
       game.form(me, 1);
-      game.heal(me, me, perRank(rank, 90, 90) + me.st.hp * 0.08);
+      game.heal(me, me, perRank(rank, 110, 100) + me.st.hp * 0.1);
       game.circle(me, me.x, me.z, 3, perRank(rank, 80, 60) + me.st.ap * 0.4, {
         k: "kalkti",
         knock: 1.6,
@@ -224,8 +230,13 @@ export const berkay = {
       say: "Vızzzt!",
       use: "near",
       farm: 1,
-      go: (game, me, rank, x, z) =>
-        game.cone(me, x, z, 3.4, 1.1, perRank(rank, 68, 38) + me.st.ad * 0.68 + me.st.ap * 0.4),
+      go: (game, me, rank, x, z) => {
+        const damage = perRank(rank, 68, 38) + me.st.ad * 0.68 + me.st.ap * 0.4;
+        game.cone(me, x, z, 3.4, 1.1, damage);
+        if (me.aug.berkay_r) {
+          game.shot(me, x, z, { k: "bigimlec", sp: 20, r: 0.8, range: 9, pierce: 1, dmg: damage * 0.6 });
+        }
+      },
     },
     w: {
       n: "Savuştur",

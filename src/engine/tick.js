@@ -168,6 +168,7 @@ export function installTick(sim) {
     }
 
     sim.updateBushes();
+    sim.stepPacks();
     sim.stepGuards(dt);
 
     for (const h of [...game.ents]) {

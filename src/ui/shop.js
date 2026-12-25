@@ -106,7 +106,7 @@ export function installShop(ui) {
       return;
     }
 
-    const P = canShop(ui.myUnit, ui.me, ui.myTeam);
+    const P = canShop(ui.me);
     const ie = ui.me.i.map(itemId);
     const he = [ui.selectedItem, ui.me.g >> 1, ui.me.i, P].join();
 
@@ -125,7 +125,7 @@ export function installShop(ui) {
         ? document.documentElement.classList.contains("touch")
           ? ""
           : "Çift tıkla, hemen al."
-        : "Bakabilirsin ama almak için üssüne dön.",
+        : "Şimdi sadece bakabilirsin. Ölünce alışveriş açılır.",
     );
 
     for (const [ye, gt] of wareButtons) {

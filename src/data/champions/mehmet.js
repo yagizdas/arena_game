@@ -35,7 +35,20 @@ export const mehmet = {
     st.ar += me.wall || 0;
   },
   // the rebar makes every hit in its five seconds heavier
-  hit: (game, me) => (game.has(me, "demir") ? 11 + me.lvl * 2.5 + me.st.hp * 0.012 : 0),
+  hit(game, me, target) {
+    if (!game.has(me, "demir")) {
+      return 0;
+    }
+    const extra = 11 + me.lvl * 2.5 + me.st.hp * 0.012;
+    if (me.aug.mehmet_w) {
+      for (const o of game.foes({ team: me.team, x: target.x, z: target.z }, 2.4)) {
+        if (o !== target) {
+          game.hurt(me, o, me.st.ad * 0.5 + extra * 0.6, "aug");
+        }
+      }
+    }
+    return extra;
+  },
   q: {
     n: "Sarı Kola",
     clip: "fiskirt",
@@ -55,6 +68,7 @@ export const mehmet = {
         k: "kola",
         wait: 0.5,
         r: 2.1,
+        pop: me.aug.mehmet_q ? 0.6 : 0,
         dmg: perRank(rank, 72, 40) + me.st.hp * 0.03 + me.st.ap * 0.5,
         slow: 0.3,
         slowT: 1.4,
@@ -85,7 +99,7 @@ export const mehmet = {
     say: "Nervürlü bu, nervürlü!",
     use: "near",
     go: (game, me, rank, x, z) => {
-      game.buff(me, "demir", 1, 5);
+      game.buff(me, "demir", 1, me.aug.mehmet_w ? 9 : 5);
       game.shield(me, me, perRank(rank, 60, 34) + me.st.hp * 0.05, 3.5);
       me.atk = 0;
       game.later(0.18, () => {
@@ -113,23 +127,24 @@ export const mehmet = {
     wait: 0.6,
     go: (game, me, rank, x, z) => {
       const s = game.aim(me, x, z, 6.5);
+      const fast = me.aug.mehmet_e;
       game.lob(me, s.x, s.z, { k: "cimento", wait: 0.4, r: 2.5, dmg: perRank(rank, 30, 18) });
       game.later(0.42, () =>
         game.zone(me, s.x, s.z, {
           k: "beton",
           r: 2.5,
           wait: 0.05,
-          dur: 1.9,
+          dur: fast ? 0.9 : 1.9,
           every: 0.4,
           dmg: perRank(rank, 8, 5),
           slow: 0.42,
           slowT: 0.6,
         }),
       );
-      game.later(2.4, () =>
+      game.later(fast ? 1.4 : 2.4, () =>
         game.circle(me, s.x, s.z, 2.5, perRank(rank, 60, 34) + me.st.hp * 0.02, {
           k: "dondu",
-          root: 1 + rank * 0.12,
+          root: 1 + rank * 0.12 + (fast ? 0.8 : 0),
         }),
       );
     },
@@ -148,9 +163,11 @@ export const mehmet = {
     say: "Makine geldi, açılın!",
     ai: (view) => view.f && view.d < 6 && view.odds > -0.6 && view.hp > 0.2 && view.f,
     go: (game, me, rank) => {
-      game.form(me, 1, 10);
-      game.shield(me, me, perRank(rank, 260, 180) + me.st.hp * 0.08, 10);
-      game.circle(me, me.x, me.z, 3, perRank(rank, 110, 80) + me.st.hp * 0.04, {
+      const seconds = me.aug.mehmet_r ? 18 : 10;
+      const more = me.aug.mehmet_r ? 1.4 : 1;
+      game.form(me, 1, seconds);
+      game.shield(me, me, (perRank(rank, 260, 180) + me.st.hp * 0.08) * more, seconds);
+      game.circle(me, me.x, me.z, 3 * more, (perRank(rank, 110, 80) + me.st.hp * 0.04) * more, {
         k: "makine",
         pop: 0.7,
         big: 1,

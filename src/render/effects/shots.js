@@ -1,3 +1,4 @@
+import { SHOT_SOUNDS } from "../../audio/recipes.js";
 import {
   BufferAttribute,
   BufferGeometry,
@@ -189,7 +190,13 @@ export function installShots(fx) {
           d: 0,
         };
         trails.set(T, be);
-        playAt(Ct ? "tower" : pe.shape === "isin" ? "pew" : "throw", Ge, ne, Ct ? 0.9 : at ? 0.16 : 0.5);
+        const own = SHOT_SOUNDS[q];
+        playAt(
+          Ct ? "tower" : own || (pe.shape === "isin" ? "zap" : "throw"),
+          Ge,
+          ne,
+          Ct ? 0.9 : at ? 0.16 : own ? 0.9 : 0.5,
+        );
       }
       if (Ge !== be.tx || ne !== be.tz) {
         const Dr = Math.max(0.012, fx.now - be.at);

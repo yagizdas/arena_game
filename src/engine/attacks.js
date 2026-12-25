@@ -6,7 +6,6 @@ export function installAttacks(sim) {
     botSkill,
     game,
     emit,
-    round2,
     fountainX,
     isAlive,
     distance,
@@ -55,7 +54,7 @@ export function installAttacks(sim) {
           );
       }
       if (random() < attacker.st.crit) {
-        h *= attacker.fx.lotto ? 1.9 : 1.75;
+        h *= (attacker.fx.lotto ? 1.9 : 1.75) + attacker.mod.critDmg;
         m = "crit";
         if (attacker.fx.lotto) {
           attacker.gold += attacker.fx.lotto;
@@ -93,6 +92,11 @@ export function installAttacks(sim) {
         h += O;
         m = "crit";
         game.fx("tus", target.x, target.z, 0.9);
+      }
+    }
+    if (N) {
+      for (const augment of sim.ownedAugments(attacker)) {
+        h += augment.hit?.(game, attacker, target) || 0;
       }
     }
 
@@ -205,7 +209,6 @@ export function installAttacks(sim) {
    */
   const stepCaveman = (champ, dt) => {
     const { v: hitDamage, src } = champ.buffs.find((buff) => buff.k === "magara");
-    champ.recall = 0;
     champ.speed = 0;
     champ.order = null;
     // everybody should get a share of the beating
@@ -265,6 +268,10 @@ export function installAttacks(sim) {
 
     if (!champ.dead) {
       CHAMPIONS[champ.champ].tick?.(game, champ, dt);
+      sim.fire(champ, "tick", dt);
+      if (champ.dead) {
+        return;
+      }
       if (champ.formn) {
         const S = CHAMPIONS[champ.champ].alt.tired;
         if (S && champ.hp > champ.st.hp * 0.12) {
@@ -300,17 +307,19 @@ export function installAttacks(sim) {
     }
 
     {
-      const S = dt * (3 + (champ.fx.gold || 0)) * (champ.bot ? 0.88 : 1);
+      const S = dt * (3 + (champ.fx.gold || 0)) * (champ.bot ? 0.88 : 1) * (1 + champ.mod.gold);
       champ.gold += S;
       champ.earned += S;
     }
 
     if (champ.dead) {
       if (champ.bot) {
+        sim.botAugment(champ);
         sim.botShop(champ);
       }
       if ((champ.respawn -= dt) <= 0) {
         champ.dead = false;
+        champ.left = false;
         refreshStats(champ);
         champ.hp = champ.st.hp;
         champ.x = fountainX(champ.team);
@@ -331,15 +340,22 @@ export function installAttacks(sim) {
       }
     }
 
+    // away from the fight the body recovers quickly: there is no way home to heal
+    const rested = game.t - (champ.fought || -9) > 6;
     restoreHp(
       champ,
-      champ.st.reg * dt * (game.t - (champ.fought || -9) > 6 ? 2.5 : 1) +
+      (champ.st.reg * (rested ? 2.5 : 1) + (rested ? champ.st.hp * 0.008 : 0)) * dt +
         buffTotal(champ, "regen") * dt +
         (champ.fx.nap && game.t - (champ.fought || -9) > 5 ? champ.st.hp * champ.fx.nap * dt : 0),
     );
 
-    if (Math.abs(champ.x - fountainX(champ.team)) < 4) {
-      restoreHp(champ, champ.st.hp * 0.16 * dt);
+    // the base heals and sells until you walk out of it
+    if (!champ.left) {
+      if (Math.abs(champ.x - fountainX(champ.team)) > 9) {
+        champ.left = true;
+      } else {
+        restoreHp(champ, champ.st.hp * 0.16 * dt);
+      }
     }
 
     if (champ.bot && (champ.think -= dt) <= 0) {
@@ -396,7 +412,6 @@ export function installAttacks(sim) {
 
     if (hasBuff(champ, "march")) {
       champ.wind = null;
-      champ.recall = 0;
       if (!champ.path?.length || !champ.marching) {
         walkTo(champ, fountainX(champ.team), 0);
         champ.marching = 1;
@@ -408,18 +423,6 @@ export function installAttacks(sim) {
     if (champ.marching) {
       champ.marching = 0;
       champ.path = [];
-    }
-
-    if (champ.recall > 0) {
-      if ((champ.recall -= dt) <= 0) {
-        emit("fx", "puf", round2(champ.x), round2(champ.z), 1.4);
-        champ.x = fountainX(champ.team);
-        champ.z = 0;
-        champ.path = [];
-        champ.recall = 0;
-        emit("fx", "puf", round2(champ.x), 0, 1.4);
-      }
-      return;
     }
 
     if (hasBuff(champ, "spin")) {

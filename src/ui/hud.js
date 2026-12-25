@@ -1,14 +1,17 @@
 import { $, createEl } from "../core/dom.js";
+import { STATE } from "../render/actors/state-flags.js";
 import { VIEW, screenToWorld, worldToView } from "../render/view.js";
 import { ARENA } from "../data/arena.js";
 import { TEAM_COLORS, TEAM_TEXT_COLORS } from "../data/colors.js";
 import { paintMinimap } from "../render/map/minimap.js";
+import { installAugmentPanel } from "./augment-panel.js";
 import { installFeed } from "./feed.js";
 import { ABILITY_KEYS, getItem, itemId } from "./format.js";
 import { installHudUpdate } from "./hud-update.js";
 import { ICONS, iconSvg } from "./icons.js";
 import { installScoreboard } from "./scoreboard.js";
 import { installShop } from "./shop.js";
+import { installStatPanel } from "./stat-panel.js";
 import { installTooltip } from "./tooltip.js";
 
 export function createHud({ act: act, faces: faces, still: still }) {
@@ -44,7 +47,6 @@ export function createHud({ act: act, faces: faces, still: still }) {
   $("#b-score").innerHTML = iconSvg(ICONS.list);
   $("#b-menu").innerHTML = iconSvg(ICONS.gear);
   $("#b-atk").innerHTML = iconSvg(ICONS.fist);
-  $("#b-home").innerHTML = iconSvg(ICONS.home);
 
   // the passive sits before Q: nothing to press, only to read
   const passiveEl = createEl("button", "ab passive");
@@ -109,6 +111,8 @@ export function createHud({ act: act, faces: faces, still: still }) {
   installShop(ui);
   installScoreboard(ui);
   installFeed(ui);
+  installAugmentPanel(ui);
+  installStatPanel(ui);
   installHudUpdate(ui);
   const { showTip, shopEl } = ui;
   const mapCanvas = $("#map");
@@ -356,10 +360,10 @@ export function createHud({ act: act, faces: faces, still: still }) {
                   ? "çiziyor"
                   : L.flags & 2
                     ? "sersem"
-                    : L.flags & 16
-                      ? "eve dönüyor"
-                      : L.flags & 4194304
-                        ? "ikinci can"
+                    : L.flags & 4194304
+                      ? "ikinci can"
+                      : L.fx2 & STATE.hidden
+                        ? "gizli"
                         : "";
         if (Ae) {
           P.font = `600 ${12 * Re}px Gabarito`;
@@ -424,6 +428,8 @@ export function createHud({ act: act, faces: faces, still: still }) {
     shopEl.hidden = true;
     ui.openPanel = null;
     $("#board").hidden = true;
+    ui.resetAugments();
+    hud.stats(false);
     showTip(null);
   };
 

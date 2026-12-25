@@ -1,9 +1,11 @@
 import { endMatch, receiveSnapshot, startMatch } from "./match.js";
 import { ERROR_MESSAGES, clearRoomHash, playerName, selectChampion, showMessage, showView } from "./menu.js";
 import { renderSelect } from "./select.js";
-import { BOT_LEVELS, app, portraitCache } from "./state.js";
+import { roomIsReady } from "./friends.js";
+import { BOT_LEVELS, app, portraitCache, roomOptions } from "./state.js";
 import { $, createEl, rootEl } from "../core/dom.js";
 import { localStore, sessionStore } from "../core/storage.js";
+import { hostSession } from "../net/host.js";
 import { joinSession } from "../net/guest.js";
 import { createId } from "../net/ids.js";
 import { MAP_NAMES } from "../render/current-map.js";
@@ -29,6 +31,24 @@ const setJoinStatus = (text) => {
   e.textContent = text ? "Bağlanıyor" : "Katıl";
   $("#joinsay").textContent = text || "";
 };
+
+/** Opens a room of your own and shows it. */
+export function makeRoom() {
+  leaveSession();
+  app.session = hostSession(
+    {
+      name: playerName(),
+      champ: app.champion,
+      size: 3,
+      skill: roomOptions.skill,
+      online: true,
+      map: roomOptions.map,
+    },
+    createSessionEvents(),
+  );
+  showView("room");
+  renderRoom(app.session.view());
+}
 
 export function joinRoom(code, token, quick) {
   leaveSession();
@@ -134,6 +154,10 @@ export function renderRoom(room) {
 
   if (app.view !== "room" || !room || room.phase !== "lobby") {
     return;
+  }
+
+  if (room.ready) {
+    roomIsReady();
   }
 
   const isHost = !!app.session?.host;

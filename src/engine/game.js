@@ -1,11 +1,14 @@
 import { clamp } from "../core/math.js";
 import { ARENA } from "../data/arena.js";
+import { AUGMENT_IDS } from "../data/augments/index.js";
 import { BOSSES } from "../data/bosses.js";
 import { CHAMPIONS } from "../data/champions/index.js";
 import { MAX_LEVEL, xpForLevel } from "../data/rules.js";
 import { perRank } from "../data/scaling.js";
 import { installAbilities } from "./abilities.js";
 import { installAttacks } from "./attacks.js";
+import { installAugments } from "./augments.js";
+import { installPacks } from "./packs.js";
 import { installBots } from "./bots.js";
 import { installChampions } from "./champions.js";
 import { installCombat } from "./combat.js";
@@ -84,9 +87,6 @@ export function createGame(players, options = {}) {
       if (unit.fx?.tough) {
         seconds *= 1 - unit.fx.tough;
       }
-      if (buff !== "slow" && unit.recall) {
-        unit.recall = 0;
-      }
     }
     const S = unit.buffs.find((N) => N.k === buff && buff !== "shield");
     if (S) {
@@ -152,7 +152,7 @@ export function createGame(players, options = {}) {
   game.roll = (unit, x, z, damage) => {
     const S = Math.atan2(x - unit.x, z - unit.z);
     unit.roll = {
-      t: 0,
+      t: unit.aug?.bora_e ? 0.9 : 0,
       yaw: S,
       dmg: damage,
       hit: new Set(),
@@ -238,7 +238,6 @@ export function createGame(players, options = {}) {
     unit.yaw = h.yaw;
     unit.path = [];
     unit.wind = null;
-    unit.recall = 0;
     const S = Math.min(9, 4.4 + h.t * 1.5) * (1 - Math.min(0.6, buffTotal(unit, "slow"))) * dt;
     const N = unit.x;
     const O = unit.z;
@@ -444,11 +443,11 @@ export function createGame(players, options = {}) {
     for (const O of game.mine(h, "tablo")) {
       O.hp = 0;
     }
-    const N = game.summon(h, {
+    const canvas = (side) => ({
       look: "tablo",
       big: 1,
-      x: h.x + Math.sin(h.yaw) * 1.5,
-      z: h.z + Math.cos(h.yaw) * 1.5,
+      x: h.x + Math.sin(h.yaw + side) * 1.5,
+      z: h.z + Math.cos(h.yaw + side) * 1.5,
       life: 60,
       art: drawing ? 9 : Math.floor(random() * 4),
       hp: (perRank(m, 520, 420) + h.st.ap * 1.6 + h.lvl * 22) * (0.75 + S * 0.6),
@@ -458,10 +457,13 @@ export function createGame(players, options = {}) {
       range: 1.8,
       ar: 22,
     });
-    if (drawing) {
-      emit("art", N.id, drawing);
+    for (const side of h.aug.emre_r ? [-0.7, 0.7] : [0]) {
+      const N = game.summon(h, canvas(side));
+      if (drawing) {
+        emit("art", N.id, drawing);
+      }
+      game.fx("canlandi", N.x, N.z, 2.4);
     }
-    game.fx("canlandi", N.x, N.z, 2.4);
   };
 
   Object.assign(sim, {
@@ -486,6 +488,7 @@ export function createGame(players, options = {}) {
   installMovement(sim);
   installCombat(sim);
   installAbilities(sim);
+  installAugments(sim);
   installChampions(sim);
   installMomentum(sim);
   installAttacks(sim);
@@ -493,6 +496,7 @@ export function createGame(players, options = {}) {
   installBots(sim);
   installWorld(sim);
   installGrounds(sim);
+  installPacks(sim);
   installBossMoves(sim);
   installTick(sim);
   const { isExposed } = sim;
@@ -533,12 +537,12 @@ export function createGame(players, options = {}) {
       for (const ae of h.buffs) {
         N[ae.k] = 1;
       }
+      const size = h.kind === "c" ? sim.sizeOf(h) : 0;
       const O =
         (h.path?.length && !h.wind && !N.root ? 1 : 0) |
         (N.stun ? 2 : 0) |
         (N.invis ? 4 : 0) |
         (N.baron || h.buffed ? 8 : 0) |
-        (h.recall > 0 ? 16 : 0) |
         (m ? 32 : 0) |
         (N.slow ? 64 : 0) |
         (h.big ? 128 : 0) |
@@ -550,7 +554,7 @@ export function createGame(players, options = {}) {
         (N.march ? 8192 : 0) |
         (h.formn ? 16384 : 0) |
         (N.kafa ? 32768 : 0) |
-        (N.mini ? 65536 : 0) |
+        (N.mini || size < 0 ? 65536 : 0) |
         (N.tpose ? 131072 : 0) |
         (N.kaz ? 262144 : 0) |
         (N.ciz ? 524288 : 0) |
@@ -591,7 +595,9 @@ export function createGame(players, options = {}) {
           (N.rontgen ? 1024 : 0) |
           (N.huup ? 2048 : 0) |
           (N.evil ? 4096 : 0) |
-          (N.turbo ? 8192 : 0),
+          (N.turbo ? 8192 : 0) |
+          (size === 1 ? 16384 : 0) |
+          (size === 2 ? 32768 : 0),
       );
       g.e.push(Ae);
     }
@@ -654,8 +660,34 @@ export function createGame(players, options = {}) {
         ),
         cm: ["q", "w", "e", "r"].map((m) => round2(h.cdm[m])),
         rs: h.dead ? Math.ceil(h.respawn) : 0,
-        st: [h.st.ad, h.st.ap, h.st.ar, h.st.ms * 100, h.st.as * 100].map(Math.round),
-        rc: round2(h.recall || 0),
+        // what the stat panel shows, see STAT_ROWS in ui/stat-panel.js
+        st: [
+          h.st.ad,
+          h.st.ap,
+          h.st.ar,
+          h.st.ms * 100,
+          h.st.as * 100,
+          h.st.cdr * 100,
+          Math.min(1, h.st.crit) * 100,
+          (h.st.ls + h.mod.vamp) * 100,
+          h.st.reg * 10,
+          h.st.range * 10,
+          ((h.fx.lotto ? 1.9 : 1.75) + h.mod.critDmg) * 100,
+          (h.fx.pen || 0) * 100,
+          h.mod.vamp * 100,
+          (h.fx.tough || 0) * 100,
+        ].map(Math.round),
+        au: h.augs.map((id) => AUGMENT_IDS.indexOf(id)),
+        // the open choice: round, tier, three cards, rerolls left per card
+        of: h.offer
+          ? [
+              h.rounds[0],
+              h.offer.tier,
+              ...h.offer.cards.map((id) => AUGMENT_IDS.indexOf(id)),
+              ...h.offer.rolls,
+            ]
+          : [],
+        sh: sim.inShop(h) ? 1 : 0,
         b: h.bot ? 1 : 0,
         f: h.formn ? 1 : 0,
         mt:

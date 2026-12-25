@@ -6,11 +6,11 @@ export const kemal = {
   name: "Kemal",
   role: "Suikastçı",
   about: "İşi agent’lara yaptırıyor. Sürü onunla koşar, onunla atlar, onunla ısırır.",
-  hp: 640,
-  hpl: 95,
-  ad: 59,
+  hp: 775,
+  hpl: 102,
+  ad: 61,
   adl: 3.4,
-  ar: 31,
+  ar: 36,
   as: 0.7,
   range: 2,
   ms: 4.85,
@@ -28,7 +28,7 @@ export const kemal = {
     }
   },
   meter: "Agent",
-  cap: (e) => 2 + e.rank.r,
+  cap: (e) => 2 + e.rank.r + (e.aug.kemal_r ? 2 : 0),
   meterOf: (me, A) => Math.round((A.mine(me, "ajan").length / kemal.cap(me)) * 100),
   tick(game, me, dt) {
     me.ajanT = (me.ajanT ?? 3) - dt;
@@ -67,8 +67,8 @@ export const kemal = {
   spawn: (A, e, m = {}) =>
     A.summon(e, {
       look: "ajan",
-      hp: 95 + e.lvl * 20,
-      ad: 8 + e.lvl * 1.4 + e.st.ad * 0.1,
+      hp: (110 + e.lvl * 23) * (e.aug.kemal_r ? 1.5 : 1),
+      ad: (8 + e.lvl * 1.4 + e.st.ad * 0.1) * (e.aug.kemal_r ? 1.5 : 1),
       as: 1,
       ms: 5.6,
       range: 1.3,
@@ -113,7 +113,7 @@ export const kemal = {
           game.hurt(
             me,
             o,
-            perRank(rank, 50, 40) + me.st.ad * 0.4 + (o.st.hp - o.hp) * (0.1 + rank * 0.04),
+            perRank(rank, 65, 45) + me.st.ad * 0.45 + (o.st.hp - o.hp) * (0.1 + rank * 0.04),
             "abi",
           );
         }
@@ -142,7 +142,7 @@ export const kemal = {
           k: "prompt",
           sp: 21,
           r: 0.6,
-          range: 8.8,
+          range: me.aug.kemal_q ? 11.9 : 8.8,
           size: second ? 1.3 : 1,
           dmg: second ? first * 0.8 : first,
           slow: 0.2,
@@ -185,11 +185,15 @@ export const kemal = {
     use: "fight",
     go: (game, me, rank) => {
       const L = game.mine(me, "ajan");
-      game.shield(me, me, perRank(rank, 50, 28) + L.length * (14 + rank * 6), 3.5);
+      const free = me.aug.kemal_w;
+      game.shield(me, me, (perRank(rank, 62, 32) + L.length * (16 + rank * 7)) * (free ? 1.45 : 1), 3.5);
       game.buff(me, "haste", 0.2, 2);
       for (const o of L) {
         o.hp = Math.min(o.st.hp, o.hp + o.st.hp * 0.5);
         game.buff(o, "haste", 0.2, 2);
+        if (free) {
+          game.buff(o, "hirs", 0.45, 6);
+        }
       }
     },
   },
@@ -205,17 +209,25 @@ export const kemal = {
     say: "Main’e pushladım!",
     use: "gap",
     go: (game, me, rank, x, z) => {
-      const s = game.aim(me, x, z, 6.4);
-      game.dash(me, x, z, {
-        max: 6.4,
-        sp: 20,
-        dmg: perRank(rank, 42, 24) + me.st.ad * 0.4,
-        end: () => {
-          game.circle(me, me.x, me.z, 2, perRank(rank, 30, 18) + me.st.ad * 0.3, { k: "deploy" });
-          me.atk = 0;
-        },
-      });
-      kemal.pounce(game, me, s.x, s.z, 10 + rank * 7 + me.st.ad * 0.12);
+      const jump = (i, n) => {
+        const s = game.aim(me, i, n, 6.4);
+        game.dash(me, i, n, {
+          max: 6.4,
+          sp: 20,
+          dmg: perRank(rank, 42, 24) + me.st.ad * 0.4,
+          end: () => {
+            game.circle(me, me.x, me.z, 2, perRank(rank, 30, 18) + me.st.ad * 0.3, { k: "deploy" });
+            me.atk = 0;
+          },
+        });
+        kemal.pounce(game, me, s.x, s.z, 10 + rank * 7 + me.st.ad * 0.12);
+      };
+      jump(x, z);
+      if (me.aug.kemal_e) {
+        game.again(me, "e", 4, jump, (view) =>
+          view.fleeing ? view.away : view.f && view.d > 2 && view.d < 7 && view.f,
+        );
+      }
     },
   },
   r: {

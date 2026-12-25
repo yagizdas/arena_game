@@ -50,7 +50,8 @@ export function installHudUpdate(ui) {
     }
     ui.openPanel = null;
     ui.selectedItem = null;
-    $("#dead").hidden = $("#recall").hidden = true;
+    $("#dead").hidden = true;
+    ui.resetAugments();
     for (const le of ABILITY_KEYS) {
       const De = abilityOf(le);
       abilityEls[le].pic.innerHTML = iconSvg(ICONS[De.ic] || ICONS[De.i] || ICONS.star);
@@ -283,11 +284,7 @@ export function installHudUpdate(ui) {
       ($e) => Object.hasOwn(ITEMS, $e) && !ui.me.i.some((L) => itemId(L) === $e),
     );
 
-    toggleClass(
-      Ve,
-      "ready",
-      canShop(ui.myUnit, ui.me, ui.myTeam) && et && quotePurchase(et, ui.me.i.map(itemId)).cost <= ui.me.g,
-    );
+    toggleClass(Ve, "ready", canShop(ui.me) && et && quotePurchase(et, ui.me.i.map(itemId)).cost <= ui.me.g);
 
     setProp($("#k0"), "textContent", String(ui.snapshot.k[0]));
     setProp($("#k1"), "textContent", String(ui.snapshot.k[1]));
@@ -323,11 +320,8 @@ export function installHudUpdate(ui) {
       setProp($("#deadt"), "textContent", String(ui.me.rs));
     }
 
-    $("#recall").hidden = !(ui.me.rc > 0);
-
-    if (ui.me.rc > 0) {
-      setCssVar($("#recall"), "--v", (100 - (ui.me.rc / 6) * 100).toFixed(0) + "%");
-    }
+    ui.renderAugments();
+    ui.renderStats();
 
     renderWare();
 

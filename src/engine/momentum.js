@@ -31,7 +31,6 @@ export function installMomentum(sim) {
   const freeze = (unit) => {
     unit.path = [];
     unit.wind = null;
-    unit.recall = 0;
   };
 
   /** Buildings push a running unit aside instead of stopping it. */
@@ -84,6 +83,7 @@ export function installMomentum(sim) {
       sp: 26,
       r: 0.32,
       range: 9,
+      pierce: unit.charge.pierce,
       dmg: unit.charge.dmg,
       ...extra,
     });

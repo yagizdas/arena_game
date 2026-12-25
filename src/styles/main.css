@@ -603,7 +603,7 @@ input::placeholder {
   bottom: -24px;
   margin: 14px -24px 0;
   padding: 10px 24px 24px;
-  background: linear-gradient(#0a131c00, #22120a 14px);
+  background: linear-gradient(#0a131c00, #0a141e 14px);
 }
 #rchat {
   padding-bottom: 4px;
@@ -1187,23 +1187,6 @@ td:last-child {
 #dead span:empty {
   display: none;
 }
-#recall {
-  position: absolute;
-  left: 50%;
-  bottom: 190px;
-  transform: translateX(-50%);
-  width: 270px;
-  text-align: center;
-  font-weight: 600;
-  text-shadow: 0 1px 6px #040a10;
-}
-#recall i {
-  display: block;
-  height: 10px;
-  margin-top: 6px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, #8dc8ff var(--v, 0%), #0a131cd9 0);
-}
 #hint {
   position: absolute;
   left: 50%;
@@ -1221,9 +1204,6 @@ td:last-child {
 }
 #hint.on {
   opacity: 1;
-}
-#recall:not([hidden]) ~ #hint {
-  bottom: 236px;
 }
 
 #chat {
@@ -1299,7 +1279,7 @@ td:last-child {
   font: 800 19px/1 var(--text);
 }
 #mid {
-  width: 456px;
+  width: 486px;
 }
 #abs {
   display: flex;
@@ -1583,11 +1563,6 @@ td:last-child {
   border-radius: 2px;
   cursor: pointer;
   touch-action: none;
-}
-#b-home {
-  position: absolute !important;
-  right: calc(14px + var(--sr));
-  bottom: calc(231px + var(--sb));
 }
 .cut #gl {
   filter: saturate(0.3);
@@ -2024,12 +1999,6 @@ td:last-child {
 .touch #hud #gold.ready {
   background: var(--gold);
 }
-.touch #hud #b-home {
-  right: auto;
-  left: calc(178px + var(--sl));
-  top: calc(10px + var(--st));
-  bottom: auto;
-}
 .touch .faces,
 .touch #cs {
   display: none;
@@ -2073,15 +2042,9 @@ td:last-child {
   width: 24px;
   height: 24px;
 }
-.touch #recall {
-  bottom: 70px;
-}
 .touch #hint {
   bottom: 62px;
   font-size: 15px;
-}
-.touch #recall:not([hidden]) ~ #hint {
-  bottom: 112px;
 }
 .touch #chat {
   left: calc(10px + var(--sl));
@@ -2138,11 +2101,6 @@ td:last-child {
   width: 134px;
   height: 109px;
 }
-.tall #hud #b-home {
-  left: auto;
-  right: calc(10px + var(--sr));
-  top: calc(66px + var(--st));
-}
 .tall #bag {
   top: calc(188px + var(--st));
 }
@@ -2170,12 +2128,6 @@ td:last-child {
 }
 .tall #hint {
   bottom: 284px;
-}
-.tall #recall {
-  bottom: 286px;
-}
-.tall #recall:not([hidden]) ~ #hint {
-  bottom: 330px;
 }
 .tall.touch #hud #b-atk {
   width: 96px;
@@ -2324,7 +2276,7 @@ td:last-child {
 /* dar ekranlar */
 @media (max-width: 1420px) and (min-aspect-ratio: 4/5) {
   html:not(.touch) #mid {
-    width: 358px;
+    width: 414px;
   }
   html:not(.touch) #bar {
     gap: 12px;
@@ -2354,9 +2306,6 @@ td:last-child {
 @media (max-width: 1050px) and (min-aspect-ratio: 4/5) {
   html:not(.touch) #mapbox {
     bottom: 150px;
-  }
-  html:not(.touch) #b-home {
-    bottom: 334px;
   }
   #cs {
     display: none;

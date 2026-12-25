@@ -164,6 +164,8 @@ export function installChampions(sim) {
     };
 
     const S = {};
+    // rules that augments bend: shorter cooldowns per key, higher caps, life back from all damage...
+    const mod = { ...NO_MOD };
 
     if (champ.formn && M.alt?.st) {
       const N = M.alt.st(champ.formR || 1);
@@ -227,15 +229,34 @@ export function installChampions(sim) {
       m.ar += buffTotal(champ, "serum");
     }
 
+    m.baseAd = M.ad + M.adl * h;
+    const augments = sim.ownedAugments(champ);
+    for (const { st, fx, mod: bend } of augments) {
+      for (const key in st) {
+        m[key] += st[key];
+      }
+      for (const key in fx) {
+        S[key] = (S[key] || 0) + fx[key];
+      }
+      for (const key in bend) {
+        mod[key] += bend[key];
+      }
+    }
+    for (const augment of augments) {
+      augment.stats?.(champ, m, game);
+      m.hp *= 1 + (augment.pct?.hp || 0);
+    }
+
     if (S.fast && game.t - (champ.fought ?? -9) > 3) {
       m.ms *= 1 + S.fast;
     }
 
-    m.ms = Math.min(m.ms, M.ms + 1.9);
+    m.ms = Math.min(m.ms, M.ms + 1.9 + mod.msCap);
     m.as = Math.min(2.2, M.as * (1 + m.as + h * 0.02 + buffTotal(champ, "as")));
-    m.cdr = Math.min(0.4, m.cdr);
+    m.cdr = Math.min(0.4 + mod.cdrCap, m.cdr);
     champ.st = m;
     champ.fx = S;
+    champ.mod = mod;
 
     if (CHAMPIONS[champ.champ].stats) {
       CHAMPIONS[champ.champ].stats(champ, m);
@@ -248,6 +269,12 @@ export function installChampions(sim) {
     if (champ.hp > m.hp) {
       champ.hp = m.hp;
     }
+  };
+
+  const NO_MOD = {
+    ...{ cdq: 0, cdw: 0, cde: 0, cdr: 0, cdd: 0, cdf: 0 },
+    ...{ cdrCap: 0, msCap: 0, area: 0, vamp: 0, critDmg: 0, abiCrit: 0 },
+    ...{ refund: 0, gold: 0, respawn: 0, nosy: 0 },
   };
 
   const ITEM_EFFECTS = [
@@ -317,6 +344,12 @@ export function installChampions(sim) {
       taken: 0,
       healed: 0,
       by: {},
+      // augments: the ones in the slots, a quick lookup, everything ever taken, open rounds
+      augs: [],
+      aug: {},
+      took: [],
+      rounds: [],
+      offer: null,
       again: {},
       aseq: 0,
       atk: 0,
@@ -327,6 +360,7 @@ export function installChampions(sim) {
     h.hp = h.st.hp;
     return h;
   });
+  game.champs.forEach(sim.openRound);
 
   const canLevel = (champ, key) =>
     champ.pts > 0 && champ.rank[key] < MAX_RANK[key] && (key !== "r" || champ.lvl >= (champ.rank.r ? 10 : 5));
@@ -343,7 +377,8 @@ export function installChampions(sim) {
     }
   };
 
-  const inShop = (champ) => champ.dead || Math.abs(champ.x - fountainX(champ.team)) < 7;
+  /** The shop is open while dead and in the base until the first step out of it. */
+  const inShop = (champ) => champ.dead || (!champ.left && Math.abs(champ.x - fountainX(champ.team)) < 7);
 
   const buyItem = (champ, item) => {
     if (!inShop(champ) || purchaseError(item, champ.items, champ.gold)) {
@@ -363,7 +398,7 @@ export function installChampions(sim) {
       N[O] = h.use ? item + ":1" : item;
     }
     champ.items = N;
-    champ.gold -= m;
+    champ.gold -= m * (1 - champ.mod.refund);
     const Ae = champ.st.hp;
     refreshStats(champ);
     if (isAlive(champ)) {
@@ -372,6 +407,9 @@ export function installChampions(sim) {
     emit("buy", champ.slot, item);
     return true;
   };
+
+  const cooldownOf = (champ, key, ability, rank) =>
+    ability.cd[rank - 1] * (1 - champ.st.cdr) * Math.max(0.2, 1 - champ.mod["cd" + key]);
 
   const castAbility = (champ, key, x, z, drawing) => {
     if (
@@ -388,14 +426,18 @@ export function installChampions(sim) {
       if (champ.cd[key] > 0) {
         return false;
       }
-      champ.recall = 0;
-      champ.cd[key] = SPELLS[key].cd;
+      const { x: fromX, z: fromZ } = champ;
+      champ.cd[key] = SPELLS[key].cd * Math.max(0.15, 1 - champ.mod["cd" + key]);
       if (key === "d") {
         game.blink(champ, x, z, 4.6);
       } else {
         restoreHp(champ, champ.st.hp * 0.25);
         game.buff(champ, "haste", 0.3, 1.5);
         emit("fx", "sifa", round2(champ.x), round2(champ.z), 1.5);
+      }
+      sim.fire(champ, "cast", key);
+      if (key === "d") {
+        sim.fire(champ, "dash", fromX, fromZ);
       }
       return true;
     }
@@ -404,6 +446,7 @@ export function installChampions(sim) {
     const N = champ.rank[key];
     const O = champ.again[key];
     const Ae = game.ev.length;
+    const { x: fromX, z: fromZ } = champ;
 
     if (
       champ.art ||
@@ -433,7 +476,7 @@ export function installChampions(sim) {
         return false;
       }
       const Qe = champ.cd[key];
-      champ.cd[key] = S.cd[N - 1] * (1 - champ.st.cdr);
+      champ.cd[key] = cooldownOf(champ, key, S, N);
       if (S.go(game, champ, N, x, z, drawing) === false) {
         champ.cd[key] = Qe;
         game.ev.length = Ae;
@@ -444,7 +487,7 @@ export function installChampions(sim) {
         champ.heat = Math.min(100, (champ.heat || 0) + S.heat);
         champ.heatAt = game.t;
       }
-      champ.cdm[key] = S.cd[N - 1] * (1 - champ.st.cdr);
+      champ.cdm[key] = cooldownOf(champ, key, S, N);
       if (champ.fx.zapnext && game.t > (champ.zapnextAt || 0)) {
         champ.zapnextAt = game.t + 1.5;
         game.buff(champ, "power", 25 + champ.st.ad * 0.35 + champ.st.ap * 0.4, 5);
@@ -452,7 +495,10 @@ export function installChampions(sim) {
     }
 
     CHAMPIONS[champ.champ].cast?.(game, champ, key);
-    champ.recall = 0;
+    sim.fire(champ, "cast", key);
+    if (champ.dash || champ.rush || champ.charge || Math.hypot(champ.x - fromX, champ.z - fromZ) > 1) {
+      sim.fire(champ, "dash", fromX, fromZ);
+    }
 
     if (!S.hide) {
       champ.buffs = champ.buffs.filter((Qe) => Qe.k !== "invis");
@@ -483,7 +529,6 @@ export function installChampions(sim) {
       };
       h.goal = [m, S];
       h.wind = null;
-      h.recall = 0;
       if (isAlive(h)) {
         walkTo(h, m, S);
       }
@@ -493,7 +538,6 @@ export function installChampions(sim) {
         x: m,
         z: S,
       };
-      h.recall = 0;
       if (isAlive(h)) {
         walkTo(h, m, S);
       }
@@ -504,7 +548,6 @@ export function installChampions(sim) {
           t: "atk",
           e: N,
         };
-        h.recall = 0;
       }
     } else if (command.c === "stop") {
       h.order = {
@@ -541,13 +584,10 @@ export function installChampions(sim) {
       const N = +h.items[command.i].split(":")[1] - 1;
       h.items[command.i] = N ? "simit:" + N : null;
       game.buff(h, "regen", 20, 8);
-    } else if (command.c === "recall" && isAlive(h)) {
-      h.recall = 6;
-      h.wind = null;
-      h.path = [];
-      h.order = {
-        t: "hold",
-      };
+    } else if (command.c === "aug" && Number.isInteger(command.i)) {
+      sim.takeAugment(h, command.i);
+    } else if (command.c === "roll" && Number.isInteger(command.i)) {
+      sim.rerollCard(h, command.i);
     }
   };
 
@@ -557,5 +597,6 @@ export function installChampions(sim) {
     spendPoints,
     buyItem,
     castAbility,
+    inShop,
   });
 }

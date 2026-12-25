@@ -29,7 +29,7 @@
         <button type="button" class="big" data-go="solo">Botlara karşı</button>
         <button type="button" class="big cream" id="mkroom">Oda kur</button>
         <button type="button" class="big cream" data-go="join">Odaya katıl</button>
-        <div class="trio"><button type="button" class="plain" data-go="champs">Karakterler</button><button type="button" class="plain" id="his">Maç geçmişi</button><button type="button" class="plain" id="how">Nasıl oynanır</button></div>
+        <div class="trio"><button type="button" class="plain" data-go="champs">Karakterler</button><button type="button" class="plain" id="fr">Arkadaşlar <i id="frbadge" hidden></i></button><button type="button" class="plain" id="his">Profil ve maçlar</button><button type="button" class="plain" id="how">Nasıl oynanır</button></div>
       </div>
     </section>
 
@@ -61,6 +61,7 @@
       <div class="roomhead"><h2 tabindex="-1">Oda <b id="rcode">.....</b></h2><button type="button" id="copy">Linki kopyala</button></div>
       <p id="roomsay" role="status"></p>
       <div id="teams"><div class="team t0"><h3>Mavi takım</h3><ul></ul></div><div class="team t1"><h3>Kırmızı takım</h3><ul></ul></div></div>
+      <div id="callfriends" hidden><h3>Arkadaşını çağır</h3><ul class="friends" id="rfriends"></ul></div>
       <div id="hostonly">
         <fieldset class="seg"><legend>Harita</legend><div data-seg="rmap"></div></fieldset>
         <fieldset class="seg"><legend>Kaça kaç</legend><div data-seg="rsize"></div></fieldset>
@@ -112,13 +113,16 @@
   <ol id="feed" aria-live="polite" aria-label="Olaylar"></ol>
   <p id="shout" aria-live="assertive"></p>
   <div id="dead" hidden><strong>Yere serildin</strong><p><span id="deadby"></span><b id="deadt">5</b></p></div>
-  <div id="recall" hidden><span>Eve ışınlanılıyor</span><i></i></div>
   <p id="hint" role="status"></p>
 
   <div id="chat"><ol class="log" aria-live="polite" aria-label="Sohbet"></ol><form hidden><input maxlength="120" autocomplete="off" aria-label="Sohbete yaz" placeholder="Yaz, Enter ile gönder"></form></div>
 
   <div id="stick" class="touch-only" aria-hidden="true"><i></i></div>
+  <button type="button" id="augchip" hidden></button>
   <div id="bar">
+    <div id="augs" aria-label="Augmentlerin"></div>
+    <div id="stats2" hidden></div>
+    <button type="button" id="stats" aria-label="Statların, hepsi için C"></button>
     <div id="face"><canvas width="128" height="128" aria-hidden="true"></canvas><b id="lvl">1</b></div>
     <div id="mid">
       <div id="abs"></div>
@@ -129,9 +133,9 @@
     <div id="bag"><div id="items"></div><button type="button" id="gold" aria-label="Dükkân"></button></div>
   </div>
   <button type="button" id="b-atk" class="touch-only" aria-label="Vur"></button>
-  <button type="button" id="b-home" class="ib" aria-label="Eve dön (B)"></button>
   <div id="cancel" class="touch-only" hidden>Vazgeç</div>
   <div id="mapbox"><canvas id="map" role="img" aria-label="Küçük harita"></canvas></div>
+  <section id="augpick" role="dialog" aria-label="Augment seçimi" hidden></section>
   <div id="tip" role="tooltip" hidden></div>
   <div id="tual" class="panel" hidden><b>Çiz, canlansın!</b><p>8 saniyen var. Çok boya: sağlam. Az boya: hızlı.</p><canvas width="360" height="360"></canvas><i></i><button type="button" class="big">Canlandır</button></div>
 </div>
@@ -162,8 +166,25 @@
   <div class="stack"><button type="button" class="big" data-close="art">Kapat</button></div>
 </section>
 
-<section id="history" class="panel dlg" role="dialog" aria-label="Maç geçmişi" hidden>
-  <h2 tabindex="-1">Maç geçmişi</h2><p id="hissay"></p>
+<div id="toasts" role="alert"></div>
+
+<section id="friends" class="panel dlg" role="dialog" aria-label="Arkadaşlar" hidden>
+  <h2 tabindex="-1">Arkadaşlar</h2>
+  <p>Kodunu arkadaşına ver, ya da onunkini yaz. Çevrimiçi olunca tek tıkla odana çağırırsın.</p>
+  <div class="mycode"><span>Senin kodun</span><b id="frcode">.</b><button type="button" id="frcopy">Kopyala</button></div>
+  <form id="frform"><input id="frinput" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Arkadaşının kodu" placeholder="Arkadaşının kodu"><button type="submit">Ekle</button></form>
+  <p id="frresult" role="status"></p>
+  <ul class="friends" id="frreq"></ul>
+  <ul class="friends" id="frlist"></ul>
+  <p id="frempty">Listen boş.</p>
+  <p id="frsay" role="status"></p>
+  <div class="stack"><button type="button" class="big" data-close="friends">Kapat</button></div>
+</section>
+
+<section id="history" class="panel dlg" role="dialog" aria-label="Profil ve maç geçmişi" hidden>
+  <h2 tabindex="-1" id="hisname">Profil</h2><p id="hissay"></p>
+  <div id="career"></div>
+  <h3 id="histitle" hidden>Son maçların</h3>
   <div id="hislist"></div>
   <div class="stack"><button type="button" class="big" data-close="history">Kapat</button></div>
 </section>
@@ -173,10 +194,10 @@
   <p>Minyonlarınla yürü, kuleleri sırayla devir, rakibin ana binasını yık. Kazandın.</p>
   <ul class="desk-only keys">
     <li><kbd>Sağ tık</kbd> yürü, rakibe tıklarsan vur</li><li><kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd> yetenekler. Bas, nişan al, bırak</li><li><kbd>D</kbd> ışınlan <kbd>F</kbd> nefes al</li><li><kbd>Shift</kbd> + <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd> yetenek geliştir</li>
-    <li><kbd>A</kbd> saldırarak yürü <kbd>S</kbd> dur</li><li><kbd>P</kbd> dükkân, üssündeyken <kbd>1</kbd>-<kbd>6</kbd> eşya kullan</li><li><kbd>B</kbd> eve ışınlan, can doldur</li><li><kbd>Y</kbd> kamerayı çöz <kbd>Boşluk</kbd> kendine dön <kbd>Tab</kbd> skor <kbd>Enter</kbd> sohbet</li>
+    <li><kbd>A</kbd> saldırarak yürü <kbd>S</kbd> dur</li><li><kbd>P</kbd> dükkân <kbd>1</kbd>-<kbd>6</kbd> eşya kullan</li><li><kbd>C</kbd> bütün statların</li><li><kbd>Y</kbd> kamerayı çöz <kbd>Boşluk</kbd> kendine dön <kbd>Tab</kbd> skor <kbd>Enter</kbd> sohbet</li>
   </ul>
-  <ul class="touch-only keys"><li>Sol başparmak yürütür, sağdaki büyük düğme en yakındakine vurur.</li><li>Yeteneğe dokun: en yakın rakibe gider. Basılı tutup sürükle: nişan alırsın.</li><li>Seviye atlayınca yeteneklerin üstünde artı çıkar.</li><li>Altın düğmesi dükkânı açar. Alışveriş üssünde yapılır.</li></ul>
-  <ul class="tips"><li>Minyona son vuruşu sen yaparsan altını sen alırsın.</li><li>Önünde minyon yokken kuleye girme, sana döner.</li><li>Çalıya girince rakip seni göremez. Aynı çalıya girerse ya da sen vurursan görür.</li><li>Rakibin üssüne girme: turuncu üniformalı bekçi düdüğü çalar, canın hızla erir.</li><li>Duvardaki boşluklardan arka tarafa geçilir. Orada bizimkilerin kötü halleri bekler: beşi arasından her seferinde rastgele gelirler, saldırıları da verdikleri güç de farklıdır. Ortadaki daha geç gelir, daha büyüktür, buff’ı da bütün takıma gider.</li><li>Emre’de Q’ya basılı tut, yere çiz, bırak: kalp can, çarpı mayın, daire sersem.</li><li>Berkay’ın Q’su hızlandıkça hızlanır, mouse’la sür, E ile kay. R’si öfke barı dolunca basılır. Barış’ın Q’su üç kere üst üste basılır. Bora W’de keleşle hızlanarak koşar, E’de kafasını yuvarlar. İkisine de mouse’la yön ver.</li></ul>
+  <ul class="touch-only keys"><li>Sol başparmak yürütür, sağdaki büyük düğme en yakındakine vurur.</li><li>Yeteneğe dokun: en yakın rakibe gider. Basılı tutup sürükle: nişan alırsın.</li><li>Seviye atlayınca yeteneklerin üstünde artı çıkar.</li><li>Altın düğmesi dükkânı açar. Can çubuğuna dokununca statların çıkar.</li></ul>
+  <ul class="tips"><li>Minyona son vuruşu sen yaparsan altını sen alırsın.</li><li>Eve dönmek yok. Dükkân maç başında üsten çıkana kadar, sonra her ölünce açılır. Koridordaki çaylar can doldurur.</li><li>1, 5, 11 ve 14. seviyede augment gelir. Üssündeyken ya da ölünce üç karttan birini seçersin. O tur herkese aynı sınıf düşer: Dumb Ass, Normal Ass ya da Smart Ass.</li><li>Önünde minyon yokken kuleye girme, sana döner.</li><li>Çalıya girince rakip seni göremez. Aynı çalıya girerse ya da sen vurursan görür.</li><li>Rakibin üssüne girme: turuncu üniformalı bekçi düdüğü çalar, canın hızla erir.</li><li>Duvardaki boşluklardan arka tarafa geçilir. Orada bizimkilerin kötü halleri bekler: beşi arasından her seferinde rastgele gelirler, saldırıları da verdikleri güç de farklıdır. Ortadaki daha geç gelir, daha büyüktür, buff’ı da bütün takıma gider.</li><li>Emre’de Q’ya basılı tut, yere çiz, bırak: kalp can, çarpı mayın, daire sersem.</li><li>Berkay’ın Q’su hızlandıkça hızlanır, mouse’la sür, E ile kay. R’si öfke barı dolunca basılır. Barış’ın Q’su üç kere üst üste basılır. Bora W’de keleşle hızlanarak koşar, E’de kafasını yuvarlar. İkisine de mouse’la yön ver.</li></ul>
   <div class="stack"><button type="button" class="big" data-close="help">Anladım</button></div>
 </section>
 

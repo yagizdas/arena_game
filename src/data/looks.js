@@ -150,6 +150,8 @@ export const LOOKS = {
       shape: "puddle",
       color: "#ff7a2a",
     },
+    askida: { shape: "ring", color: "#8fe07a" },
+    muz: { shape: "ring", color: "#ffd22e" },
     kalp: {
       shape: "ring",
       color: "#ff5a7a",
@@ -216,6 +218,7 @@ export const LOOKS = {
     bas: { color: "#a04aff", word: "DUM" },
     lazer: { color: "#6ff2ff", word: "ZZZAP" },
     magma: { color: "#ff6a1a", word: "GÜMMM" },
+    kaydi: { color: "#ffd22e", word: "KAYDI!" },
     isirik: { color: "#e3261f" },
     sarjor: { color: "#ffc23e", word: "ŞARJÖR" },
     turbo: { color: "#ff4fa0", word: "TURBO" },

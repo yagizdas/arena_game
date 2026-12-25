@@ -269,6 +269,10 @@ export function installAnimation(cast) {
                 ? ["jab", "jab", "hook", "jab", "upper", "hook", "smash"][f.n % 7]
                 : ["jab", "hook", "jab", "smash"][(f.n + f.id) % 4];
         playClip(f, zt, it ? false : f.n % 2 === 0);
+        if (Te && !it) {
+          const form = re & 16384 && (f.champ === "berkay" || f.champ === "mehmet") ? "2" : "";
+          playVoice(scene, `a_${f.champ}${form}`, f.x, 0, f.z, 0.7);
+        }
         f.slow = je ? 0.62 : 1;
       }
       f.aseq = J.aseq;

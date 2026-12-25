@@ -1,6 +1,9 @@
 import { HALF_PI, TAU } from "../../core/math.js";
 import { TEAM_COLORS } from "../../data/colors.js";
 import { cachedColor } from "./math.js";
+import { EFFECT_SOUNDS } from "../../audio/recipes.js";
+import { AUGMENT_LEVELS } from "../../data/augments/index.js";
+import { STATE } from "../actors/state-flags.js";
 import { CREAM, EVIL_RED } from "./palette.js";
 
 export function installEvents(fx) {
@@ -62,6 +65,18 @@ export function installEvents(fx) {
     }
   };
 
+  const TRANSFORMED = 16384;
+  const hitSound = ({ champ, flags, fx2 }) => {
+    const form = `h_${champ}2`;
+    return flags & TRANSFORMED && sound.has(form)
+      ? form
+      : champ === "mehmet" && fx2 & STATE.rebar
+        ? "h_rebar"
+        : `h_${champ}`;
+  };
+  const castSound = ({ champ, flags }, key) =>
+    [flags & TRANSFORMED && `${champ}2_${key}`, `${champ}_${key}`].find((name) => name && sound.has(name));
+
   function handleEvents(I, K) {
     if (K) {
       for (const ne of K) {
@@ -82,7 +97,8 @@ export function installEvents(fx) {
     const Ge = (ne) => trackedUnits.get(ne);
 
     if (Y === "h") {
-      const [ne, Ie, Se, ke] = T;
+      const [ne, Ie, how, ke] = T;
+      const Se = how & 1;
       const ce = Ge(ne);
       if (!ce) {
         return;
@@ -142,7 +158,19 @@ export function installEvents(fx) {
       if (ce.kind === "c" || Ct) {
         scribble(UA, Ri, vt + 0.3, (ce.kind === "m" ? 0.8 : 1.1) * (AA || Se ? 1.45 : 1));
       }
-      playAt(be ? "ouch" : Se || AA ? "crit" : "hit", UA, vt, be ? 1 : Ct ? 0.9 : 0.55);
+      const loud = be ? 1 : Ct ? 0.95 : 0.55;
+      if (pe?.kind === "c" && !(how & 6)) {
+        // a basic attack sounds like the hands that threw it
+        playAt(hitSound(pe), UA, vt, loud);
+        if (Se) {
+          playAt("crit", UA, vt, loud * 0.55);
+        }
+      } else {
+        playAt(how & 4 ? "hit" : AA ? "burst" : how & 2 ? "spell" : "hit", UA, vt, loud * 0.85);
+      }
+      if (be) {
+        playAt("ouch", UA, vt, AA ? 0.9 : 0.5);
+      }
       if (AA && (be || Ct)) {
         fx.shake = Math.max(fx.shake, 0.16);
       }
@@ -165,26 +193,21 @@ export function installEvents(fx) {
       const Ie = TEAM_COLORS[ne.team] || CREAM;
       const Se = T[1];
       const ke = abilityShape(ne.champ, Se);
+      const own = castSound(ne, Se);
+      if (own) {
+        playAt(own, ne.x, ne.z, Se === "r" ? 1.15 : 1);
+      }
       if (Se === "r") {
-        playAt("star", ne.x, ne.z, 1);
+        playAt("star", ne.x, ne.z, own ? 0.35 : 1);
         addShockRing(ne.x, ne.z, 2.6, Ie, 0.55);
         addPillar(ne.x, ne.z, 0.9, 4.5, Ie, 0.6);
         sparks(2, ne.x, 1.4, ne.z, 7, "#ffd23e", 4, 0.15, 0.5, {
           gr: 7,
         });
       } else {
-        playAt(
-          ke ||
-            {
-              q: "shot",
-              w: "up",
-              e: "dash",
-            }[Se] ||
-            "shot",
-          ne.x,
-          ne.z,
-          0.8,
-        );
+        if (!own) {
+          playAt(ke || "dash", ne.x, ne.z, 0.8);
+        }
         addGroundMark({
           kind: 2,
           x: ne.x,
@@ -256,7 +279,7 @@ export function installEvents(fx) {
         d: pe ? 0.55 : 0.4,
         dir: Math.random() > 0.5 ? 1 : -1,
       });
-      playAt("cone", ne.x, ne.z, pe ? 1.2 : 0.8);
+      playAt("cone", ne.x, ne.z, pe ? 0.7 : 0.35);
       for (let at = 0; at < (pe ? 12 : 7); at++) {
         const Ct = Se + jitter() * 2 * ce;
         const be = ke * (0.35 + Math.random() * 0.3);
@@ -345,6 +368,9 @@ export function installEvents(fx) {
       if (T[0] === q) {
         sound.play("level");
         shout("SEVİYE", ne.x, 3.4, ne.z, 1.1);
+        if (AUGMENT_LEVELS.includes(T[1])) {
+          sound.play("offer");
+        }
       } else {
         playAt("level", ne.x, ne.z, 0.3);
       }
@@ -401,6 +427,10 @@ export function installEvents(fx) {
       if (T[0] === we) {
         sound.play("buy");
       }
+    } else if (Y === "aug") {
+      if (T[0] === we) {
+        sound.play("augment");
+      }
     } else if (Y === "no") {
       if (T[0] === we) {
         sound.play("error", 0.7);
@@ -441,6 +471,12 @@ export function installEvents(fx) {
     const Ie = /!$/.test(I) && !q && styles.zones[we]?.shape !== "slam";
     const Se = styles.fx[I]?.word;
     const ke = (...ce) => ce.includes(we);
+    // an effect with a sound of its own keeps the shared one in the background
+    const own = Ie ? null : EFFECT_SOUNDS[we];
+    const quiet = (name, x, z, gain) => playAt(name, x, z, gain * (own ? 0.4 : 1));
+    if (own) {
+      playAt(own, K, Y, 1);
+    }
 
     if (Se) {
       shout(Se, K, 2.7, Y, q ? 1.55 : 1, 1.2);
@@ -448,7 +484,7 @@ export function installEvents(fx) {
 
     if (q) {
       fx.shake = Math.max(fx.shake, 0.34 * nearness(K, Y));
-      playAt("boom", K, Y, 1.1);
+      quiet("boom", K, Y, 1.1);
       dustPuff(K, Y, 1.9);
       addScorch(K, Y, T * 0.95, SHADOW_COLOR, 1.6);
     }
@@ -467,12 +503,12 @@ export function installEvents(fx) {
       }
       sparks(3, K, 1.4, Y, 14, ne, 5.5, 0.12, 0.6, { gr: 10, st: 0.8 });
       addShockRing(K, Y, T, ne, 0.3);
-      playAt("crit", K, Y, 1);
+      quiet("crit", K, Y, 1);
       return;
     }
 
     if (ke("flas")) {
-      playAt("ready", K, Y, 1);
+      quiet("ready", K, Y, 1);
       addShockRing(K, Y, T * 1.4, "#ffffff", 0.3);
       addPillar(K, Y, T * 0.7, 5, "#dff6ff", 0.28);
       sparks(1, K, 1.3, Y, 18, "#ffffff", 9, 0.4, 0.22);
@@ -481,7 +517,7 @@ export function installEvents(fx) {
     }
 
     if (ke("turbo")) {
-      playAt("dash", K, Y, 1);
+      quiet("dash", K, Y, 1);
       addShockRing(K, Y, 2.6, ne, 0.35);
       sparks(1, K, 0.5, Y, 16, "#ff9a3a", 7, 0.2, 0.4);
       dustPuff(K, Y, 1.2);
@@ -489,7 +525,7 @@ export function installEvents(fx) {
     }
 
     if (ke("gegir")) {
-      playAt("boom", K, Y, 0.9);
+      quiet("boom", K, Y, 0.9);
       for (let ce = 0; ce < 18; ce++) {
         const pe = Math.random() * TAU;
         const at = 3 + Math.random() * 5;
@@ -504,7 +540,7 @@ export function installEvents(fx) {
     }
 
     if (ke("puf", "duman", "sek", "patinajla", "tamam", "deploy")) {
-      playAt("blink", K, Y, 0.7);
+      quiet("blink", K, Y, 0.7);
       for (let ce = 0; ce < 10; ce++) {
         const pe = Math.random() * TAU;
         const at = 1 + Math.random() * 1.6;
@@ -531,7 +567,7 @@ export function installEvents(fx) {
     }
 
     if (ke("sifa", "caylar", "tut", "nazar")) {
-      playAt(we === "nazar" ? "shield" : "heal", K, Y, 0.8);
+      quiet(we === "nazar" ? "shield" : "heal", K, Y, 0.8);
       addPillar(K, Y, T * 0.6, 3.4, ne, 0.8);
       addShockRing(K, Y, T, ne);
       for (let ce = 0; ce < 7; ce++) {
@@ -557,7 +593,7 @@ export function installEvents(fx) {
 
     if (ke("kolonya", "su", "tepsi", "kola") || styles.zones[we]?.shape === "puddle") {
       if (!Ie) {
-        playAt("splash", K, Y, 0.8);
+        quiet("splash", K, Y, 0.8);
         addShockRing(K, Y, T, ne);
         addScorch(K, Y, T * 0.9, cachedColor(ne), 1.3);
       }
@@ -568,15 +604,15 @@ export function installEvents(fx) {
     }
 
     if (ke("elektrik")) {
-      playAt("pew", K, Y, 1);
+      quiet("zap", K, Y, 0.6);
       sparks(1, K, 1.2, Y, 12, ne, 6, 0.16, 0.3);
       addShockRing(K, Y, T, ne, 0.25);
       return;
     }
 
     if (ke("kart")) {
-      playAt("error", K, Y, 1.2);
-      playAt("crit", K, Y, 1);
+      quiet("error", K, Y, 1.2);
+      quiet("crit", K, Y, 1);
       emitParticle(3, K, 2.6, Y, 0, 1.5, 0, 0.5, 1, EVIL_RED, {
         st: -0.35,
         vr: 0,
@@ -589,13 +625,13 @@ export function installEvents(fx) {
 
     if (ke("icra")) {
       coinBurst(K, 1.4, Y, 5);
-      playAt("coin", K, Y, 0.7);
+      quiet("coin", K, Y, 0.7);
       return;
     }
 
     if (ke("zil")) {
-      playAt("arrive", K, Y, 1);
-      playAt("ready", K, Y, 1);
+      quiet("arrive", K, Y, 1);
+      quiet("ready", K, Y, 1);
     }
 
     if (Ie) {
@@ -603,14 +639,14 @@ export function installEvents(fx) {
       if (Math.random() < 0.6) {
         dustPuff(K + jitter() * T, Y + jitter() * T, 0.3);
       }
-      playAt("tick", K, Y, 0.5);
+      quiet("tick", K, Y, 0.5);
       return;
     }
 
     addShockRing(K, Y, T, ne, q ? 0.65 : 0.48);
 
     if (!q) {
-      playAt(we === "inis" ? "land" : "burst", K, Y, 0.8);
+      quiet(we === "inis" ? "land" : "burst", K, Y, 0.8);
       dustPuff(K, Y, Math.min(1.4, T * 0.4));
     }
 

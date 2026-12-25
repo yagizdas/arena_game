@@ -7,8 +7,8 @@ import { recognizeStroke } from "../ui/pen-spells.js";
 export const sendCommand = (command) => {
   if (!(!app.match || app.match.over >= 0) && (app.session?.cmd(command), command.c === "buy")) {
     const e = app.hud.my();
-    if (e && !canShop(unitsById.get(app.match.myId), e, app.match.info.roster[app.match.info.me].team)) {
-      app.hud.hint("Alışveriş için üssüne dön");
+    if (e && !canShop(e)) {
+      app.hud.hint("Dükkân ölünce açılır");
     }
   }
 };

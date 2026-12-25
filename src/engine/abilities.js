@@ -67,6 +67,7 @@ export function installAbilities(sim) {
 
   game.cone = (caster, x, z, range, halfAngle, damage, effects = {}) => {
     const [Ae, Qe] = directionTo(caster, x, z);
+    range *= 1 + (caster.mod?.area || 0) * 0.8;
     caster.yaw = Math.atan2(Ae, Qe);
     emit("cone", caster.id, round2(caster.yaw), range, halfAngle, effects.big || 0);
     for (const ae of enemiesOf(caster)) {
@@ -81,7 +82,10 @@ export function installAbilities(sim) {
   };
 
   game.circle = (caster, x, z, radius, damage, effects = {}) => {
-    emit("fx", effects.k || "dalga", round2(x), round2(z), radius, effects.big || 0);
+    if (!effects.grown) {
+      radius *= 1 + (caster.mod?.area || 0);
+    }
+    emit("fx", effects.k || "dalga", round2(x), round2(z), round2(radius), effects.big || 0);
     for (const O of enemiesOf(caster)) {
       const Ae = Math.hypot(O.x - x, O.z - z);
       if (Ae < radius + (isStructure(O) ? 1 : 0.35)) {
@@ -123,6 +127,10 @@ export function installAbilities(sim) {
       team: caster.team,
       ...spec,
     };
+    if (caster.mod?.area && (spec.dmg || spec.heal || spec.slow) && !spec.line && !spec.wall && !spec.trap) {
+      S.r = round2(S.r * (1 + caster.mod.area));
+    }
+    S.grown = 1;
     if (spec.edge) {
       S.hit = new Set();
     }

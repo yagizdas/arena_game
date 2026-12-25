@@ -1,9 +1,12 @@
 import { clamp } from "../core/math.js";
+import { RECIPES } from "./recipes.js";
+import { RATE, createSketch } from "./synth.js";
 import { worldToView } from "../render/view.js";
 
 export function createSoundEffects(getListener) {
   let context;
   let output;
+  let echo;
   let noiseBuffer;
   let voicesPlaying = 0;
   const lastPlayed = {};
@@ -27,6 +30,9 @@ export function createSoundEffects(getListener) {
       output = context.createGain();
       output.gain.value = 0.5;
       output.connect(E).connect(context.destination);
+      echo = context.createConvolver();
+      echo.buffer = courtyard();
+      echo.connect(E);
       noiseBuffer = context.createBuffer(1, context.sampleRate, context.sampleRate);
       const x = noiseBuffer.getChannelData(0);
       for (let G = 0; G < x.length; G++) {
@@ -38,8 +44,94 @@ export function createSoundEffects(getListener) {
     }
   };
 
+  /** The echo of a stone courtyard: a short, dark tail. */
+  const courtyard = () => {
+    const length = Math.round(context.sampleRate * 0.95);
+    const tail = context.createBuffer(2, length, context.sampleRate);
+    for (const channel of [0, 1]) {
+      const data = tail.getChannelData(channel);
+      let smooth = 0;
+      for (let i = 0; i < length; i++) {
+        const x = i / length;
+        smooth += (Math.random() * 2 - 1 - smooth) * (0.5 - 0.38 * x);
+        data[i] = smooth * (1 - x) ** 3.2 * (i < 300 ? i / 300 : 1) * 0.5;
+      }
+    }
+    return tail;
+  };
+
   let volume = 1;
   let pan = 0;
+
+  // every recipe is drawn a few times, so that no two hits in a row are the same
+  const TAKES = 3;
+  const drawn = new Map();
+  const takeOf = (name, take) => {
+    const key = name + take;
+    let buffer = drawn.get(key);
+    if (!buffer) {
+      const [, , recipe, drive = 1] = RECIPES[name];
+      const sketch = createSketch();
+      recipe(sketch);
+      const data = sketch.finish(drive);
+      buffer = context.createBuffer(1, data.length, RATE);
+      buffer.copyToChannel(data, 0);
+      drawn.set(key, buffer);
+    }
+    return buffer;
+  };
+
+  const playRecipe = (name, distance) => {
+    const source = context.createBufferSource();
+    const gain = context.createGain();
+    const air = context.createBiquadFilter();
+    source.buffer = takeOf(name, Math.floor(Math.random() * TAKES));
+    source.playbackRate.value = 0.94 + Math.random() * 0.12;
+    gain.gain.value = RECIPES[name][0] * volume;
+    // far away only the low end arrives, and more of the echo
+    air.type = "lowpass";
+    air.frequency.value = 15000 * (1 - 0.8 * distance);
+    let last = source.connect(air).connect(gain);
+    if (pan) {
+      const panner = context.createStereoPanner();
+      panner.pan.value = pan;
+      last = last.connect(panner);
+    }
+    last.connect(output);
+    const send = context.createGain();
+    send.gain.value = 0.1 + 0.25 * distance;
+    last.connect(send).connect(echo);
+    voicesPlaying++;
+    source.onended = () => {
+      voicesPlaying--;
+      send.disconnect();
+      last.disconnect();
+    };
+    source.start();
+  };
+
+  /** Draws the sounds of these champions ahead of time, a few at a time. */
+  sounds.prepare = (champs) => {
+    const names = Object.keys(RECIPES).filter((name) => {
+      const champ = name.replace(/^[ah]_/, "").replace(/2?(_.*)?$/, "");
+      return champs.includes(champ) || !/_/.test(name);
+    });
+    const step = () => {
+      if (!context) {
+        setTimeout(step, 1000);
+        return;
+      }
+      for (const name of names.splice(0, 2)) {
+        for (let take = 0; take < TAKES; take++) {
+          takeOf(name, take);
+        }
+      }
+      if (names.length) {
+        setTimeout(step, 60);
+      }
+    };
+    setTimeout(step, 400);
+  };
 
   const route = (E, x, G, H) => {
     voicesPlaying++;
@@ -116,38 +208,6 @@ export function createSoundEffects(getListener) {
 
   const SOUNDS = {
     tick: [0.05, () => noise(randomBetween(1500, 2300), 0.045, 0.16, 1.2)],
-    hit: [
-      0.045,
-      () => {
-        tone(randomBetween(180, 240), 58, 0.13, 0.55);
-        noise(randomBetween(1300, 1900), 0.06, 0.45, 0.8);
-      },
-    ],
-    crit: [
-      0.07,
-      () => {
-        tone(260, 42, 0.26, 0.85);
-        noise(1500, 0.1, 0.8, 0.6);
-        noise(3200, 0.05, 0.4);
-      },
-    ],
-    ouch: [
-      0.09,
-      () => {
-        tone(randomBetween(150, 175), 70, 0.2, 0.7, "triangle");
-        noise(700, 0.09, 0.5);
-      },
-    ],
-    swing: [0.06, () => noise(700, 0.13, 0.16, 1.4, 1500)],
-    throw: [0.05, () => noise(1100, 0.1, 0.16, 1.6, 2200)],
-    pew: [0.06, () => tone(1500, 380, 0.11, 0.13, "square")],
-    tower: [
-      0.12,
-      () => {
-        noise(500, 0.34, 0.55, 1.6, 1900);
-        wobble(300, 0.32, 0.22, 24, 60, "triangle", 0, 520);
-      },
-    ],
     cone: [
       0.08,
       () => {
@@ -163,22 +223,6 @@ export function createSoundEffects(getListener) {
         wobble(95, 0.4, 0.4, 11, 26);
       },
     ],
-    shield: [
-      0.08,
-      () => {
-        tone(330, 660, 0.24, 0.22, "triangle");
-        tone(495, 990, 0.3, 0.16, "triangle", 0.05);
-      },
-    ],
-    dash: [0.08, () => noise(420, 0.28, 0.5, 1.5, 2600)],
-    shot: [
-      0.06,
-      () => {
-        noise(800, 0.16, 0.4, 1.6, 2600);
-        tone(420, 210, 0.1, 0.22, "triangle");
-      },
-    ],
-    fan: [0.08, () => [0, 0.04, 0.08].forEach((E) => noise(1300, 0.1, 0.3, 1.8, 2900, E))],
     zone: [
       0.08,
       () => {
@@ -201,61 +245,9 @@ export function createSoundEffects(getListener) {
         tone(700, 180, 0.35, 0.12);
       },
     ],
-    heal: [0.1, () => chord([523, 659, 784], 0.06, 0.17, "sine", 0.35)],
-    pull: [
-      0.1,
-      () => {
-        tone(120, 420, 0.16, 0.4, "triangle");
-        noise(500, 0.09, 0.5, 1, 300, 0.14);
-      },
-    ],
     wall: [
       0.1,
       () => [0, 0.06, 0.12, 0.18].forEach((E) => noise(randomBetween(300, 520), 0.07, 0.5, 1, 240, E)),
-    ],
-    star: [
-      0.12,
-      () => {
-        noise(300, 0.5, 0.6, 1, 2800);
-        tone(98, 392, 0.42, 0.45, "sawtooth");
-        tone(131, 523, 0.42, 0.22, "square", 0.04);
-      },
-    ],
-    blink: [
-      0.08,
-      () => {
-        tone(300, 1300, 0.1, 0.22);
-        noise(2e3, 0.16, 0.3, 1, 700, 0.05);
-      },
-    ],
-    boom: [
-      0.08,
-      () => {
-        tone(96, 27, 0.6, 1.15);
-        noise(260, 0.45, 1, 0.5);
-        noise(90, 0.5, 0.8, 0.7);
-      },
-    ],
-    burst: [
-      0.06,
-      () => {
-        tone(180, 45, 0.3, 0.8);
-        noise(900, 0.22, 0.6, 0.6, 250);
-      },
-    ],
-    splash: [
-      0.08,
-      () => {
-        noise(900, 0.35, 0.5, 0.8, 300);
-        noise(2600, 0.2, 0.22, 1, 900, 0.05);
-      },
-    ],
-    thud: [
-      0.05,
-      () => {
-        tone(120, 38, 0.22, 0.85);
-        noise(320, 0.16, 0.6, 0.6);
-      },
     ],
     pat: [
       0.05,
@@ -270,13 +262,6 @@ export function createSoundEffects(getListener) {
         tone(330, 170, 0.09, 0.7, "triangle");
         tone(520, 300, 0.05, 0.4, "square");
         noise(900, 0.05, 0.5);
-      },
-    ],
-    land: [
-      0.06,
-      () => {
-        tone(110, 50, 0.14, 0.5);
-        noise(400, 0.1, 0.35, 0.7);
       },
     ],
     step: [0.1, () => noise(randomBetween(260, 420), 0.05, 0.07, 1)],
@@ -428,13 +413,6 @@ export function createSoundEffects(getListener) {
     ready: [0.1, () => tone(880, 1175, 0.1, 0.1)],
     level: [0.2, () => chord([392, 523, 659, 784], 0.07, 0.24, "triangle", 0.32)],
     wave: [0.5, () => chord([196, 294], 0.16, 0.24, "triangle", 0.3)],
-    recall: [
-      0.4,
-      () => {
-        chord([330, 392, 494], 0.16, 0.13, "sine", 0.6);
-        noise(900, 0.8, 0.1, 2, 1500);
-      },
-    ],
     kill: [
       0.2,
       () => {
@@ -475,7 +453,6 @@ export function createSoundEffects(getListener) {
   };
 
   Object.assign(SOUNDS, {
-    die: SOUNDS.thud,
     lvl: SOUNDS.level,
     win: SOUNDS.victory,
     lose: SOUNDS.defeat,
@@ -483,11 +460,12 @@ export function createSoundEffects(getListener) {
     tp: SOUNDS.arrive,
   });
 
-  const play = (E, x, G) => {
+  const play = (E, x, G, distance = 0) => {
     if (!context || !sounds.on || context.state !== "running") {
       return;
     }
-    const H = SOUNDS[E];
+    const recipe = Object.hasOwn(RECIPES, E) ? RECIPES[E] : null;
+    const H = recipe ? [recipe[1], () => playRecipe(E, distance)] : SOUNDS[E];
     if (!H || x < 0.03 || voicesPlaying > 46 || (voicesPlaying > 26 && x < 0.35)) {
       return;
     }
@@ -505,9 +483,10 @@ export function createSoundEffects(getListener) {
   sounds.at = (E, x, G, H = 1) => {
     const [R, C] = getListener();
     const U = Math.hypot(x - R, (G - C) * 1.2);
-    play(E, H * clamp(1.15 - U / 17) ** 1.6, worldToView(x - R, G - C)[0] / 15);
+    play(E, H * clamp(1.15 - U / 17) ** 1.6, worldToView(x - R, G - C)[0] / 15, clamp(U / 17));
   };
 
-  sounds.names = Object.keys(SOUNDS);
+  sounds.names = [...Object.keys(SOUNDS), ...Object.keys(RECIPES)];
+  sounds.has = (name) => Object.hasOwn(RECIPES, name);
   return sounds;
 }

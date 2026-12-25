@@ -15,7 +15,20 @@ export function installGrounds(sim) {
         !champ.charge &&
         !champ.rush &&
         !champ.exam &&
-        !game.champs.some((other) => other.team !== champ.team && other.bush === champ.bush);
+        !game.champs.some(
+          (other) =>
+            other.team !== champ.team &&
+            isAlive(other) &&
+            (other.bush === champ.bush ||
+              (other.mod.nosy && Math.hypot(other.x - champ.x, other.z - champ.z) < other.mod.nosy)),
+        );
+    }
+    // helpers would give their owner away, so they hide with him
+    for (const unit of game.ents) {
+      if (unit.kind === "s") {
+        unit.hidden =
+          !!unit.owner.hidden && !unit.wind && Math.hypot(unit.x - unit.owner.x, unit.z - unit.owner.z) < 3.4;
+      }
     }
   };
 

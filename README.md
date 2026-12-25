@@ -38,9 +38,11 @@ src/
   index.html          sayfanın iskeleti (menü, oyun arayüzü, pencereler)
   main.js             başlangıç
   styles/             main.css ana stiller, shop.css dükkân, scores.css skor ve maç geçmişi,
-                      lobby.css menü ve karakter seçimi, forged.css çerçevelerin çelik ve bronz görünümü
+                      lobby.css menü ve karakter seçimi, augments.css augment ve stat paneli,
+                      social.css profil ve arkadaşlar, forged.css çerçevelerin çelik ve bronz görünümü
   data/               sayılar ve metinler
     champions/        her karakter kendi dosyasında: can, yetenek, bekleme, söz
+    augments/         140 augment: dumb.js, normal.js, smart.js ve karaktere özel olanlar (champions.js)
     items.js          eşyalar
     bosses.js         bosslar ve verdikleri güçler
     arena.js          koridor, duvar, kule, çalı ve bekçi yerleri
@@ -53,6 +55,8 @@ src/
     combat.js         hasar, ölüm, ödül
     abilities.js      yeteneklerin kullandığı araçlar (koni, daire, mermi, atılma...)
     champions.js      stat, seviye, dükkan, yetenek basma
+    augments.js       augment sırası, kart çekme, seçme, etkilerini çalıştırma
+    packs.js          koridordaki can çayları
     attacks.js        düz vuruş, hedef seçme, karakterin her adımı
     momentum.js       hızlanarak giden her şey: Berkay’ın sürüşü, Bora’nın keleşi
     grounds.js        çalıda saklanma ve üsteki bekçi
@@ -70,12 +74,14 @@ src/
     lobby/            menünün arkasındaki sahne
     minion/           koridordaki minyonlar
   ui/                 oyun içi arayüz, dükkan, skor tablosu, Emre'nin çizimleri
-  client/             menü, oda, karakter seçimi (select.js), ses ayarı, girdi, kamera, kare döngüsü
-  net/                eşler arası bağlantı, maç görüntüsünün gönderilmesi, süreli seçim (draft.js)
-  audio/              müzik, ses efektleri ve spiker (announcer.js)
+  client/             menü, oda, karakter seçimi (select.js), profil (career.js), arkadaşlar (friends.js),
+                      ses ayarı, girdi, kamera, kare döngüsü
+  net/                eşler arası bağlantı, maç görüntüsünün gönderilmesi, süreli seçim (draft.js), arkadaş mesajları (mailbox.js)
+  audio/              müzik, spiker (announcer.js), ses efektleri (synth.js çizer, recipes.js tarifleri)
 assets/               models, textures, music, fonts, art, announcer (spiker, Kokoro ile üretildi, Apache 2.0)
 tests/                npm test ile çalışanlar
 tools/build.mjs       tek dosya üreten build
+tools/balance.mjs     botları birbirine oynatıp kazanma oranlarını yazan denge testi
 ```
 
 ## Sık yapılan işler
@@ -83,6 +89,12 @@ tools/build.mjs       tek dosya üreten build
 **Yetenek dengelemek.** `src/data/champions/<ad>.js` dosyasını aç. `cd` bekleme süreleri, `range` menzil, `d` açıklama. Yeteneğin ne yaptığı `go(game, me, rank, x, z)` içinde. `perRank(rank, 60, 25)` birinci seviyede 60, her seviyede 25 fazla demek.
 
 **Pasif değiştirmek.** Aynı dosyada `p` adını ve açıklamasını tutar. Ne yaptığı `hit`, `dealt`, `cast`, `slain`, `stats` veya `tick` içinde yazar.
+
+**Augment eklemek.** `src/data/augments/` içinde sınıfının dosyasına yeni bir satır aç. `n` ad, `d` açıklama, `ic` ikon, `st` düz stat, `mod` kural değiştirir, geri kalanı olaylara bağlanır: `hit` normal vuruş, `dealt` verilen hasar, `taken` yenen hasar, `cast`, `slain`, `tick`... Alanların tam listesi `index.js` içinde. Karaktere özel olanlar `champions.js` içinde durur, yeteneğin kodu `me.aug.<ad>` ile sorar. Kaçıncı seviyede geleceği `AUGMENT_LEVELS`.
+
+**Dengeyi ölçmek.** `node tools/balance.mjs 90 7` doksan bot maçı oynatır, karakterlerin ve augmentlerin kazanma oranını yazar. İkinci sayı tohum. Az maçla çıkan sonuç çok oynar.
+
+**Ses değiştirmek.** `src/audio/recipes.js`. `a_baris` savurma, `h_baris` isabet, `baris_q` yetenek. Her tarif ton, gürültü ve vurulan cisim katmanlarından oluşur.
 
 **Eşya değiştirmek.** `src/data/items.js`. `cost` toplam fiyat, `from` tarif, `st` verdiği statlar.
 

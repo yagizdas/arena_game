@@ -1,0 +1,487 @@
+/* Augments: the choice, the slots and the signs. And the stat panel beside the face. */
+.tier0 {
+  --tier: #b97f4e;
+  --tier2: #4b2c18;
+}
+.tier1 {
+  --tier: #c3d0dc;
+  --tier2: #37485a;
+}
+.tier2 {
+  --tier: #f0c758;
+  --tier2: #6d4710;
+}
+.tierx {
+  --tier: #e9e2d230;
+  --tier2: #0a131c;
+}
+.aug {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  color: #fff6e0;
+  background: linear-gradient(#ffffff20, #0000 50%), var(--tier2);
+  box-shadow:
+    inset 0 0 0 2px var(--tier),
+    0 0 0 1.5px #060d14;
+  border-radius: 9px 3px;
+}
+.aug .ic {
+  width: 62%;
+  height: 62%;
+}
+.aug.small {
+  width: 28px;
+  height: 28px;
+}
+.aug.tiny {
+  width: 23px;
+  height: 23px;
+  border-radius: 6px 2px;
+  box-shadow: inset 0 0 0 1.5px var(--tier);
+}
+.aug.large {
+  width: 92px;
+  height: 92px;
+  border-radius: 24px 6px;
+  box-shadow:
+    inset 0 0 0 3px var(--tier),
+    inset 0 0 26px #0006,
+    0 0 0 2px #060d14,
+    0 0 30px color-mix(in srgb, var(--tier) 35%, transparent);
+}
+.augrow {
+  display: flex;
+  gap: 4px;
+  min-height: 23px;
+  margin-top: 4px;
+}
+
+/* slots on the top edge of the bar */
+#augs {
+  position: absolute;
+  left: 14px;
+  bottom: calc(100% - 13px);
+  display: flex;
+  gap: 5px;
+}
+#hud .augslot {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  border-radius: 9px 3px;
+}
+#hud .augslot:hover .aug {
+  filter: brightness(1.2);
+}
+.augslot .tierx {
+  background: #0a131cd9;
+}
+
+/* the choice */
+#augpick {
+  position: fixed;
+  z-index: 8;
+  left: 50%;
+  top: calc(50% - 90px);
+  transform: translate(-50%, -50%);
+  width: min(880px, 100vw - 24px);
+  text-align: center;
+  pointer-events: auto;
+}
+#augpick h2 {
+  font: 700 44px/1.05 var(--fat);
+  color: var(--tier);
+  text-shadow:
+    0 2px 0 #060d14,
+    0 0 26px #060d14;
+}
+#augpick > p {
+  margin-top: 2px;
+  font-weight: 600;
+  text-shadow: 0 1px 8px #040a10;
+}
+.augcards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-top: 16px;
+}
+.augcard {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 8px;
+  animation: augin 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards;
+}
+.augcard:nth-child(2) {
+  animation-delay: 0.07s;
+}
+.augcard:nth-child(3) {
+  animation-delay: 0.14s;
+}
+@keyframes augin {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+}
+#augpick .take {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  min-height: 292px;
+  padding: 26px 20px 22px;
+  border-radius: 6px;
+  white-space: normal;
+  background: linear-gradient(color-mix(in srgb, var(--tier2) 55%, #122130) 0, #0b151ff7 46%);
+  box-shadow:
+    inset 0 0 0 1px var(--tier),
+    inset 0 0 0 4px #060d14,
+    inset 0 0 0 5px color-mix(in srgb, var(--tier) 40%, transparent),
+    0 14px 40px #02060ab0;
+  color: var(--cream);
+  transition:
+    transform 0.14s,
+    filter 0.14s;
+}
+#augpick .take:hover,
+#augpick .take:focus-visible {
+  transform: translateY(-6px);
+  filter: brightness(1.16);
+}
+.take b {
+  margin-top: 8px;
+  font: 700 23px/1.12 var(--text);
+  color: #fff6e0;
+}
+.take small {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #e9e2d2b0;
+}
+.take small.own {
+  color: var(--tier);
+}
+.take p {
+  margin-top: 4px;
+  font-size: 16.5px;
+  font-weight: 500;
+  line-height: 1.36;
+}
+#augpick .roll {
+  justify-self: center;
+  padding: 0.3em 1.1em 0.4em;
+  font-size: 16px;
+}
+#augpick .roll:disabled {
+  opacity: 0.45;
+}
+#augpick .fold {
+  margin-top: 12px;
+  background: #0a131cd9;
+}
+#augchip {
+  position: absolute !important;
+  left: 50%;
+  bottom: calc(196px + var(--sb));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 16px 7px 8px;
+  pointer-events: auto;
+  background: #0a131ceb;
+  box-shadow: inset 0 0 0 1px var(--tier);
+  color: var(--cream);
+  font-size: 16.5px;
+}
+#augchip.now {
+  animation: augcall 0.8s infinite alternate;
+}
+@keyframes augcall {
+  to {
+    box-shadow:
+      inset 0 0 0 2px var(--tier),
+      0 0 22px color-mix(in srgb, var(--tier) 60%, transparent);
+  }
+}
+#augchip:not([hidden]) ~ #hint {
+  bottom: 250px;
+}
+#dead:not([hidden]) ~ #augchip {
+  bottom: calc(300px + var(--sb));
+}
+.picking #dead {
+  bottom: 176px;
+  padding: 4px 22px 6px;
+}
+.picking #dead strong {
+  display: none;
+}
+.picking #shout,
+.picking #feed {
+  visibility: hidden;
+}
+@media (max-height: 780px) {
+  html:not(.touch) #augpick {
+    top: calc(50% - 72px);
+  }
+  html:not(.touch) #augpick h2 {
+    font-size: 32px;
+  }
+  html:not(.touch) .augcards {
+    margin-top: 10px;
+  }
+  html:not(.touch) #augpick .take {
+    min-height: 226px;
+    padding-block: 16px 14px;
+  }
+  html:not(.touch) .aug.large {
+    width: 70px;
+    height: 70px;
+    border-radius: 18px 5px;
+  }
+  html:not(.touch) #augpick .fold {
+    margin-top: 4px;
+  }
+}
+
+/* stats */
+#hud #stats {
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  align-content: center;
+  gap: 5px 14px;
+  padding: 4px 12px 4px 2px;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+  border-right: 1px solid #e9e2d21f;
+  text-align: left;
+}
+.stat {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--cream);
+}
+.stat .ic {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  color: var(--c, var(--gold));
+}
+.stat b {
+  min-width: 34px;
+  font: 700 15.5px/1.15 var(--text);
+  font-variant-numeric: tabular-nums;
+}
+#stats .stat:hover b {
+  color: #fff;
+}
+.s-ad {
+  --c: #ff9d5c;
+}
+.s-ap {
+  --c: #a99bff;
+}
+.s-ar {
+  --c: #f0cf72;
+}
+.s-hp {
+  --c: #7fd47a;
+}
+.s-as {
+  --c: #f6e27a;
+}
+.s-cd {
+  --c: #8fc9ff;
+}
+.s-cr {
+  --c: #ff6b5c;
+}
+.s-ms {
+  --c: #e9e2d2;
+}
+#stats2 {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 28px);
+  display: grid;
+  gap: 5px;
+  width: 268px;
+  padding: 12px 16px 14px;
+  border-radius: 4px;
+  background: #060d15f2;
+  box-shadow: 0 0 0 1px var(--edge);
+}
+#stats2 strong {
+  margin-bottom: 3px;
+  font-size: 16.5px;
+}
+#stats2 .stat em {
+  flex: 1;
+  font-style: normal;
+  font-size: 15px;
+  color: #e9e2d2d0;
+}
+#stats2 .stat b {
+  min-width: 0;
+}
+#stats2 .touch-only {
+  gap: 5px;
+}
+
+.picking #stats2 {
+  visibility: hidden;
+}
+
+/* the bar moves aside for the map, on a small screen it shrinks */
+html:not(.touch) #bar {
+  width: max-content;
+  left: min(50%, 100vw - 774px);
+}
+@media (max-width: 1420px) {
+  html:not(.touch) #bar {
+    left: min(50%, 100vw - 662px);
+  }
+}
+/* here the map already sits above the bar */
+@media (max-width: 1050px) {
+  html:not(.touch) #bar {
+    left: 50%;
+  }
+}
+@media (max-width: 890px) {
+  html:not(.touch) #bar {
+    transform: translateX(-50%) scale(0.8);
+    transform-origin: 50% 100%;
+  }
+}
+
+/* phones */
+.touch #hud #stats {
+  display: none;
+}
+.touch #stats2 {
+  position: fixed;
+  left: calc(12px + var(--sl));
+  top: calc(60px + var(--st));
+  bottom: auto;
+  z-index: 6;
+}
+.touch #stats2 .touch-only {
+  display: grid;
+}
+.touch #life {
+  pointer-events: auto;
+}
+.touch:not(.tall) #stats2 {
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 22px;
+  width: 500px;
+}
+.touch:not(.tall) #stats2 strong,
+.touch:not(.tall) #stats2 .touch-only {
+  grid-column: 1 / -1;
+}
+.touch:not(.tall) #stats2 .touch-only {
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 22px;
+}
+.touch #augs {
+  position: fixed;
+  left: auto;
+  right: calc(12px + var(--sr));
+  top: calc(174px + var(--st));
+  bottom: auto;
+  gap: 3px;
+}
+.touch #augs .aug {
+  width: 25px;
+  height: 25px;
+}
+.touch .augslot .tierx {
+  display: none;
+}
+.touch #augpick {
+  top: 50%;
+  z-index: 14;
+}
+.touch #augpick h2 {
+  font-size: 27px;
+}
+.touch #augpick > p {
+  font-size: 14px;
+}
+.touch .augcards {
+  gap: 8px;
+  margin-top: 8px;
+}
+.touch .augcard {
+  gap: 5px;
+}
+.touch #augpick .take {
+  min-height: 0;
+  gap: 2px;
+  padding: 11px 10px 10px;
+}
+.touch .aug.large {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px 4px;
+}
+.touch .take b {
+  margin-top: 3px;
+  font-size: 16.5px;
+}
+.touch .take small {
+  font-size: 12.5px;
+}
+.touch .take p {
+  margin-top: 0;
+  font-size: 13.5px;
+  line-height: 1.26;
+}
+.touch #augpick .roll,
+.touch #augpick .fold {
+  margin-top: 0;
+  padding: 0.35em 1em 0.42em;
+  font-size: 14px;
+}
+.touch #augpick .fold {
+  margin-top: 7px;
+}
+.touch #augchip,
+.touch #dead:not([hidden]) ~ #augchip {
+  bottom: auto;
+  top: calc(56px + var(--st));
+  font-size: 14px;
+}
+.tall .augcards {
+  grid-template-columns: 1fr;
+}
+.tall .augcard {
+  grid-template: auto / 1fr auto;
+  align-items: center;
+}
+.tall #augpick .take {
+  grid-template-columns: auto 1fr;
+  justify-items: start;
+  column-gap: 12px;
+  text-align: left;
+}
+.tall .take .aug.large {
+  grid-row: span 3;
+}
+.tall #augchip,
+.tall #dead:not([hidden]) ~ #augchip {
+  top: calc(196px + var(--st));
+}
+.tall #augs {
+  top: calc(300px + var(--st));
+}

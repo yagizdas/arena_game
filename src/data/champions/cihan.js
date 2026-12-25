@@ -32,7 +32,7 @@ export const cihan = {
     }
     me.dose = 0;
     const friend = [me, ...game.pals(me, 9)].sort((a, b) => a.hp / a.st.hp - b.hp / b.st.hp)[0];
-    game.heal(me, friend, 16 + me.lvl * 5 + me.st.ap * 0.22);
+    game.heal(me, friend, 14 + me.lvl * 4 + me.st.ap * 0.19);
     game.fx("sifa", friend.x, friend.z, 1);
     return 8 + me.lvl * 2.5 + me.st.ap * 0.15;
   },
@@ -44,6 +44,9 @@ export const cihan = {
     const o = exam.target;
     if (o.dead || o.hp <= 0 || game.has(me, "stun") || game.t > exam.till) {
       me.exam = null;
+      if (o.dead && me.aug.cihan_r) {
+        me.cd.r = 0;
+      }
       for (const buff of ["muayene", "root"]) {
         game.unmark(me, buff);
       }
@@ -91,20 +94,27 @@ export const cihan = {
       (view.f && view.d < 8.8 && !view.fleeing && view.f),
     sp: 19,
     farm: 1,
-    go: (game, me, rank, x, z) =>
-      game.shot(me, x, z, {
-        k: "igne",
-        sp: 19,
-        r: 0.6,
-        range: 9.5,
-        weak: 0.2,
-        weakT: 2,
-        dmg: perRank(rank, 86, 45) + me.st.ap * 0.65,
-        pal: (o) => {
-          game.heal(me, o, perRank(rank, 58, 32) + me.st.ap * 0.45);
-          game.fx("sifa", o.x, o.z, 1.3);
-        },
-      }),
+    go: (game, me, rank, x, z) => {
+      // one patient gets one of the needles, however many there are
+      const hit = new Set();
+      for (const a of me.aug.cihan_q ? [0, -0.22, 0.22] : [0]) {
+        game.shot(me, x, z, {
+          a,
+          hit,
+          k: "igne",
+          sp: 19,
+          r: 0.6,
+          range: 9.5,
+          weak: 0.2,
+          weakT: 2,
+          dmg: perRank(rank, 80, 42) + me.st.ap * 0.62,
+          pal: (o) => {
+            game.heal(me, o, perRank(rank, 47, 25) + me.st.ap * 0.36);
+            game.fx("sifa", o.x, o.z, 1.3);
+          },
+        });
+      }
+    },
   },
   w: {
     n: "Röntgen",
@@ -130,7 +140,7 @@ export const cihan = {
           me.x + Math.sin(aim),
           me.z + Math.cos(aim),
           5.4,
-          0.5,
+          me.aug.cihan_w ? 1 : 0.5,
           perRank(rank, 65, 36) + me.st.ap * 0.45,
           {
             stun: 1 + rank * 0.1,
@@ -164,7 +174,7 @@ export const cihan = {
     go: (game, me, rank, x, z) => {
       const o = game.ally(me, x, z, 7);
       const armor = 12 + rank * 7;
-      const heal = perRank(rank, 7, 4) + me.st.ap * 0.05;
+      const heal = perRank(rank, 6, 3.5) + me.st.ap * 0.045;
       if (o === me) {
         game.buff(me, "serum", armor * 0.7, 6);
         game.buff(me, "regen", heal * 1.6, 6);
@@ -172,11 +182,14 @@ export const cihan = {
       }
       game.link(me, o, {
         k: "serum",
-        dur: 9,
+        dur: me.aug.cihan_e ? 14 : 9,
         every: 0.5,
-        reach: 9.5,
+        reach: me.aug.cihan_e ? 14 : 9.5,
         pulse: () => {
           game.heal(me, o, heal);
+          if (me.aug.cihan_e) {
+            game.heal(me, me, heal);
+          }
           game.buff(o, "haste", 0.12, 0.7);
           for (const c of [me, o]) {
             game.unmark(c, "serum");
@@ -223,8 +236,11 @@ export const cihan = {
           till: game.t + 2.5,
           next: game.t + 0.1,
           count: 0,
-          dmg: (perRank(rank, 230, 130) + me.st.ap * 1.1) / 10,
+          dmg: ((perRank(rank, 215, 125) + me.st.ap * 1) / 10) * (me.aug.cihan_r ? 1.4 : 1),
         };
+        if (me.aug.cihan_r) {
+          game.shield(me, me, 120 + me.st.hp * 0.18, 3);
+        }
       });
     },
   },

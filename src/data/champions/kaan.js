@@ -1,9 +1,9 @@
 import { perRank } from "../scaling.js";
 
 const CHEATS = [
-  ["/speed 2", (game, me) => game.buff(me, "haste", 0.3, 8)],
-  ["/lifesteal 24", (game, me) => game.buff(me, "hile", 1, 8)],
-  ["/aimbot on", (game, me) => game.buff(me, "as", 0.25, 8)],
+  ["/speed 2", (game, me, rank, t) => game.buff(me, "haste", 0.3, t)],
+  ["/lifesteal 24", (game, me, rank, t) => game.buff(me, "hile", 1, t)],
+  ["/aimbot on", (game, me, rank, t) => game.buff(me, "as", 0.25, t)],
   ["/godmode", (game, me, rank) => game.shield(me, me, perRank(rank, 150, 110) + me.st.ad * 0.8, 6)],
 ];
 
@@ -11,10 +11,10 @@ export const kaan = {
   name: "Kaan",
   role: "Nişancı",
   about: "Game designer. Vuruşlarını node node bağlıyor, sıkışınca hile yazıyor.",
-  hp: 545,
+  hp: 515,
   hpl: 85,
-  ad: 57,
-  adl: 3.2,
+  ad: 55,
+  adl: 3.1,
   ar: 24,
   as: 0.7,
   range: 5.9,
@@ -40,7 +40,7 @@ export const kaan = {
       return 0;
     }
     game.ev.push(["node", me.id, "crit"]);
-    return 8 + me.lvl * 3 + me.st.ad * 0.26 + (target.kind === "c" ? (target.st.hp - target.hp) * 0.04 : 0);
+    return 8 + me.lvl * 3 + me.st.ad * 0.21 + (target.kind === "c" ? (target.st.hp - target.hp) * 0.04 : 0);
   },
   q: {
     n: "Nerf",
@@ -57,23 +57,26 @@ export const kaan = {
     farm: 1,
     go: (game, me, rank, x, z) => {
       game.ev.push(["node", me.id, "nerf"]);
-      game.shot(me, x, z, {
-        k: "nerf",
-        sp: 20,
-        r: 0.6,
-        range: 10,
-        pierce: 1,
-        weak: 0.25,
-        weakT: 3,
-        shred: 12,
-        dmg: perRank(rank, 56, 31) + me.st.ad * 0.7 + me.st.ap * 0.45,
-        on: (o) => {
-          if (o.kind === "c") {
-            game.fx("nerf", o.x, o.z, 1.2);
-            game.buff(me, "haste", 0.2, 1.5);
-          }
-        },
-      });
+      for (const a of me.aug.kaan_q ? [-0.26, 0.26, 0] : [0]) {
+        game.shot(me, x, z, {
+          a,
+          k: "nerf",
+          sp: 20,
+          r: 0.6,
+          range: 10,
+          pierce: 1,
+          weak: 0.25,
+          weakT: 3,
+          shred: 12,
+          dmg: (perRank(rank, 52, 29) + me.st.ad * 0.6 + me.st.ap * 0.45) * (a ? 0.5 : 1),
+          on: (o) => {
+            if (o.kind === "c") {
+              game.fx("nerf", o.x, o.z, 1.2);
+              game.buff(me, "haste", 0.2, 1.5);
+            }
+          },
+        });
+      }
     },
   },
   w: {
@@ -91,12 +94,13 @@ export const kaan = {
       view.d < 8 &&
       (view.pals.find((o) => Math.hypot(o.x - view.c.x, o.z - view.c.z) < 6) || view.c),
     go: (game, me, rank, x, z) => {
-      const o = game.ally(me, x, z, 6.5);
       game.ev.push(["node", me.id, "buff"]);
-      game.shield(me, o, perRank(rank, 50, 28) + me.st.ad * 0.4 + me.st.ap * 0.4, 4);
-      game.buff(o, "as", 0.28 + rank * 0.07, 4.5);
-      game.buff(o, "haste", 0.14, 3);
-      game.fx("buff", o.x, o.z, 1.6);
+      for (const o of me.aug.kaan_w ? [me, ...game.pals(me, 9)] : [game.ally(me, x, z, 6.5)]) {
+        game.shield(me, o, perRank(rank, 50, 28) + me.st.ad * 0.4 + me.st.ap * 0.4, 4);
+        game.buff(o, "as", 0.28 + rank * 0.07, 4.5);
+        game.buff(o, "haste", 0.14, 3);
+        game.fx("buff", o.x, o.z, 1.6);
+      }
     },
   },
   e: {
@@ -120,9 +124,22 @@ export const kaan = {
         slow: 0.4,
         slowT: 1.2,
       });
+      const from = [me.x, me.z];
       game.blink(me, x, z, 5, "puf");
       me.combo = 3;
       me.atk = 0;
+      if (me.aug.kaan_e) {
+        game.again(
+          me,
+          "e",
+          4,
+          () => {
+            game.blink(me, from[0], from[1], 99, "puf");
+            game.heal(me, me, me.st.hp * 0.12);
+          },
+          (view) => view.fleeing || view.hp < 0.45,
+        );
+      }
     },
   },
   r: {
@@ -141,7 +158,7 @@ export const kaan = {
         game.later(0.1 + i * 0.28, () => {
           if (!me.dead) {
             game.ev.push(["cheat", me.id, text]);
-            run(game, me, rank);
+            run(game, me, rank, me.aug.kaan_r ? 14 : 8);
           }
         }),
       );

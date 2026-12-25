@@ -4,8 +4,8 @@ export const emre = {
   name: "Emre",
   role: "Büyücü",
   about: "Sanatçı. Ne çizerse o oluyor, o yüzden çizerken dikkat ediyor.",
-  hp: 550,
-  hpl: 84,
+  hp: 525,
+  hpl: 82,
   ad: 50,
   adl: 2.6,
   ar: 21,
@@ -35,8 +35,8 @@ export const emre = {
       coat.n = 0;
       coat.own = 1;
       game.fx("boyapat", target.x, target.z, 1.6);
-      const part = target.kind === "c" ? target.st.hp * 0.02 : 40;
-      game.hurt(me, target, 12 + me.lvl * 4 + me.st.ap * 0.12 + part, "abi");
+      const part = target.kind === "c" ? target.st.hp * 0.016 : 40;
+      game.hurt(me, target, 10 + me.lvl * 3.6 + me.st.ap * 0.11 + part, "abi");
       if (target.hp > 0) {
         game.buff(target, "slow", 0.25, 1);
       }
@@ -61,13 +61,14 @@ export const emre = {
     ai: (view) => (view.hp < 0.5 && view.near.length ? view.c : view.f && view.d < 7 && view.f),
     go: (game, me, rank, x2, z, drawing) => {
       const s = game.aim(me, x2, z, 7.5);
+      const wide = me.aug.emre_q ? 1.3 : 1;
       if (drawing == null) {
         drawing = me.hp < me.st.hp * 0.5 ? 0 : game.foes(me, 9).some((o) => o.kind === "c") ? 2 : 1;
       }
       if (drawing === 0) {
         game.zone(me, s.x, s.z, {
           k: "kalp",
-          r: 2.2,
+          r: 2.2 * wide,
           wait: 0.25,
           dur: 3,
           every: 0.5,
@@ -76,12 +77,12 @@ export const emre = {
       } else if (drawing === 1) {
         game.trap(me, s.x, s.z, {
           k: "carpi",
-          r: 0.95,
+          r: 0.95 * wide,
           wait: 0.5,
           dur: 45,
           max: 3,
           on: () =>
-            game.circle(me, s.x, s.z, 2.4, perRank(rank, 72, 39) + me.st.ap * 0.55, {
+            game.circle(me, s.x, s.z, 2.4 * wide, perRank(rank, 66, 36) + me.st.ap * 0.5, {
               k: "boyapat",
               slow: 0.35,
               slowT: 1.4,
@@ -90,10 +91,10 @@ export const emre = {
       } else {
         game.zone(me, s.x, s.z, {
           k: "daire",
-          r: 2.2,
+          r: 2.2 * wide,
           wait: 0.6,
           dmg: perRank(rank, 48, 27) + me.st.ap * 0.4,
-          stun: 0.95 + rank * 0.1,
+          stun: 0.85 + rank * 0.1,
         });
       }
     },
@@ -111,19 +112,24 @@ export const emre = {
     use: "hit",
     wait: 0.3,
     farm: 1,
-    go: (game, me, rank, x, z) =>
-      game.line(me, x, z, {
-        k: "cizgi",
-        len: 8.6,
-        w: 0.75,
-        wait: 0.28,
-        dur: 2.5,
-        every: 0.7,
-        dmg: perRank(rank, 66, 34) + me.st.ap * 0.55,
-        slow: 0.2,
-        slowT: 0.7,
-        shred: 8,
-      }),
+    go: (game, me, rank, x, z) => {
+      const aim = Math.atan2(x - me.x, z - me.z);
+      // the middle one last, so that he looks along it
+      for (const side of me.aug.emre_w ? [-0.42, 0.42, 0] : [0]) {
+        game.line(me, me.x + Math.sin(aim + side) * 5, me.z + Math.cos(aim + side) * 5, {
+          k: "cizgi",
+          len: 8.6,
+          w: 0.75,
+          wait: 0.28,
+          dur: 2.5,
+          every: 0.7,
+          dmg: (perRank(rank, 60, 32) + me.st.ap * 0.52) * (side ? 0.35 : 1),
+          slow: 0.2,
+          slowT: 0.7,
+          shred: 8,
+        });
+      }
+    },
   },
   e: {
     n: "Sulu Boya",
@@ -138,21 +144,25 @@ export const emre = {
     ai: (view) => (view.fleeing ? view.d < 7 && view.f : view.f && view.d < 7.5 && view.f),
     go: (game, me, rank, x, z) => {
       const s = game.aim(me, x, z, 7);
+      const more = me.aug.emre_e;
       game.zone(me, s.x, s.z, {
         k: "boyagol",
-        r: 2.8,
+        r: 2.8 * (more ? 1.3 : 1),
         wait: 0.3,
-        dur: 4,
+        dur: more ? 6 : 4,
         every: 0.35,
         dmg: perRank(rank, 6, 4) + me.st.ap * 0.04,
-        slow: 0.36 + rank * 0.05,
+        slow: 0.32 + rank * 0.045,
         slowT: 0.6,
       });
-      for (let i = 1; i <= 10; i++) {
+      for (let i = 1; i <= (more ? 15 : 10); i++) {
         game.later(0.3 + i * 0.4, () => {
           for (const o of [me, ...game.pals(me, 14)]) {
-            if (Math.hypot(o.x - s.x, o.z - s.z) < 3) {
+            if (Math.hypot(o.x - s.x, o.z - s.z) < (more ? 3.8 : 3)) {
               game.buff(o, "haste", 0.25, 0.6);
+              if (more) {
+                game.heal(me, o, 4 + rank * 2 + me.st.ap * 0.025);
+              }
             }
           }
         });

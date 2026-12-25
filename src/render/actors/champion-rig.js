@@ -553,8 +553,11 @@ export function drawRig(rig, actor, root, dt) {
   const sc =
     RIG_SCALE *
     (rig.grow =
-      (rig.grow ?? 1) + ((k === "ozan" && form ? 1.3 : 1) - (rig.grow ?? 1)) * Math.min(1, dt * 6)) *
-    (rig.mini = (rig.mini ?? 1) + ((fl & 65536 ? 0.55 : 1) - (rig.mini ?? 1)) * Math.min(1, dt * 9));
+      (rig.grow ?? 1) +
+      ((k === "ozan" && form ? 1.3 : 1) * (f2 & STATE.huge ? 1.3 : f2 & STATE.large ? 1.13 : 1) -
+        (rig.grow ?? 1)) *
+        Math.min(1, dt * 6)) *
+    (rig.mini = (rig.mini ?? 1) + ((fl & 65536 ? 0.7 : 1) - (rig.mini ?? 1)) * Math.min(1, dt * 9));
 
   rig.t += dt;
   rig.M.visible = true;

@@ -1,8 +1,5 @@
 const advanceSelf = (champ, dt) => {
   champ.cd = champ.cd.map((t) => Math.max(0, t - dt));
-  if (champ.rc > 0) {
-    champ.rc = Math.max(0, champ.rc - dt);
-  }
   return champ;
 };
 
@@ -10,9 +7,7 @@ const sameField = (key, before, after) =>
   key === "cd"
     ? before.length === after.length &&
       before.every((i, n) => Math.abs(i - after[n]) < 0.16 && i > 0 == after[n] > 0)
-    : key === "rc"
-      ? Math.abs(before - after) < 0.2 && before > 0 == after > 0
-      : before === after || (typeof before == "object" && JSON.stringify(before) === JSON.stringify(after));
+    : before === after || (typeof before == "object" && JSON.stringify(before) === JSON.stringify(after));
 
 const diffList = (before, after) => {
   const t = new Map(before.map((s) => [s[0], s]));

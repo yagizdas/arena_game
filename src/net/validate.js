@@ -1,3 +1,4 @@
+import { AUGMENT_IDS, AUGMENT_SLOTS } from "../data/augments/index.js";
 import { ITEMS } from "../data/items.js";
 import { hasKey } from "./text.js";
 
@@ -13,6 +14,14 @@ export const isRowList = (value, maxLength) =>
     (t) =>
       isFiniteNumber(t) || typeof t == "boolean" || t === null || (typeof t == "string" && t.length <= 64),
   );
+
+const isAugment = (value) => Number.isInteger(value) && value >= 0 && value < AUGMENT_IDS.length;
+const isAugmentList = (value) =>
+  Array.isArray(value) && value.length <= AUGMENT_SLOTS && value.every(isAugment);
+const isOffer = (value) =>
+  Array.isArray(value) &&
+  (value.length === 0 ||
+    (isNumberList(value, 8) && [0, 1, 2].includes(value[1]) && value.slice(2, 5).every(isAugment)));
 
 const isDrawing = (value) => typeof value == "string" && value.length <= 1500 && /^[0-9a-z;]*$/.test(value);
 
@@ -93,8 +102,10 @@ export function isValidSnapshot(snapshot, playerCount) {
       !isNumberList(t.cm, 4) ||
       !isNumberList(t.dm, 4) ||
       !isFiniteNumber(t.rs) ||
-      !isRowList(t.st, 12) ||
-      !isFiniteNumber(t.rc)
+      !isRowList(t.st, 16) ||
+      !isAugmentList(t.au) ||
+      !isOffer(t.of) ||
+      !isFiniteNumber(t.sh)
     ) {
       return false;
     }
@@ -147,10 +158,17 @@ export function cleanCommand(command) {
           }
         : null;
     case "stop":
-    case "recall":
       return {
-        c: command.c,
+        c: "stop",
       };
+    case "aug":
+    case "roll":
+      return i === null || i > 2
+        ? null
+        : {
+            c: command.c,
+            i,
+          };
     case "learn":
       return ["q", "w", "e", "r"].includes(command.k)
         ? {

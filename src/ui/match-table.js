@@ -1,5 +1,7 @@
 import { createEl } from "../core/dom.js";
+import { AUGMENTS, AUGMENT_IDS } from "../data/augments/index.js";
 import { CHAMPIONS } from "../data/champions/index.js";
+import { augmentBadge } from "./augment-panel.js";
 import { formatNumber, getItem, itemIconHtml } from "./format.js";
 import { portraitPainter } from "./portraits.js";
 
@@ -23,6 +25,7 @@ export const summarizeMatch = (roster, mySlot, snapshot) => ({
       cs: row?.cs ?? 0,
       items: (row?.i || []).map((item) => item || 0),
       dm: [...(row?.dm || [0, 0, 0, 0])],
+      augs: (row?.au || []).map((index) => AUGMENT_IDS[index]),
     };
   }),
 });
@@ -64,7 +67,7 @@ export function renderMatchTable(root, match, { full = false, extra = null, extr
       "Minyon",
       "Verdiği hasar",
       ...(full ? ["Yediği hasar", "Kuleye", "Can verdi"] : []),
-      "Eşyalar",
+      "Eşyalar ve augmentler",
       ...(extra ? [extraTitle] : []),
     ]) {
       head.append(createEl("th", "", title));
@@ -96,6 +99,15 @@ export function renderMatchTable(root, match, { full = false, extra = null, extr
         }
         items.append(slotEl);
       }
+      const augs = createEl("div", "augrow");
+      for (const id of p.augs || []) {
+        if (Object.hasOwn(AUGMENTS, id)) {
+          const badge = augmentBadge(AUGMENTS[id], "tiny");
+          badge.title = `${AUGMENTS[id].n}: ${AUGMENTS[id].d}`;
+          augs.append(badge);
+        }
+      }
+      items.append(augs);
       row.append(
         cell,
         createEl("td", "kda", p.kda.join(" / ")),
