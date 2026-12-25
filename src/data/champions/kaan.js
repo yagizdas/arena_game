@@ -23,6 +23,14 @@ export const kaan = {
   apHit: 0.1,
   ord: "qew",
   build: ["bayramlik", "matkap", "doner", "piyango", "maket", "anahtar"],
+  p: {
+    n: "Node Zinciri",
+    ic: "kod",
+    d: "Her vuruş ve her yetenek zincire bir node ekler. Dördüncü vuruş bütün zinciri çalıştırır, çok daha sert iner.",
+  },
+  cast: (game, me) => {
+    me.combo = Math.min(3, (me.combo || 0) + 1);
+  },
   meter: "Combo",
   meterOf: (me) => ((me.combo || 0) / 3) * 100,
   // every fourth shot runs the whole graph: extra damage and a visible node

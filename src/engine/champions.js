@@ -420,6 +420,10 @@ export function installChampions(sim) {
 
     if (O && O.till > game.t) {
       if (O.from > game.t) {
+        // pressed a little early: it goes off as soon as it may
+        if (!champ.bot) {
+          O.early = [x, z];
+        }
         return false;
       }
       delete champ.again[key];
@@ -447,6 +451,7 @@ export function installChampions(sim) {
       }
     }
 
+    CHAMPIONS[champ.champ].cast?.(game, champ, key);
     champ.recall = 0;
 
     if (!S.hide) {

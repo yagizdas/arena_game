@@ -16,6 +16,33 @@ export const emre = {
   apHit: 0.2,
   ord: "qwe",
   build: ["bayramlik", "kombi", "kumanda", "priz", "semaver", "kolonya"],
+  p: {
+    n: "Islak Boya",
+    ic: "tablo",
+    d: "Yetenekleri rakibi boyar. Üçüncü kat boya patlar: canının bir kısmını götürür ve yavaşlatır.",
+  },
+  dealt(game, me, target, how) {
+    if (how !== "abi" || !["c", "j", "b"].includes(target.kind)) {
+      return;
+    }
+    const coat = (target.coat ||= { n: 0, at: -9 });
+    if (coat.own || game.t - coat.at < 0.9) {
+      return;
+    }
+    coat.n = game.t - coat.at > 6 ? 1 : coat.n + 1;
+    coat.at = game.t;
+    if (coat.n >= 3) {
+      coat.n = 0;
+      coat.own = 1;
+      game.fx("boyapat", target.x, target.z, 1.6);
+      const part = target.kind === "c" ? target.st.hp * 0.03 : 40;
+      game.hurt(me, target, 16 + me.lvl * 5 + me.st.ap * 0.15 + part, "abi");
+      if (target.hp > 0) {
+        game.buff(target, "slow", 0.25, 1);
+      }
+      coat.own = 0;
+    }
+  },
   q: {
     n: "Yere Çiz",
     clip: "firca",

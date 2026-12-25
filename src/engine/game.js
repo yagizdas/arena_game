@@ -17,6 +17,9 @@ import { installWorld } from "./setup.js";
 import { installTick } from "./tick.js";
 import { installUnits } from "./units.js";
 
+// while these are transformed, the meter counts down the transformation instead
+const TIMED_FORMS = ["ozan", "mehmet"];
+
 export function createGame(players, options = {}) {
   const sim = {};
   let rngState = options.seed ?? (Math.random() * 1e9) | 0;
@@ -645,7 +648,9 @@ export function createGame(players, options = {}) {
         r: [h.rank.q, h.rank.w, h.rank.e, h.rank.r],
         p: h.pts,
         cd: ["q", "w", "e", "r", "d", "f"].map((m) =>
-          h.again[m]?.till > game.t ? 0 : Math.ceil(h.cd[m] * 10) / 10,
+          h.again[m]?.till > game.t
+            ? Math.max(0, Math.ceil((h.again[m].from - game.t) * 10) / 10)
+            : Math.ceil(h.cd[m] * 10) / 10,
         ),
         cm: ["q", "w", "e", "r"].map((m) => round2(h.cdm[m])),
         rs: h.dead ? Math.ceil(h.respawn) : 0,
@@ -653,7 +658,7 @@ export function createGame(players, options = {}) {
         rc: round2(h.recall || 0),
         b: h.bot ? 1 : 0,
         f: h.formn ? 1 : 0,
-        mt: CHAMPIONS[h.champ].meterOf
+        mt: CHAMPIONS[h.champ].meterOf && !(h.formn && TIMED_FORMS.includes(h.champ))
           ? Math.round(CHAMPIONS[h.champ].meterOf(h, game))
           : h.formn && h.formTill < 1e8
             ? Math.round(clamp((h.formTill - game.t) * 10, 0, 100))

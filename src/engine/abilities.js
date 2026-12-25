@@ -55,10 +55,11 @@ export function installAbilities(sim) {
     champ.cd[key] = Math.max(0, champ.cd[key] - seconds);
   };
 
-  game.again = (champ, key, seconds, action, ai) => {
+  /** Lets a skill be cast again for some seconds, at the earliest after `gap` seconds. */
+  game.again = (champ, key, seconds, action, ai, gap = 0.3) => {
     champ.again[key] = {
       till: game.t + seconds,
-      from: game.t + 0.3,
+      from: game.t + gap,
       fn: action,
       ai: ai,
     };

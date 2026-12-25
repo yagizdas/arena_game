@@ -1,4 +1,4 @@
-import { updateMusic } from "../audio/music.js";
+import { playMatchMusic } from "../audio/music.js";
 import { screenToGround, updateCamera, worldToScreen } from "./camera.js";
 import { addClickMarker, isPenSpell, rightClick, sendCommand } from "./commands.js";
 import { isOverlayOpen, joystick } from "./input.js";
@@ -243,7 +243,7 @@ export function frame(time) {
   drawingBoard?.tick(!!(me && me.flags & 524288) && match2.over < 0);
 
   if (match2.over < 0) {
-    updateMusic(sample.t || 0, match2.info.map | 0);
+    playMatchMusic(match2.info.map | 0);
   }
 
   if ((minimapIn -= dt) <= 0) {

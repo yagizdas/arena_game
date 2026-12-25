@@ -132,16 +132,16 @@ export function paintMinimap(ctx, width, height) {
 
   const [r, B, l, d] = world.currentMap
     ? [
-        [104, 160, 66],
-        [74, 78, 85],
-        [214, 196, 158],
-        [176, 98, 62],
+        [100, 122, 82],
+        [100, 122, 82],
+        [186, 178, 162],
+        [146, 132, 114],
       ]
     : [
-        [120, 96, 116],
-        [66, 58, 86],
-        [190, 156, 148],
-        [128, 100, 104],
+        [92, 106, 102],
+        [76, 92, 88],
+        [168, 162, 150],
+        [128, 130, 122],
       ];
 
   for (let u = 0, w = 0; u < a; u++) {
@@ -170,7 +170,7 @@ export function paintMinimap(ctx, width, height) {
     height,
   );
 
-  ctx.fillStyle = world.currentMap ? "#4a4e55" : "#3f2f5c";
+  ctx.fillStyle = world.currentMap ? "#5c7049" : "#2f434f";
   ctx.beginPath();
   ctx.moveTo(0, height);
 
@@ -225,7 +225,7 @@ export function paintMinimap(ctx, width, height) {
     ctx.fillRect(toX(u ? 28 : -48), toY(-8.4), 20 * scale, height);
   }
 
-  ctx.strokeStyle = "#df1d1c";
+  ctx.strokeStyle = "#c9a35a";
   ctx.lineWidth = Math.max(1, 0.5 * scale);
   ctx.beginPath();
   ctx.arc(toX(ARENA.PIT[0]), toY(ARENA.PIT[1]), 3.4 * scale, 0, 7);

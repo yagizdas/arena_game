@@ -18,6 +18,11 @@ export const berkay = {
   apHit: 0.15,
   ord: "qew",
   build: ["bayramlik", "kolonya", "kombi", "yorgan", "nazar", "anne"],
+  p: {
+    n: "Düz Yol",
+    ic: "nabiz",
+    d: "Durmadan sürdükçe hızlanır, sert viraj hızını keser. Hızlıyken ilk vuruşu çok daha sert iner, Tam Gaz da o hızla başlar.",
+  },
   meter: "Öfke",
   tick(game, me, dt) {
     me.rage = me.rage || 0;

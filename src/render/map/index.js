@@ -1,28 +1,23 @@
 import {
   DirectionalLight,
-  Euler,
   Fog,
   Group,
   HemisphereLight,
-  InstancedMesh,
-  Matrix4,
-  Quaternion,
   Vector2,
   Vector4,
 } from "three";
-import { clamp, lerp, seededRandom } from "../../core/math.js";
+import { clamp, seededRandom } from "../../core/math.js";
 import { ARENA } from "../../data/arena.js";
 import { world } from "../current-map.js";
-import { CHUNK_SIZE, MAX_FEET, SUN_DIRECTION, WATER_Y } from "./bounds.js";
+import { CHUNK_SIZE, MAX_FEET, SUN_DIRECTION } from "./bounds.js";
 import { addBushes } from "./bushes.js";
 import { buildFoliage } from "./foliage.js";
 import { place } from "./geometry.js";
 import { buildGround } from "./ground.js";
-import { color, hash2, vec3 } from "./helpers.js";
+import { color, vec3 } from "./helpers.js";
 import { buildProps } from "./props.js";
 import { createNoiseTexture, groundHeight } from "./terrain.js";
 import { FOG_COLORS } from "./theme.js";
-import { createFrog, createHen } from "./vegetation.js";
 
 export function createMap(scene, { still = false, density: requested = 1 } = {}) {
   const map = {};
@@ -94,14 +89,14 @@ export function createMap(scene, { still = false, density: requested = 1 } = {})
         k = "tuft";
       }
       if (k === "tuft") {
-        y = ["#8fd05a", "#6fb83f", "#a8dc6a"][(Math.abs(Z * 7) | 0) % 3];
+        y = ["#83a062", "#759355", "#8fa96d"][(Math.abs(Z * 7) | 0) % 3];
         J *= 0.6;
       } else if (k === "reed") {
-        y = ["#7fc04a", "#5fa83c"][(Math.abs(Z * 7) | 0) % 2];
+        y = ["#7a9a5a", "#6d8d50"][(Math.abs(Z * 7) | 0) % 2];
         J *= 0.42;
       }
     } else if (k !== "lily" && k !== "lilyf") {
-      y = ["#c98aa0", "#e0a070", "#9a7ab8"][(Math.abs(Z * 7) | 0) % 3];
+      y = ["#7f8f86", "#8a978c", "#74857f"][(Math.abs(Z * 7) | 0) % 3];
     }
     const v = k + ":" + Math.floor(Z / CHUNK_SIZE) + ":" + (z > 6 ? 2 : z > -6 ? 1 : z > -18 ? 0 : -1);
     if (!foliageChunks.has(v)) {
@@ -111,12 +106,12 @@ export function createMap(scene, { still = false, density: requested = 1 } = {})
   };
 
   const addGlow = (k, Z, z, f, J, y = 0.3) => glowPoints.push([k, Z, z, f, color(J), y, random()]);
-  const sun = new DirectionalLight(world.currentMap ? "#fff3da" : "#ffc79a", world.currentMap ? 3.5 : 4.3);
+  const sun = new DirectionalLight(world.currentMap ? "#fff6e6" : "#ffeedb", world.currentMap ? 3.1 : 3.4);
 
   const skyLight = new HemisphereLight(
-    world.currentMap ? "#d6e9ff" : "#dccbe4",
-    world.currentMap ? "#7f8a5c" : "#6a4660",
-    world.currentMap ? 2.3 : 2.9,
+    world.currentMap ? "#dbe6f0" : "#cfdbe8",
+    world.currentMap ? "#7f8470" : "#4d5660",
+    world.currentMap ? 2.2 : 2.5,
   );
 
   sun.castShadow = true;
@@ -201,95 +196,6 @@ export function createMap(scene, { still = false, density: requested = 1 } = {})
   buildGround(map);
   buildFoliage(map);
   const bushes = addBushes(map);
-  const { litMaterial } = map;
-
-  const addInstanced = (k, Z) => {
-    const z = new InstancedMesh(k, litMaterial, Z.length);
-    z.castShadow = z.receiveShadow = true;
-    z.frustumCulled = false;
-    group.add(z);
-    return {
-      m: z,
-      list: Z,
-    };
-  };
-
-  const hens = addInstanced(
-    createHen(),
-    world.currentMap
-      ? []
-      : [
-          [-19, 10.2, 2.6],
-          [-17.6, 10.8, 2.2],
-          [9, 10.4, 3],
-          [32, 9.8, 1.8],
-          [-33, 10.2, 1.8],
-          [-6, -26.5, 3],
-          [22, -26, 3],
-        ],
-  );
-
-  const frogs = addInstanced(
-    createFrog(),
-    world.currentMap
-      ? []
-      : [
-          [-26, 7.05, 0.4],
-          [4.5, 7.05, -0.3],
-          [18, 7.1, 0.2],
-          [-9, 7.1, 0],
-          [36.6, 7, 0.3],
-        ],
-  );
-
-  const tmpMatrix = new Matrix4();
-  const tmpQuat = new Quaternion();
-  const tmpEuler = new Euler();
-
-  const animateAnimals = (k) => {
-    hens.list.forEach(([Z, z, f], J) => {
-      const y = k * 0.11 * (J % 2 ? 1 : -1) + J * 2;
-      hens.m.setMatrixAt(
-        J,
-        tmpMatrix.compose(
-          vec3(
-            Z + Math.cos(y) * f,
-            WATER_Y - 0.03 + Math.sin(k * 1.3 + J) * 0.015,
-            z + Math.sin(y) * f * 0.28,
-          ),
-          tmpQuat.setFromEuler(
-            tmpEuler.set(
-              0,
-              Math.atan2(-Math.cos(y) * 0.28 * (J % 2 ? 1 : -1), -Math.sin(y) * (J % 2 ? 1 : -1)),
-              0,
-            ),
-          ),
-          vec3(1.25, 1.25, 1.25),
-        ),
-      );
-    });
-    hens.m.instanceMatrix.needsUpdate = true;
-    frogs.list.forEach(([Z, z, f], J) => {
-      const y = (k + J * 5.3) / 7.5;
-      const $ = Math.floor(y);
-      const v = clamp((y - $) * 13);
-      const V = (je) => (((je % 4) + 4) % 4 > 1.5 ? 1 : 0) * 0.7 + hash2(J, 4) * 0.4;
-      const ue = V($ - 1);
-      const re = V($);
-      const Te = ue === re ? 0 : Math.sin(v * Math.PI) * 0.5;
-      frogs.m.setMatrixAt(
-        J,
-        tmpMatrix.compose(
-          vec3(Z + lerp(ue, re, v), Math.max(0, groundHeight(Z, z)) + Te, z),
-          tmpQuat.setFromEuler(tmpEuler.set(0, f + (ue === re ? 0 : re > ue ? 1.4 : -1.4), 0)),
-          vec3(1.3, 1.3, 1.3),
-        ),
-      );
-    });
-    frogs.m.instanceMatrix.needsUpdate = true;
-  };
-
-  animateAnimals(0);
 
   const feet = feetUniform.value.map(() => ({
     x: 0,
@@ -317,7 +223,6 @@ export function createMap(scene, { still = false, density: requested = 1 } = {})
 
       timeUniform.value += k;
       bushes.update(k, bush);
-      animateAnimals(timeUniform.value);
       const f = [];
 
       for (const y of z) {

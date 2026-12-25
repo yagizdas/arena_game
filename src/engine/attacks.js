@@ -199,6 +199,65 @@ export function installAttacks(sim) {
     return m;
   };
 
+  /**
+   * Bora's ultimate: nobody is in charge of this one any more. It clubs the closest cave friend,
+   * then its own minions, and with nobody around its own head. Bora gets the credit.
+   */
+  const stepCaveman = (champ, dt) => {
+    const { v: hitDamage, src } = champ.buffs.find((buff) => buff.k === "magara");
+    champ.recall = 0;
+    champ.speed = 0;
+    champ.order = null;
+    // everybody should get a share of the beating
+    const crowd = (other) =>
+      4 * game.champs.filter((c) => c !== champ && c.brawl === other && hasBuff(c, "magara")).length;
+    const near = (accept, range) =>
+      game.ents
+        .filter(
+          (other) =>
+            other !== champ &&
+            other.team === champ.team &&
+            isAlive(other) &&
+            !hasBuff(other, "inv") &&
+            accept(other) &&
+            distance(champ, other) < range,
+        )
+        .sort((a, b) => distance(champ, a) + crowd(a) - distance(champ, b) - crowd(b))[0];
+    if (!isAlive(champ.brawl) || (champ.brawlFor = (champ.brawlFor || 0) - dt) <= 0) {
+      champ.brawl =
+        near((other) => other.kind === "c" && hasBuff(other, "magara"), 18) ||
+        near((other) => other.kind === "m" || other.kind === "s", 8) ||
+        champ;
+      champ.brawlFor = 1.2;
+    }
+    const target = champ.brawl;
+    const away = distance(champ, target);
+    if (target !== champ && away > 1.7) {
+      champ.wind = null;
+      if (!champ.path?.length || (champ.re = (champ.re || 0) - dt) <= 0) {
+        walkTo(champ, target.x, target.z);
+        champ.re = 0.2;
+      }
+      return followPath(champ, dt);
+    }
+    champ.path = [];
+    if (target !== champ) {
+      champ.yaw = Math.atan2(target.x - champ.x, target.z - champ.z);
+    }
+    if (champ.wind) {
+      if ((champ.wind.t -= dt) <= 0) {
+        champ.wind = null;
+        const self = target === champ ? 0.45 : 1;
+        dealDamage(src || champ, target, hitDamage * self * (target.kind === "c" ? 1 : 2.5), "abi");
+        game.fx("sopa", target.x, target.z, 1.1);
+      }
+    } else if (champ.atk <= 0) {
+      champ.atk = 0.75;
+      champ.wind = { e: target, t: 0.2 };
+      champ.aseq++;
+    }
+  };
+
   const stepChampion = (champ, dt) => {
     for (const S in champ.cd) {
       champ.cd[S] = Math.max(0, champ.cd[S] - dt);
@@ -264,6 +323,14 @@ export function installAttacks(sim) {
 
     refreshStats(champ);
 
+    for (const [key, recast] of Object.entries(champ.again)) {
+      if (recast.early && recast.from <= game.t && !champ.dash) {
+        const [x, z] = recast.early;
+        recast.early = null;
+        sim.castAbility(champ, key, x, z);
+      }
+    }
+
     restoreHp(
       champ,
       champ.st.reg * dt * (game.t - (champ.fought || -9) > 6 ? 2.5 : 1) +
@@ -299,6 +366,16 @@ export function installAttacks(sim) {
       champ.wind = null;
       champ.speed = 0;
       return;
+    }
+
+    if (hasBuff(champ, "magara")) {
+      return stepCaveman(champ, dt);
+    }
+
+    if (champ.brawl) {
+      champ.brawl = null;
+      champ.path = [];
+      champ.wind = null;
     }
 
     if (champ.charge) {

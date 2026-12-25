@@ -14,6 +14,26 @@ export const mehmet = {
   ms: 4.55,
   ord: "qwe",
   build: ["takunya", "yorgan", "tava", "oklava", "kolonya", "nazar"],
+  p: {
+    n: "Demir Donatı",
+    ic: "tugla",
+    d: "Her yetenek üstüne bir kat donatı ekler, altı saniye zırh verir. En fazla dört kat.",
+  },
+  meter: "Donatı",
+  meterOf: (me, game) => (game.t < (me.donatiT || 0) ? me.donati * 25 : 0),
+  cast(game, me) {
+    me.donati = game.t < (me.donatiT || 0) ? Math.min(4, me.donati + 1) : 1;
+    me.donatiT = game.t + 6;
+    me.wall = me.donati * (5 + me.lvl * 0.6);
+  },
+  tick(game, me) {
+    if (game.t > (me.donatiT || 0)) {
+      me.wall = 0;
+    }
+  },
+  stats(me, st) {
+    st.ar += me.wall || 0;
+  },
   // the rebar makes every hit in its five seconds heavier
   hit: (game, me) => (game.has(me, "demir") ? 11 + me.lvl * 2.5 + me.st.hp * 0.012 : 0),
   q: {

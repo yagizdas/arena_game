@@ -14,6 +14,28 @@ export const ikiz = {
   ms: 4.6,
   ord: "qew",
   build: ["takunya", "matkap", "oklava", "maket", "tava", "anahtar"],
+  p: {
+    n: "Kardeş Payı",
+    ic: "ikiz",
+    d: "Yetenekten sonraki vuruşu iki tane sayılır: önce biri, hemen arkasından kardeşi vurur.",
+  },
+  meter: "Kardeş",
+  meterOf: (me) => (me.twin ? 100 : 0),
+  cast: (game, me) => {
+    me.twin = 1;
+  },
+  hit(game, me, target) {
+    if (!me.twin) {
+      return 0;
+    }
+    me.twin = 0;
+    game.later(0.16, () => {
+      if (!me.dead && target.hp > 0) {
+        game.hurt(me, target, 6 + me.lvl * 2 + me.st.ad * 0.5, "atk");
+      }
+    });
+    return 4 + me.lvl;
+  },
   q: {
     n: "Kazma Kürek",
     clip: "kaz",

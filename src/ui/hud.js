@@ -46,6 +46,17 @@ export function createHud({ act: act, faces: faces, still: still }) {
   $("#b-atk").innerHTML = iconSvg(ICONS.fist);
   $("#b-home").innerHTML = iconSvg(ICONS.home);
 
+  // the passive sits before Q: nothing to press, only to read
+  const passiveEl = createEl("button", "ab passive");
+  passiveEl.type = "button";
+  passiveEl.dataset.k = "p";
+  passiveEl.append(createEl("span", "pic"));
+  {
+    const slot = createEl("div", "slot sm kp");
+    slot.append(passiveEl);
+    abilityBar.append(slot);
+  }
+
   for (const P of ABILITY_KEYS) {
     const ie = createEl("div", "slot " + (P > "c" && P < "g" && P !== "e" ? "sm" : "") + " k" + P);
     ie.innerHTML = `<button type="button" class="ab" data-k="${P}"><span class="pic"></span><i class="cd"></i><em></em><kbd>${P.toUpperCase()}</kbd></button><button type="button" class="plus" data-learn="${P}">${iconSvg(ICONS.plus)}</button><span class="pips"></span>`;
@@ -90,6 +101,7 @@ export function createHud({ act: act, faces: faces, still: still }) {
     shoutBox,
     tip,
     abilityEls,
+    passiveEl,
     itemEls,
   });
 

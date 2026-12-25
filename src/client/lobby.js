@@ -1,4 +1,5 @@
 import { PerspectiveCamera, Vector3 } from "three";
+import { tickSelect } from "./select.js";
 import { CHAMPION_IDS, app, glCanvas, overlay } from "./state.js";
 import { $, REDUCED_MOTION } from "../core/dom.js";
 import { environment } from "../render/environment.js";
@@ -63,7 +64,12 @@ export function renderPortraits() {
 
 function updateLobbyLineup() {
   const A = app.session?.view?.();
-  const e = app.view === "room" && A ? A.seats : null;
+  const e =
+    app.view === "room" && A
+      ? A.seats
+      : app.view === "select" && A
+        ? A.seats.filter((n) => n.team === A.seats.find((o) => o.id === A.you)?.team)
+        : null;
   const t = e?.find((n) => n.id === A.you);
   const i = [
     createLobbyUnit(1e3 + CHAMPION_IDS.indexOf(app.champion), app.champion, 0, 0, app.lobby.yaw, {
@@ -75,8 +81,10 @@ function updateLobbyLineup() {
     const n = [0, 0];
     for (const s of e) {
       if (s !== t) {
-        const o = s.team ? 1 : -1;
-        const a = n[s.team]++;
+        // in champion select my own team stands on both sides of me
+        const flank = app.view === "select" ? n[0]++ % 2 : s.team;
+        const o = flank ? 1 : -1;
+        const a = app.view === "select" ? (n[0] - 1) >> 1 : n[s.team]++;
         i.push(
           createLobbyUnit(
             2e3 + s.id * 20 + CHAMPION_IDS.indexOf(s.champ),
@@ -100,6 +108,7 @@ function updateLobbyLineup() {
 const lobbyPoint = new Vector3();
 
 export function drawLobby(dt) {
+  tickSelect();
   app.lobby.t += dt;
   const sway = REDUCED_MOTION ? 0 : Math.sin(app.lobby.t * 0.45) * 0.55;
   app.lobby.yaw = app.lobby.yaw0 + sway;
@@ -136,8 +145,12 @@ export function drawLobby(dt) {
       app.viewHeight,
     );
   } else {
-    const n = $("#side").getBoundingClientRect().right;
-    const s = $("#info").getBoundingClientRect().left;
+    const [left, right] = {
+      select: ["#d-side", "#info"],
+      champs: ["#side", "#info"],
+    }[app.view] || ["#side", "#news"];
+    const n = $(left).getBoundingClientRect().right;
+    const s = $(right).getBoundingClientRect().left;
     camera.setViewOffset(
       app.viewWidth,
       app.viewHeight,

@@ -15,6 +15,11 @@ export const baris = {
   ms: 4.75,
   ord: "qew",
   build: ["bayramlik", "oklava", "doner", "maket", "anahtar", "tava"],
+  p: {
+    n: "Kas Hafızası",
+    ic: "klavye",
+    d: "Her yetenek sıradaki bir vuruşu ağırlaştırır, en fazla üç tane birikir. Yüklü her vuruş E’nin beklemesini yarım saniye kısaltır.",
+  },
   meter: "Kombo",
   tick(game, me) {
     if (me.kombo && game.t > me.komboT) {
@@ -30,6 +35,7 @@ export const baris = {
   hit(game, me) {
     if (me.kombo) {
       me.kombo--;
+      game.cool(me, "e", 0.5);
       return 8 + me.lvl * 2.5 + me.st.ad * 0.2;
     }
     return 0;
@@ -40,7 +46,7 @@ export const baris = {
     i: "dash",
     ic: "kilic",
     range: 3.6,
-    cd: [14, 13, 12, 11],
+    cd: [12, 11, 10, 9],
     ind: {
       t: "line",
       len: 2.6,
@@ -76,7 +82,7 @@ export const baris = {
           },
         });
         if (s < 3) {
-          game.again(me, "q", 4, vur(s + 1), ai);
+          game.again(me, "q", 4, vur(s + 1), ai, 0.65);
         }
       };
       vur(1)(x, z);

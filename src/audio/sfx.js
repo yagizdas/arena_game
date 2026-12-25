@@ -1,4 +1,5 @@
 import { clamp } from "../core/math.js";
+import { worldToView } from "../render/view.js";
 
 export function createSoundEffects(getListener) {
   let context;
@@ -504,7 +505,7 @@ export function createSoundEffects(getListener) {
   sounds.at = (E, x, G, H = 1) => {
     const [R, C] = getListener();
     const U = Math.hypot(x - R, (G - C) * 1.2);
-    play(E, H * clamp(1.15 - U / 17) ** 1.6, (x - R) / 15);
+    play(E, H * clamp(1.15 - U / 17) ** 1.6, worldToView(x - R, G - C)[0] / 15);
   };
 
   sounds.names = Object.keys(SOUNDS);

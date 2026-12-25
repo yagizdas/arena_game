@@ -16,12 +16,42 @@ export const kemal = {
   ms: 4.85,
   ord: "qew",
   build: ["bayramlik", "maket", "kumanda", "oklava", "doner", "anahtar"],
+  p: {
+    n: "Arka Plan İşleri",
+    ic: "sohbet",
+    d: "Agent’lar kendiliğinden birikir, peşinden koşar, vurduğuna saldırır. Bir şampiyonu devirince hemen yeni bir agent açılır, atılması da beklemeden döner.",
+  },
+  slain(game, me, victim) {
+    if (victim.kind === "c") {
+      kemal.spawn(game, me);
+      me.cd.e = 0;
+    }
+  },
   meter: "Agent",
   cap: (e) => 2 + e.rank.r,
   meterOf: (me, A) => Math.round((A.mine(me, "ajan").length / kemal.cap(me)) * 100),
   tick(game, me, dt) {
     me.ajanT = (me.ajanT ?? 3) - dt;
     const pack = game.mine(me, "ajan");
+    if (me.hunt && (me.hunt.o.dead || game.t > me.hunt.till)) {
+      const { o, till, rank } = me.hunt;
+      me.hunt = null;
+      if (o.dead && game.t < till) {
+        // the prey is down: one more jump
+        game.again(
+          me,
+          "r",
+          6,
+          (x, z) => {
+            const next = game.pick(me, x, z, 10, 1);
+            if (next) {
+              kemal.leap(game, me, next, rank);
+            }
+          },
+          (view) => view.f && view.d < 8.5 && view.odds > -0.6 && view.f,
+        );
+      }
+    }
     if (me.ajanT <= 0) {
       me.ajanT = Math.max(6, 11.5 - me.lvl * 0.45);
       if (pack.length < kemal.cap(me)) {
@@ -67,6 +97,24 @@ export const kemal = {
           });
         }
       });
+    });
+  },
+  /** Kemal and the whole pack jump on one target and land together. */
+  leap(game, me, o, rank) {
+    kemal.pounce(game, me, o.x, o.z, 14 + rank * 12 + me.st.ad * 0.12, o);
+    game.dash(me, o.x, o.z, {
+      max: 11,
+      sp: 19,
+      leap: 2.4,
+      end: () => {
+        const close = o.hp > 0 && Math.hypot(o.x - me.x, o.z - me.z) < 3;
+        game.circle(me, me.x, me.z, 2.2, perRank(rank, 60, 40) + me.st.ad * 0.4, { k: "deploy", big: 1 });
+        if (close) {
+          game.hurt(me, o, perRank(rank, 50, 40) + me.st.ad * 0.4 + (o.st.hp - o.hp) * (0.1 + rank * 0.04), "abi");
+        }
+        me.atk = 0;
+        me.order = o.hp > 0 && close ? { t: "atk", e: o } : me.order;
+      },
     });
   },
   q: {
@@ -167,13 +215,13 @@ export const kemal = {
   },
   r: {
     n: "Agent Sürüsü",
-    clip: "come",
+    clip: "dal",
     i: "star",
     ic: "suru",
     range: 9,
     cd: [90, 75],
     ind: { t: "pick", len: 9 },
-    d: "Bütün agent’ları açar, üstüne üç tane daha. Hepsi hedefin üstüne atlar, sekiz saniye hızlı ve güçlüler. Kemal de hızlanır.",
+    d: "Üç agent daha açar, sonra Kemal bütün sürüyle birlikte havadan hedefin üstüne iner. Canı azaldıkça daha çok acıtır. Sekiz saniye hepsi hızlı ve güçlü. Hedef o sırada devrilirse bir kez daha atlayabilir.",
     say: "Hepinizi aynı işe veriyorum!",
     ai: (view) => view.f && view.d < 8 && view.odds > -0.5 && !view.fleeing && view.f,
     go: (game, me, rank, x, z) => {
@@ -183,13 +231,14 @@ export const kemal = {
       for (let g = 0; g < 3; g++) {
         kemal.spawn(game, me, { life: 9 });
       }
-      const o = game.pick(me, x, z, 10, 1) || game.pick(me, x, z, 10);
       for (const g of game.mine(me, "ajan")) {
         g.hp = g.st.hp;
         game.buff(g, "hirs", 0.35 + 0.1 * rank, 8);
       }
+      const o = game.pick(me, x, z, 10, 1) || game.pick(me, x, z, 10);
       if (o) {
-        game.later(0.25, () => kemal.pounce(game, me, o.x, o.z, 14 + rank * 12 + me.st.ad * 0.12, o));
+        me.hunt = { o, till: game.t + 8, rank };
+        kemal.leap(game, me, o, rank);
         game.send(me, o, 8);
       }
       game.buff(me, "haste", 0.3, 5);
