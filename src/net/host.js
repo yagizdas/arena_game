@@ -498,6 +498,7 @@ export function hostSession(
           de.send({
             t: "p",
             n: se,
+            f: Math.round(session.fps || 0),
           });
         }
       }

@@ -1,4 +1,4 @@
-export const PROTOCOL = "pepi1b0007";
+export const PROTOCOL = "pepi1b0008";
 export const PEER_SERVER = "wss://0.peerjs.com/peerjs";
 export const PEER_PREFIX = "arena-game-";
 

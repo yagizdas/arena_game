@@ -19,6 +19,22 @@ export function openPeer(A, e, { link: t, fail: i, big: n }) {
   });
 
   const api = {};
+
+  /**
+   * How long the wire itself takes, in ms. The browser measures this outside of the page, so a slow
+   * machine does not show up in it.
+   */
+  const wireTime = async () => {
+    const report = await connection.getStats();
+    let pair = null;
+    for (const entry of report.values()) {
+      if (entry.type === "transport" && entry.selectedCandidatePairId) {
+        pair = report.get(entry.selectedCandidatePairId);
+      }
+    }
+    pair ||= [...report.values()].find((entry) => entry.type === "candidate-pair" && entry.nominated);
+    return Number.isFinite(pair?.currentRoundTripTime) ? pair.currentRoundTripTime * 1e3 : 0;
+  };
   let channel = null;
   let pendingCandidates = [];
   let closed = false;
@@ -184,6 +200,7 @@ export function openPeer(A, e, { link: t, fail: i, big: n }) {
       if (channel?.relayed && channel.open && !closed) {
         clearTimeout(retryTimer);
         channel.relayed = false;
+        channel.wireTime = wireTime;
         channel.moveTo(line, () => setTimeout(() => relay?.cancel(), 1500));
         return;
       }
@@ -191,6 +208,7 @@ export function openPeer(A, e, { link: t, fail: i, big: n }) {
         clearTimeout(relayTimer);
         relay?.cancel();
         channel = createChannel(line, n);
+        channel.wireTime = wireTime;
         fresh = true;
         t(channel);
       }

@@ -8,6 +8,7 @@ export const settings = {
   snd: localStore.get("snd") !== "0",
   fast: localStore.get("fast") === "1",
   cam: localStore.get("cam") !== "0",
+  gfx: ["guzel", "akici"].includes(localStore.get("gfx")) ? localStore.get("gfx") : "oto",
   vol: clamp(+(localStore.get("vol") ?? 80) || 0, 0, 100),
 };
 
@@ -67,13 +68,15 @@ app.viewWidth = 1;
 app.viewHeight = 1;
 app.portrait = false;
 app.touch = false;
-app.maxPixelRatio = Math.min(devicePixelRatio || 1, 2);
+app.maxPixelRatio = Math.min(devicePixelRatio || 1, 1.75);
+app.shadowEvery = 1;
 app.pixelRatio = app.maxPixelRatio;
 
 try {
   app.renderer = new WebGLRenderer({
     canvas: glCanvas,
-    antialias: true,
+    // a dense screen hides the edges by itself, smoothing them again is wasted work
+    antialias: (devicePixelRatio || 1) < 1.6,
     powerPreference: "high-performance",
   });
 } catch {}

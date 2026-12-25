@@ -485,3 +485,22 @@ html:not(.touch) #bar {
 .tall #augs {
   top: calc(300px + var(--st));
 }
+
+/* where the delay comes from, only shown when there is some */
+#net {
+  position: absolute;
+  right: calc(16px + var(--sr));
+  top: calc(56px + var(--st));
+  padding: 1px 9px 2px;
+  border-radius: 3px;
+  background: #0a131cc8;
+  color: #ffb49a;
+  font-size: 14px;
+  font-weight: 600;
+}
+#net:empty {
+  display: none;
+}
+#net:not(:empty) ~ #feed {
+  margin-top: 24px;
+}

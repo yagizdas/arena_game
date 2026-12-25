@@ -110,6 +110,7 @@
     <p id="mine"><span id="kda" title="Öldürme / ölüm / yardım">0/0/0</span><span id="cs" title="Minyon">0 minyon</span><span id="ping"></span></p>
     <button type="button" id="b-chat" class="touch-only ib" aria-label="Sohbet"></button><button type="button" id="b-score" class="ib" aria-label="Skor tablosu"></button><button type="button" id="b-menu" class="ib" aria-label="Ayarlar"></button>
   </div>
+  <p id="net" aria-hidden="true"></p>
   <ol id="feed" aria-live="polite" aria-label="Olaylar"></ol>
   <p id="shout" aria-live="assertive"></p>
   <div id="dead" hidden><strong>Yere serildin</strong><p><span id="deadby"></span><b id="deadt">5</b></p></div>
@@ -150,6 +151,7 @@
 <section id="pause" class="panel dlg" role="dialog" aria-label="Ayarlar" hidden>
   <h2 tabindex="-1">Mola</h2><p id="pausesay"></p>
   <div data-sound-settings></div>
+  <fieldset class="seg" id="gfx"><legend>Grafik</legend><div data-seg="gfx"></div></fieldset>
     <label class="sw desk-only"><input type="checkbox" id="s-fast"><span>Hemen kullan <small>Tuşa basınca nişan göstermeden atar</small></span></label>
   <label class="sw desk-only"><input type="checkbox" id="s-cam"><span>Kamera beni takip etsin</span></label>
   <div class="stack"><button type="button" class="big" id="p-go">Devam</button><button type="button" class="plain" id="p-how">Nasıl oynanır</button><button type="button" class="plain" id="p-lobby">Maçı bitir, lobiye dön</button><button type="button" class="plain" id="p-quit">Ayrıl</button></div>

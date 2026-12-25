@@ -139,6 +139,8 @@ export function joinSession({ code: code, name: name, champ: champ, tok: token, 
           }
         }
       } else if (U.t === "p") {
+        session.hostFps = isFiniteNumber(U.f) ? Math.max(0, Math.min(400, U.f)) : 0;
+        channel.wireTime?.().then((ms) => (session.wire = ms), noop);
         channel.send({
           t: "q",
           n: isFiniteNumber(U.n) ? U.n : 0,

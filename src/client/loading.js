@@ -1,6 +1,6 @@
 import { Group, PerspectiveCamera } from "three";
 import { sendCommand } from "./commands.js";
-import { frame, resize } from "./frame.js";
+import { applyGraphics, frame, resize } from "./frame.js";
 import { initInput } from "./input.js";
 import { renderPortraits } from "./lobby.js";
 import { initMenu, selectChampion, showView } from "./menu.js";
@@ -67,7 +67,7 @@ export async function loadGame() {
 
   initMenu();
   initInput();
-  resize();
+  applyGraphics();
   addEventListener("resize", resize);
   selectChampion(app.champion, true);
   showView("home");

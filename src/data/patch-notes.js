@@ -19,7 +19,12 @@ export const PATCH_NOTES = [
       [
         null,
         "yeni",
-        "Ping’in yanında “aracı” yazıyorsa bağlantı doğrudan değildir. VPN kapatmak ya da odayı başkasının kurması düzeltebilir.",
+        "Ping yükselince altında sebebi yazıyor: hattın süresi, senin ve kurucunun fps’i, aracı sunucudan gidip gitmediği.",
+      ],
+      [
+        null,
+        "yeni",
+        "Ayarlara Grafik seçeneği geldi. Otomatik zorlanan bilgisayarda kendisi hafifliyor, Akıcı en düşük gecikmeyi veriyor.",
       ],
     ],
   },

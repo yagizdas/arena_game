@@ -1,5 +1,6 @@
 import { music, musicContext, updateMusicVolume } from "../audio/music.js";
 import { initFriends } from "./friends.js";
+import { applyGraphics } from "./frame.js";
 import { openHistory } from "./history.js";
 import { endMatch, togglePause } from "./match.js";
 import { createSessionEvents, joinRoom, leaveSession, makeRoom, returnToRoom } from "./rooms.js";
@@ -200,6 +201,19 @@ export function initMenu() {
         skill: c,
       }),
   );
+
+  const looks = ["oto", "guzel", "akici"];
+  portraitCache.gfx = createSegment(
+    "gfx",
+    ["Otomatik", "Güzel", "Akıcı"].map((label, i) => [i, label]),
+    () => looks.indexOf(settings.gfx),
+    (i) => {
+      settings.gfx = looks[i];
+      localStore.set("gfx", settings.gfx);
+      applyGraphics();
+    },
+  );
+  portraitCache.gfx();
 
   const champStrip = $("#strip");
 

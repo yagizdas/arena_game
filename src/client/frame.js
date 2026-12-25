@@ -4,7 +4,7 @@ import { addClickMarker, isPenSpell, rightClick, sendCommand } from "./commands.
 import { isOverlayOpen, joystick } from "./input.js";
 import { drawLobby } from "./lobby.js";
 import { interpolate } from "./match.js";
-import { app, overlay, overlayCanvas, pointer, units, unitsById } from "./state.js";
+import { app, overlay, overlayCanvas, pointer, settings, units, unitsById } from "./state.js";
 import { drawIndicators, nearestTarget, unitAt } from "./targeting.js";
 import { REDUCED_MOTION, rootEl } from "../core/dom.js";
 import { clamp } from "../core/math.js";
@@ -106,7 +106,7 @@ export function resize() {
   app.touch = matchMedia("(hover:none) and (pointer:coarse)").matches || false;
   rootEl.classList.toggle("touch", app.touch);
   rootEl.classList.toggle("tall", app.portrait);
-  app.maxPixelRatio = Math.min(devicePixelRatio || 1, 2);
+  app.maxPixelRatio = Math.min(devicePixelRatio || 1, 1.75);
   app.pixelRatio = Math.min(app.pixelRatio, app.maxPixelRatio);
   app.renderer.setPixelRatio(app.pixelRatio);
   app.renderer.setSize(app.viewWidth, app.viewHeight, false);
@@ -118,6 +118,59 @@ export function resize() {
   }
 }
 
+/**
+ * Watches the frame rate and trades looks for speed. A frame that takes long also holds up the
+ * messages of the other players, so an online match gives in earlier than one against bots.
+ */
+function keepSmooth(match, delta) {
+  countedFrames++;
+  if (delta > (app.session?.online ? 0.0205 : 0.024)) {
+    slowFrames++;
+  }
+  if (delta < 0.0175) {
+    fastFrames++;
+  }
+  if (countedFrames < 60) {
+    return;
+  }
+  const slow = slowFrames > 24;
+  const fast = fastFrames > 57;
+  countedFrames = slowFrames = fastFrames = 0;
+  if (settings.gfx !== "oto") {
+    return;
+  }
+  if (slow) {
+    match.easy = -20;
+    if (app.pixelRatio > 1.25) {
+      app.pixelRatio = Math.max(1.25, app.pixelRatio * 0.8);
+      resize();
+    } else if (app.post.on) {
+      app.post.on = false;
+    } else if (app.shadowEvery === 1) {
+      app.shadowEvery = 2;
+    } else if (app.pixelRatio > 0.65) {
+      app.pixelRatio = Math.max(0.65, app.pixelRatio * 0.82);
+      resize();
+    }
+  } else if (fast && app.pixelRatio < app.maxPixelRatio && ++match.easy > 8) {
+    app.pixelRatio = Math.min(app.maxPixelRatio, app.pixelRatio * 1.12);
+    match.easy = 0;
+    resize();
+  }
+}
+
+/** What the player asked for: "oto" adapts, "guzel" keeps everything, "akici" keeps the least. */
+export function applyGraphics() {
+  const light = settings.gfx === "akici";
+  app.pixelRatio = light ? Math.min(1, app.maxPixelRatio) : app.maxPixelRatio;
+  if (app.post) {
+    app.post.on = !light;
+  }
+  app.shadowEvery = light ? 2 : 1;
+  resize();
+}
+
+let frameCount = 0;
 let lastFrameAt = 0;
 let slowFrames = 0;
 let countedFrames = 0;
@@ -145,32 +198,10 @@ export function frame(time) {
   match2.t += dt;
 
   if (rawDelta < 0.2 && !document.hidden) {
-    countedFrames++;
-    if (rawDelta > 0.024) {
-      slowFrames++;
+    if (app.session?.host) {
+      app.session.fps = averageFps;
     }
-    if (rawDelta < 0.0175) {
-      fastFrames++;
-    }
-    if (countedFrames >= 90) {
-      if (slowFrames > 45 && app.post.on && app.pixelRatio < 1.1) {
-        // a slow machine loses the polish before it loses sharpness
-        app.post.on = false;
-      } else if (slowFrames > 45 && app.pixelRatio > 0.7) {
-        app.pixelRatio = Math.max(0.7, app.pixelRatio * 0.82);
-        match2.easy = -20;
-        resize();
-      } else if (fastFrames > 88 && app.pixelRatio < app.maxPixelRatio) {
-        if (++match2.easy > 6) {
-          app.pixelRatio = Math.min(app.maxPixelRatio, app.pixelRatio * 1.12);
-          match2.easy = 0;
-          resize();
-        }
-      } else {
-        match2.easy = Math.min(0, match2.easy);
-      }
-      countedFrames = slowFrames = fastFrames = 0;
-    }
+    keepSmooth(match2, rawDelta);
   }
 
   const sample = interpolate(dt);
@@ -219,7 +250,10 @@ export function frame(time) {
 
   drawIndicators(match2, me, dt);
   match2.fx.update(simDelta, sample);
+  // shadows are a quarter of the work and hardly change from one frame to the next
+  app.renderer.shadowMap.autoUpdate = ++frameCount % app.shadowEvery === 0;
   app.renderer.render(app.stage.scene, app.stage.cam);
+  app.renderer.shadowMap.autoUpdate = true;
   app.post.apply(app.stage.mapN, match2.t);
   overlay.clearRect(0, 0, app.viewWidth, app.viewHeight);
 
@@ -239,6 +273,9 @@ export function frame(time) {
     id: match2.myId,
     ping: app.session?.host ? 0 : app.session?.ping,
     relayed: !app.session?.host && app.session?.relayed,
+    wire: app.session?.wire,
+    fps: averageFps,
+    hostFps: app.session?.hostFps,
   });
 
   if (match2.aim?.pts && isPenSpell(match2.aim.k)) {

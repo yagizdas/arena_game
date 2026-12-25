@@ -300,13 +300,23 @@ export function installHudUpdate(ui) {
 
     setProp($("#kda"), "textContent", ui.me.kda.join(" / "));
     setProp($("#cs"), "textContent", `${ui.me.cs} minyon`);
+    const { ping, relayed, wire, fps, hostFps } = ie;
+    setProp($("#ping"), "textContent", ping ? `${Math.round(ping)} ms` : "");
+    toggleClass($("#ping"), "bad", relayed || ping > 90);
+    // when it is slow, say where the time goes: the wire, this machine or the host's
     setProp(
-      $("#ping"),
+      $("#net"),
       "textContent",
-      ie.ping ? `${Math.round(ie.ping)} ms${ie.relayed ? ", aracı" : ""}` : "",
+      ping > 55 || (ping && relayed)
+        ? [
+            relayed ? "aracı sunucudan gidiyor" : wire ? `hat ${Math.round(wire)} ms` : "",
+            `sen ${Math.round(fps)} fps`,
+            hostFps ? `kurucu ${Math.round(hostFps)} fps` : "",
+          ]
+            .filter(Boolean)
+            .join(", ")
+        : "",
     );
-    setProp($("#ping"), "title", ie.relayed ? "Doğrudan bağlantı kurulamadı, aracı sunucudan gidiyor" : "");
-    toggleClass($("#ping"), "bad", ie.relayed || ie.ping > 120);
 
     for (const $e of teamTables) {
       for (const [L, ze] of $e) {
