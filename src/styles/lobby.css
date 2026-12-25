@@ -1,0 +1,503 @@
+/* Ana menü, karakter seçimi, yama notları ve fan art */
+#news,
+#arts,
+#draft,
+#d-side,
+#lock,
+#strip,
+#info {
+  display: none;
+}
+[data-view="home"] #news,
+[data-view="solo"] #news,
+[data-view="join"] #news,
+[data-view="room"] #news {
+  display: block;
+}
+[data-view="home"] #arts,
+[data-view="solo"] #arts,
+[data-view="join"] #arts {
+  display: grid;
+}
+[data-view="champs"] #info,
+[data-view="select"] #info,
+[data-view="select"] #lock {
+  display: block;
+}
+[data-view="champs"] #strip,
+[data-view="select"] #strip {
+  display: flex;
+}
+[data-view="select"] #draft {
+  display: grid;
+}
+[data-view="select"] #d-side {
+  display: flex;
+}
+[data-view="select"] #side,
+[data-view="select"] #brand,
+[data-view="select"] #b-sound {
+  display: none;
+}
+#b-sound {
+  position: absolute;
+  z-index: 2;
+  left: calc(50% - 24px);
+  top: calc(20px + var(--st));
+}
+.trio {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.trio button {
+  padding-inline: 0.6em;
+  font-size: 15px;
+}
+.trio button:first-child {
+  grid-column: 1 / 3;
+  font-size: 17px;
+}
+#v-champs p {
+  color: #e9e2d2d0;
+}
+
+/* yama notları */
+#news {
+  grid-area: 1/3/3/4;
+  align-self: start;
+  max-height: 100%;
+  overflow: auto;
+  padding: 22px 22px 20px;
+  scrollbar-width: thin;
+  scrollbar-color: #e9e2d250 transparent;
+}
+#news h2 {
+  font-size: 30px;
+  margin-bottom: 12px;
+}
+#news details {
+  border-top: 2px solid #e9e2d21f;
+}
+#news summary {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 10px;
+  align-items: baseline;
+  padding: 11px 0;
+  cursor: pointer;
+  list-style: none;
+}
+#news summary::-webkit-details-marker {
+  display: none;
+}
+#news summary b {
+  color: var(--gold);
+  font-size: 18px;
+}
+#news summary time {
+  grid-column: 1 / 3;
+  color: #e9e2d290;
+  font-size: 13.5px;
+}
+#news summary:hover span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#news ul {
+  display: grid;
+  gap: 12px;
+  padding-bottom: 16px;
+}
+#news li {
+  display: grid;
+  grid-template-columns: 38px 1fr;
+  gap: 11px;
+  align-items: start;
+}
+#news li .pf {
+  width: 38px;
+  height: 38px;
+}
+#news .dot {
+  justify-self: center;
+  width: 10px;
+  height: 10px;
+  margin-top: 8px;
+  border-radius: 50%;
+  background: #e9e2d255;
+}
+#news li b {
+  margin-left: 8px;
+}
+#news em {
+  padding: 1px 8px 2px;
+  border-radius: 4px;
+  font: 800 12.5px/1.3 var(--text);
+  background: #e9e2d22b;
+}
+#news em.yeni {
+  background: var(--gold);
+  color: var(--ink);
+}
+#news em.guc {
+  background: #4f9a4a;
+}
+#news em.zayif {
+  background: #b3382e;
+}
+#news li p {
+  margin-top: 3px;
+  font-size: 15px;
+  line-height: 1.35;
+  color: #e9e2d2d8;
+}
+
+/* fan art */
+#arts {
+  grid-area: 3/1/4/4;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+}
+#arts h2 {
+  font-size: 26px;
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+  text-shadow: 0 1px 10px #040a10;
+}
+#arts .row {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 6px 4px;
+  scrollbar-width: none;
+}
+#arts button {
+  position: relative;
+  flex: 1 0 128px;
+  max-width: 230px;
+  height: 132px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 4px;
+  box-shadow: 0 6px 18px #040a1080;
+}
+#arts img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 30%;
+  display: block;
+  transition: transform 0.25s;
+}
+#arts button:hover img {
+  transform: scale(1.06);
+}
+#arts span {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 22px 12px 8px;
+  text-align: left;
+  color: #fff;
+  font-size: 15px;
+  background: linear-gradient(#040a1000, #040a10d0 55%);
+}
+#art {
+  z-index: 26;
+  width: min(560px, 100vw - 28px);
+}
+#art img {
+  display: block;
+  width: 100%;
+  max-height: calc(100dvh - 250px);
+  object-fit: contain;
+  border-radius: 4px;
+  margin-bottom: 16px;
+}
+#art h2 {
+  font-size: 32px;
+}
+#sound {
+  z-index: 26;
+  width: min(420px, 100vw - 28px);
+}
+
+/* karakter seçimi */
+[data-view="select"] #turn {
+  grid-area: 2/2/3/3;
+}
+[data-view="select"] #info {
+  grid-area: 2/3/3/4;
+}
+#d-side {
+  grid-area: 2/1/3/2;
+  align-self: center;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 100%;
+  overflow: auto;
+  padding: 22px 24px 24px;
+}
+#d-side[hidden] {
+  display: none !important;
+}
+#d-side h2 {
+  font-size: 30px;
+}
+#d-map {
+  color: var(--gold);
+  font-weight: 700;
+}
+#draft {
+  grid-area: 1/1/2/4;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 20px;
+  align-items: center;
+}
+.picks {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  min-width: 0;
+}
+#d-foes {
+  justify-content: flex-start;
+}
+.picks li {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  flex: 0 1 104px;
+  min-width: 0;
+  text-align: center;
+  text-shadow: 0 1px 8px #040a10;
+}
+.picks .face {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: #0a131cb0;
+  box-shadow: 0 0 0 3px #e9e2d240;
+}
+.picks .face b {
+  font: 400 26px/1 var(--fat);
+  color: #e9e2d270;
+}
+.picks .face .pf {
+  width: 60px;
+  height: 60px;
+}
+.picks .open .pf {
+  filter: saturate(0.35) brightness(0.75);
+}
+.picks .lock .face {
+  box-shadow: 0 0 0 4px var(--team);
+}
+.picks .who {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+.picks .who b,
+.picks .who small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14.5px;
+  line-height: 1.2;
+}
+.picks .who small {
+  color: #e9e2d2c0;
+  font-size: 13px;
+}
+.picks .me .who b {
+  color: var(--gold);
+}
+.clock {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 250px;
+  padding: 10px 18px 14px;
+  background: var(--panel);
+  border-radius: 5px;
+  text-align: center;
+}
+.clock p {
+  font-weight: 700;
+}
+.clock time {
+  font: 900 52px/1 var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.clock i {
+  width: 100%;
+  height: 8px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--gold) var(--v, 100%), #e9e2d226 var(--v, 100%));
+}
+.soon .clock time {
+  color: #ff6a55;
+}
+.soon .clock i {
+  background: linear-gradient(90deg, #ff6a55 var(--v, 100%), #e9e2d226 var(--v, 100%));
+}
+#lock {
+  grid-area: 2/2/3/3;
+  place-self: end center;
+  z-index: 1;
+  min-width: 240px;
+  font-size: 20px;
+  box-shadow: 0 8px 26px #040a10a0;
+}
+#strip button:disabled {
+  opacity: 1;
+}
+#strip button:disabled .pf {
+  filter: grayscale(1) brightness(0.45);
+}
+.tile.pas {
+  background: var(--gold);
+}
+.tile.pas kbd {
+  left: 50%;
+  top: auto;
+  bottom: -7px;
+  transform: translateX(-50%);
+  font-size: 11.5px;
+}
+#hud .passive {
+  background: var(--gold);
+  cursor: help;
+}
+
+/* telefon, dik */
+.tall #news,
+.tall #arts,
+.tall #d-side,
+.tall #lock,
+.tall #draft {
+  flex: none;
+}
+.tall #b-sound {
+  left: auto;
+  right: calc(14px + var(--sr));
+}
+.tall #news {
+  order: 5;
+  max-height: none;
+  margin-top: 12px;
+}
+.tall #arts {
+  order: 6;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  margin-top: 16px;
+}
+.tall #arts h2 {
+  writing-mode: initial;
+  rotate: none;
+}
+.tall #draft {
+  order: 0;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px 8px;
+}
+.tall .clock {
+  grid-area: 1/1/2/3;
+  width: auto;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  padding: 8px 16px 10px;
+}
+.tall .clock time {
+  font-size: 34px;
+}
+.tall .clock i {
+  grid-column: 1 / 3;
+}
+.tall .picks {
+  justify-content: center;
+  gap: 4px;
+}
+.tall .picks .face,
+.tall .picks .face .pf {
+  width: 38px;
+  height: 38px;
+}
+.tall .picks .who small,
+.tall .picks li:nth-child(n + 4) .who {
+  display: none;
+}
+.tall .picks .who b {
+  font-size: 12px;
+}
+.tall [data-view="select"] #turn {
+  height: 24dvh;
+}
+.tall #lock {
+  order: 3;
+  place-self: center;
+  margin-top: 6px;
+}
+.tall #d-side {
+  order: 5;
+  align-self: stretch;
+  margin-top: 12px;
+}
+@media (max-height: 760px) and (min-aspect-ratio: 4/5) {
+  #arts button {
+    height: 96px;
+  }
+  .clock time {
+    font-size: 38px;
+  }
+}
+@media (max-height: 520px) and (min-aspect-ratio: 4/5) {
+  #arts {
+    display: none !important;
+  }
+  .clock {
+    grid-template-columns: auto auto;
+    padding: 4px 14px 7px;
+    align-items: center;
+    gap: 2px 10px;
+  }
+  .clock time {
+    font-size: 24px;
+  }
+  .clock i {
+    grid-column: 1 / 3;
+    height: 5px;
+  }
+  .picks .face,
+  .picks .face .pf {
+    width: 34px;
+    height: 34px;
+  }
+  .picks .who small {
+    display: none;
+  }
+  .picks .who b {
+    font-size: 11.5px;
+  }
+  #news {
+    padding: 12px 14px;
+  }
+  #news h2,
+  #d-side h2 {
+    font-size: 22px;
+  }
+  #d-side {
+    padding: 12px 14px;
+  }
+  #lock {
+    min-width: 170px;
+    font-size: 16px;
+  }
+}

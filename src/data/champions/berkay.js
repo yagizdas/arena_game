@@ -4,11 +4,11 @@ export const berkay = {
   name: "Berkay",
   role: "Dalıcı",
   about: "Kimyacı ama sandalyenin motoruyla daha çok ilgileniyor. Düz yolda hızlanır, virajda yana yatar.",
-  hp: 690,
+  hp: 740,
   hpl: 104,
   ad: 58,
   adl: 3,
-  ar: 36,
+  ar: 38,
   as: 0.66,
   range: 4.4,
   ms: 4.7,
@@ -18,6 +18,11 @@ export const berkay = {
   apHit: 0.15,
   ord: "qew",
   build: ["bayramlik", "kolonya", "kombi", "yorgan", "nazar", "anne"],
+  p: {
+    n: "Düz Yol",
+    ic: "nabiz",
+    d: "Durmadan sürdükçe hızlanır, sert viraj hızını keser. Hızlıyken ilk vuruşu çok daha sert iner, Tam Gaz da o hızla başlar.",
+  },
   meter: "Öfke",
   tick(game, me, dt) {
     me.rage = me.rage || 0;
@@ -71,7 +76,7 @@ export const berkay = {
     go: (game, me, rank, x, z) => {
       game.rush(me, x, z, {
         seconds: 6,
-        dmg: perRank(rank, 105, 54) + me.st.ap * 0.65 + me.st.hp * 0.02,
+        dmg: perRank(rank, 118, 60) + me.st.ap * 0.7 + me.st.hp * 0.02,
         trail: perRank(rank, 10, 6) + me.st.ap * 0.06,
       });
       game.again(
@@ -105,7 +110,7 @@ export const berkay = {
         k: "oje",
         wait: 0.45,
         r: 1.6,
-        dmg: perRank(rank, 40, 22) + me.st.ap * 0.35,
+        dmg: perRank(rank, 46, 25) + me.st.ap * 0.38,
         slow: 0.5,
         slowT: 1,
       });
@@ -149,7 +154,7 @@ export const berkay = {
       for (const wait of [0.08, 0.34]) {
         game.later(wait, () => {
           if (!me.dead) {
-            game.circle(me, me.x, me.z, 2.8, perRank(rank, 38, 22) + me.st.ap * 0.3 + me.st.ad * 0.2, {
+            game.circle(me, me.x, me.z, 2.8, perRank(rank, 44, 25) + me.st.ap * 0.34 + me.st.ad * 0.2, {
               k: "patinajla",
               slow: 0.35,
               slowT: 1.3,
@@ -220,7 +225,7 @@ export const berkay = {
       use: "near",
       farm: 1,
       go: (game, me, rank, x, z) =>
-        game.cone(me, x, z, 3.4, 1.1, perRank(rank, 60, 34) + me.st.ad * 0.6 + me.st.ap * 0.4),
+        game.cone(me, x, z, 3.4, 1.1, perRank(rank, 68, 38) + me.st.ad * 0.68 + me.st.ap * 0.4),
     },
     w: {
       n: "Savuştur",

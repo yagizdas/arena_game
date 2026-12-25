@@ -9,7 +9,7 @@
 <meta property="og:description" content="On karakter, iki harita, beş boss, bol terlik. Botlara karşı ya da arkadaşlarınla tarayıcıdan oyna.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="tr_TR">
-<meta name="theme-color" content="#1f0f05">
+<meta name="theme-color" content="#0a131c">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 20Q14 6 26 15M26 15l-9 1.500M26 15l-3-9' fill='none' stroke='%23df1d1c' stroke-width='4.500' stroke-linecap='round'/%3E%3C/svg%3E">
 <!-- build:styles -->
 </head>
@@ -18,7 +18,9 @@
 <canvas id="over" aria-hidden="true"></canvas>
 
 <main id="menu">
-  <header id="brand"><h1>Arena Game</h1><svg viewBox="0 0 300 26" aria-hidden="true"><path d="M5 17Q70 5 150 11T294 9M294 9l-24-5M294 9l-19 12"/></svg></header>
+  <header id="brand"><h1>Arena Game</h1><svg viewBox="0 0 300 26" aria-hidden="true"><path d="M0 13H138M162 13H300"/><path d="M150 5l8 8-8 8-8-8z"/></svg></header>
+
+  <button type="button" id="b-sound" class="ib" aria-label="Ses ayarları"></button>
 
   <div id="side" class="panel">
     <section id="v-home" data-view="home">
@@ -27,9 +29,14 @@
         <button type="button" class="big" data-go="solo">Botlara karşı</button>
         <button type="button" class="big cream" id="mkroom">Oda kur</button>
         <button type="button" class="big cream" data-go="join">Odaya katıl</button>
-        <button type="button" class="plain" id="his">Maç geçmişi</button>
-        <button type="button" class="plain" id="how">Nasıl oynanır</button>
+        <div class="trio"><button type="button" class="plain" data-go="champs">Karakterler</button><button type="button" class="plain" id="his">Maç geçmişi</button><button type="button" class="plain" id="how">Nasıl oynanır</button></div>
       </div>
+    </section>
+
+    <section id="v-champs" data-view="champs" hidden>
+      <h2 tabindex="-1">Karakterler</h2>
+      <p>Aşağıdan birine dokun, pasifini ve yeteneklerini sağda oku. Maçta kimi oynayacağını başlattıktan sonra seçersin.</p>
+      <div class="stack"><button type="button" class="big" data-go="home">Geri</button></div>
     </section>
 
     <section id="v-solo" data-view="solo" hidden>
@@ -65,11 +72,29 @@
     </section>
   </div>
 
+  <section id="d-side" class="panel" data-view="select" hidden>
+    <h2 tabindex="-1">Karakter seçimi</h2>
+    <p id="d-map"></p>
+    <div data-sound-settings></div>
+    <div id="d-chat"></div>
+    <button type="button" class="plain" id="d-leave">Vazgeç</button>
+  </section>
+
+  <div id="draft">
+    <ul id="d-mine" class="picks" aria-label="Takımın"></ul>
+    <div class="clock"><p id="d-say" role="status"></p><time id="d-time">40</time><i id="d-bar"></i></div>
+    <ul id="d-foes" class="picks" aria-label="Rakip takım"></ul>
+  </div>
+
+  <section id="news" class="panel" aria-label="Yama notları"></section>
+  <section id="arts" aria-label="Fan art"></section>
+
   <section id="info" class="panel" aria-live="polite">
     <h2 id="cname"></h2><p id="crole"></p><p id="cabout"></p>
     <ul id="cskills"></ul>
   </section>
   <div id="strip" role="radiogroup" aria-label="Şampiyon seç"></div>
+  <button type="button" id="lock" class="big">Kilitle</button>
   <div id="turn" aria-hidden="true"></div>
 </main>
 
@@ -120,11 +145,21 @@
 
 <section id="pause" class="panel dlg" role="dialog" aria-label="Ayarlar" hidden>
   <h2 tabindex="-1">Mola</h2><p id="pausesay"></p>
-  <div class="vol"><label class="sw"><input type="checkbox" id="s-snd"><span>Ses</span></label><input type="range" id="s-vol" min="0" max="100" step="5" aria-label="Ses yüksekliği"></div>
-  <div class="vol"><label class="sw"><input type="checkbox" id="s-muz"><span>Müzik</span></label><input type="range" id="s-muzv" min="0" max="100" step="5" aria-label="Müzik yüksekliği"></div>
+  <div data-sound-settings></div>
     <label class="sw desk-only"><input type="checkbox" id="s-fast"><span>Hemen kullan <small>Tuşa basınca nişan göstermeden atar</small></span></label>
   <label class="sw desk-only"><input type="checkbox" id="s-cam"><span>Kamera beni takip etsin</span></label>
   <div class="stack"><button type="button" class="big" id="p-go">Devam</button><button type="button" class="plain" id="p-how">Nasıl oynanır</button><button type="button" class="plain" id="p-lobby">Maçı bitir, lobiye dön</button><button type="button" class="plain" id="p-quit">Ayrıl</button></div>
+</section>
+
+<section id="sound" class="panel dlg" role="dialog" aria-label="Ses ayarları" hidden>
+  <h2 tabindex="-1">Ses ayarları</h2>
+  <div data-sound-settings></div>
+  <div class="stack"><button type="button" class="big" data-close="sound">Tamam</button></div>
+</section>
+
+<section id="art" class="panel dlg" role="dialog" aria-label="Fan art" hidden>
+  <img alt=""><h2 tabindex="-1"></h2><p></p>
+  <div class="stack"><button type="button" class="big" data-close="art">Kapat</button></div>
 </section>
 
 <section id="history" class="panel dlg" role="dialog" aria-label="Maç geçmişi" hidden>

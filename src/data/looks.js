@@ -212,6 +212,7 @@ export const LOOKS = {
     },
   },
   fx: {
+    sopa: { color: "#c98a42", word: "BONK" },
     bas: { color: "#a04aff", word: "DUM" },
     lazer: { color: "#6ff2ff", word: "ZZZAP" },
     magma: { color: "#ff6a1a", word: "GÜMMM" },

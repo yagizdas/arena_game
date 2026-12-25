@@ -1,11 +1,11 @@
-import { updateMasterVolume } from "../audio/context.js";
 import { music, musicContext, updateMusicVolume } from "../audio/music.js";
 import { openHistory } from "./history.js";
 import { endMatch, togglePause } from "./match.js";
 import { createSessionEvents, joinRoom, leaveSession, renderRoom, returnToRoom } from "./rooms.js";
+import { closeSelect, initSelect } from "./select.js";
+import { initSoundSettings } from "./sound-settings.js";
 import { BOT_LEVELS, CHAMPION_IDS, TEAM_SIZES, app, portraitCache, roomOptions, settings } from "./state.js";
 import { $, $$, REDUCED_MOTION, bodyEl, createEl } from "../core/dom.js";
-import { clamp } from "../core/math.js";
 import { localStore, parseJson } from "../core/storage.js";
 import { CHAMPIONS } from "../data/champions/index.js";
 import { hostSession } from "../net/host.js";
@@ -13,6 +13,7 @@ import { normalizeRoomCode } from "../net/ids.js";
 import { cleanChat, cleanName } from "../net/text.js";
 import { MAP_NAMES } from "../render/current-map.js";
 import { ICONS, iconSvg } from "../ui/icons.js";
+import { renderNews } from "../ui/news.js";
 import { portraitPainter } from "../ui/portraits.js";
 
 export function showMessage(title, text, onOk) {
@@ -29,6 +30,10 @@ export function showMessage(title, text, onOk) {
 export function showView(name) {
   const e = app.view;
   app.view = name;
+  $("#menu").dataset.view = name;
+  if (e === "select" && name !== "select") {
+    closeSelect();
+  }
   for (const t of $$("section[data-view]")) {
     t.hidden = t.dataset.view !== name;
   }
@@ -69,12 +74,12 @@ export function selectChampion(champ, silent) {
   $("#crole").textContent = t.role;
   $("#cabout").textContent = t.about;
   $("#cskills").replaceChildren(
-    ...["q", "w", "e", "r"].map((i) => {
+    ...["p", "q", "w", "e", "r"].map((i) => {
       const n = t[i];
       const s = createEl("li");
-      const o = createEl("span", "tile" + (i === "r" ? " ult" : ""));
+      const o = createEl("span", "tile" + (i === "r" ? " ult" : i === "p" ? " pas" : ""));
       o.innerHTML = iconSvg(ICONS[n.ic] || ICONS[n.i] || ICONS.star);
-      o.append(createEl("kbd", "", i.toUpperCase()));
+      o.append(createEl("kbd", "", i === "p" ? "Pasif" : i.toUpperCase()));
       const a = createEl("div");
       a.append(createEl("b", "", n.n), createEl("p", "", n.d));
       s.append(o, a);
@@ -350,9 +355,8 @@ export function initMenu() {
     c.addEventListener("click", () => {
       if (c.dataset.close === "shop") {
         app.hud.shop(false);
-      } else if (c.dataset.close === "history") {
-        $("#history").hidden = true;
-        $("#his").focus({ preventScroll: true });
+      } else if (c.dataset.close !== "help") {
+        $(`#${c.dataset.close}`).hidden = true;
       } else {
         toggleHelp(false);
       }
@@ -396,56 +400,17 @@ export function initMenu() {
     }
   });
 
-  music.on = localStore.get("muz") !== "0";
-  music.vol = clamp(+(localStore.get("muzv") ?? 50) || 0, 0, 100) / 100;
+  initSoundSettings();
+  initSelect();
+  renderNews();
 
-  {
-    const c = $("#s-muz");
-    const v_ = $("#s-muzv");
-    const q = () => v_.style.setProperty("--v", music.vol * 100 + "%");
-    c.checked = music.on;
-    v_.value = music.vol * 100;
-    q();
-    c.addEventListener("change", () => {
-      music.on = c.checked;
-      localStore.set("muz", c.checked ? "1" : "0");
-      return updateMusicVolume();
-    });
-    v_.addEventListener("input", () => {
-      music.vol = +v_.value / 100;
-      localStore.set("muzv", v_.value);
-      q();
-      if (!music.on) {
-        music.on = c.checked = true;
-        localStore.set("muz", "1");
-      }
-      return updateMusicVolume();
-    });
-  }
-
-  const volumeSlider = $("#s-vol");
-
-  const showVolume = () => {
-    volumeSlider.style.setProperty("--v", settings.vol + "%");
-    updateMasterVolume();
-  };
-
-  volumeSlider.value = settings.vol;
-  showVolume();
-
-  volumeSlider.addEventListener("input", () => {
-    settings.vol = +volumeSlider.value;
-    localStore.set("vol", volumeSlider.value);
-    showVolume();
-    if (!settings.snd) {
-      $("#s-snd").click();
-    }
+  $("#b-sound").innerHTML = iconSvg(ICONS.sound);
+  $("#b-sound").addEventListener("click", () => {
+    $("#sound").hidden = false;
+    $("#sound h2").focus({ preventScroll: true });
   });
 
-  volumeSlider.addEventListener("change", () => app.match?.fx?.sound.play("buy"));
-
   for (const [c, r] of [
-    ["snd", "#s-snd"],
     ["fast", "#s-fast"],
     ["cam", "#s-cam"],
   ]) {
@@ -454,9 +419,6 @@ export function initMenu() {
     B.addEventListener("change", () => {
       settings[c] = B.checked;
       localStore.set(c, B.checked ? "1" : "0");
-      if (c === "snd" && app.match?.fx) {
-        app.match.fx.sound.on = B.checked;
-      }
       if (c === "cam" && app.match) {
         app.match.lock = B.checked;
       }

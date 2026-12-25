@@ -5,16 +5,21 @@ export const baris = {
   name: "Barış",
   role: "Dövüşçü",
   about: "Ranked’da Riven main. İçi karanlık, klavyesi ışıklı.",
-  hp: 670,
+  hp: 720,
   hpl: 100,
   ad: 60,
   adl: 3.4,
-  ar: 32,
+  ar: 36,
   as: 0.68,
   range: 2,
   ms: 4.75,
   ord: "qew",
   build: ["bayramlik", "oklava", "doner", "maket", "anahtar", "tava"],
+  p: {
+    n: "Kas Hafızası",
+    ic: "klavye",
+    d: "Her yetenek sıradaki bir vuruşu ağırlaştırır, en fazla üç tane birikir. Yüklü her vuruş E’nin beklemesini yarım saniye kısaltır.",
+  },
   meter: "Kombo",
   tick(game, me) {
     if (me.kombo && game.t > me.komboT) {
@@ -30,6 +35,7 @@ export const baris = {
   hit(game, me) {
     if (me.kombo) {
       me.kombo--;
+      game.cool(me, "e", 0.5);
       return 8 + me.lvl * 2.5 + me.st.ad * 0.2;
     }
     return 0;
@@ -40,7 +46,7 @@ export const baris = {
     i: "dash",
     ic: "kilic",
     range: 3.6,
-    cd: [14, 13, 12, 11],
+    cd: [12, 11, 10, 9],
     ind: {
       t: "line",
       len: 2.6,
@@ -66,7 +72,7 @@ export const baris = {
               me.x + Math.sin(me.yaw) * 0.9,
               me.z + Math.cos(me.yaw) * 0.9,
               (s === 3 ? 2.4 : 1.9) + R,
-              perRank(rank, 24, 14) + me.st.ad * 0.36,
+              perRank(rank, 32, 18) + me.st.ad * 0.46,
               {
                 k: s === 3 ? "kombo3" : "kombo",
                 pop: s === 3 ? 0.7 : 0,
@@ -76,7 +82,7 @@ export const baris = {
           },
         });
         if (s < 3) {
-          game.again(me, "q", 4, vur(s + 1), ai);
+          game.again(me, "q", 4, vur(s + 1), ai, 0.65);
         }
       };
       vur(1)(x, z);

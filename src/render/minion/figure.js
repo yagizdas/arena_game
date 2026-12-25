@@ -127,7 +127,8 @@ uniform sampler2D tF,tB;uniform float cx;varying vec3 vO;varying vec3 vON;${NOIS
         #endif
         vec3 tx=mix(texture2D(tB,fu).rgb,texture2D(tF,fu).rgb,smoothstep(-.2,.25,n0.z));
         float grain=fbm(vec2(vO.x+vO.z,vO.y)*70.);tx*=.93+.14*grain;
-        diffuseColor.rgb*=tx*vec3(.80,1.12,1.75);` + d.paint,
+        diffuseColor.rgb*=tx*vec3(.80,1.12,1.75);diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11))),diffuseColor.rgb,.70)*mix(vec3(.46,.50,.62),vec3(.92),smoothstep(-.1,2.6,vO.y));` +
+          d.paint,
       );
   };
 

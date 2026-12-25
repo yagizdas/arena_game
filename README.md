@@ -37,13 +37,16 @@ npm run build    # kökteki index.html'i yeniden üretir
 src/
   index.html          sayfanın iskeleti (menü, oyun arayüzü, pencereler)
   main.js             başlangıç
-  styles/             main.css ana stiller, shop.css dükkân, scores.css skor ve maç geçmişi
+  styles/             main.css ana stiller, shop.css dükkân, scores.css skor ve maç geçmişi,
+                      lobby.css menü ve karakter seçimi, forged.css çerçevelerin çelik ve bronz görünümü
   data/               sayılar ve metinler
     champions/        her karakter kendi dosyasında: can, yetenek, bekleme, söz
     items.js          eşyalar
     bosses.js         bosslar ve verdikleri güçler
     arena.js          koridor, duvar, kule, çalı ve bekçi yerleri
     rules.js          seviye, XP, eşya satın alma kuralları
+    patch-notes.js    menüdeki yama notları
+    fan-art.js        menüdeki fan art
   engine/             oyunun kendisi. Ekran ve ses bilmez, Node'da da çalışır
     game.js           createGame: maç durumu ve temel yardımcılar
     tick.js           saniyede 30 kez çalışan adım
@@ -58,17 +61,19 @@ src/
     bots.js           bot kararları
   render/             three.js ile çizim
     view.js           kameranın çapraz açısı, ekran yönünü sahaya çevirme
+    surface.js        her modele vuran kenar ışığı
+    post.js           son kat: parıltı, renk tonu, köşe karartma
     actors/           karakterler, animasyonlar, bosslar, bekçi
     effects/          mermi, patlama, yazı, yer işareti
-    map/              PEPI Meydanı ve Yeditepe
+    map/              PEPI Meydanı (winter.js: kar, uçurum, sis) ve Yeditepe (yeditepe.js)
     buildings/        kuleler ve ana binalar
     lobby/            menünün arkasındaki sahne
     minion/           koridordaki minyonlar
   ui/                 oyun içi arayüz, dükkan, skor tablosu, Emre'nin çizimleri
-  client/             menü, oda, girdi, kamera, kare döngüsü
-  net/                eşler arası bağlantı ve maç görüntüsünün gönderilmesi
+  client/             menü, oda, karakter seçimi (select.js), ses ayarı, girdi, kamera, kare döngüsü
+  net/                eşler arası bağlantı, maç görüntüsünün gönderilmesi, süreli seçim (draft.js)
   audio/              müzik ve ses efektleri
-assets/               models, textures, music, fonts
+assets/               models, textures, music, fonts, art
 tests/                npm test ile çalışanlar
 tools/build.mjs       tek dosya üreten build
 ```
@@ -77,13 +82,19 @@ tools/build.mjs       tek dosya üreten build
 
 **Yetenek dengelemek.** `src/data/champions/<ad>.js` dosyasını aç. `cd` bekleme süreleri, `range` menzil, `d` açıklama. Yeteneğin ne yaptığı `go(game, me, rank, x, z)` içinde. `perRank(rank, 60, 25)` birinci seviyede 60, her seviyede 25 fazla demek.
 
+**Pasif değiştirmek.** Aynı dosyada `p` adını ve açıklamasını tutar. Ne yaptığı `hit`, `dealt`, `cast`, `slain`, `stats` veya `tick` içinde yazar.
+
 **Eşya değiştirmek.** `src/data/items.js`. `cost` toplam fiyat, `from` tarif, `st` verdiği statlar.
 
 **Animasyon değiştirmek.** `src/render/actors/clips-skills.js`. Her satır bir an: saniye, eklemlerin açısı, geçiş türü. Yetenekteki `clip` buradaki adı gösterir. Elde tutulan şeyler `accessories-skills.js` içinde, ne zaman görünecekleri `rig-extras.js` içinde.
 
 **Eşya resmi değiştirmek.** `src/ui/item-art.js`, her eşya 64x64 bir SVG.
 
-**Müzik değiştirmek.** Dosyayı `assets/music/` içine koy, `src/audio/music.js` içinde `TRACKS`'e ekle ve `PLAYLISTS`'te saniyesini yaz. İlk liste PEPI Meydanı, ikincisi Yeditepe.
+**Renk ve hava değiştirmek.** Işık ve sis `src/render/map/theme.js` içinde (`LIGHTS`, `FOG_COLORS`), genel renk tonu `src/render/post.js` içinde (`GRADES`).
+
+**Yama notu ve fan art eklemek.** `src/data/patch-notes.js` ve `src/data/fan-art.js`. Resimler `assets/art/` içinde.
+
+**Müzik değiştirmek.** Dosyayı `assets/music/` içine koy, `src/audio/music.js` içinde `TRACKS`'e ekle. `SELECT_TRACKS` karakter seçiminde sırayla çalar, `MATCH_TRACKS`'in ilki PEPI Meydanı, ikincisi Yeditepe. Ses düzeyi `LEVELS` içinde.
 
 **Karakter eklemek.** `src/data/champions/` altına dosya aç, `index.js`'e ekle. Modeli `assets/models/`, dokusu `assets/textures/` içinde durur ve `src/render/actors/rig-data.js`'te tanıtılır.
 

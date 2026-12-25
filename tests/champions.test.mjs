@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { CHAMPIONS } from "../src/data/champions/index.js";
+import { ICONS } from "../src/ui/icons.js";
 import { cast, run, startMatch } from "./helpers.mjs";
 
 test("Barış: üçüncü Q havaya kaldırır, R eşyayı yükseltir", () => {
@@ -12,7 +14,7 @@ test("Barış: üçüncü Q havaya kaldırır, R eşyayı yükseltir", () => {
   let popped = 0;
   for (let hit = 1; hit <= 3; hit++) {
     game.cmd(0, { c: "cast", k: "q", x: target.x, z: target.z });
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 24; i++) {
       game.tick();
       if (target.pop) popped = hit;
     }
@@ -89,14 +91,46 @@ test("Bora: keleşle tarayarak hızlanır, tekrar basınca şarjörü boşaltır
   assert.ok(target.hp < target.st.hp);
 });
 
-test("Bora: ulti herkesi 5 saniye mağara adamı yapar", () => {
+test("Barış: Q’lar arasında bekleme var, erken basılan sıraya girer", () => {
+  const game = startMatch(["baris"], ["mehmet"]);
+  const [baris, target] = game.champs;
+  Object.assign(target, { x: 20 });
+  cast(game, 0, "q", 5, 0);
+  run(game, 0.3);
+  const before = baris.x;
+  game.cmd(0, { c: "cast", k: "q", x: 15, z: 0 });
+  run(game, 0.2);
+  assert.ok(Math.abs(baris.x - before) < 0.4);
+  run(game, 0.6);
+  assert.ok(baris.x - before > 1.5);
+});
+
+test("Bora: ulti rakipleri mağara adamı yapar, birbirlerini döverler", () => {
   const game = startMatch(["bora"], ["ozan", "emre", "cihan"]);
-  const enemies = game.champs.slice(1);
+  const [bora, ...enemies] = game.champs;
+  Object.assign(bora, { x: -30, z: 0 });
+  enemies.forEach((champ, i) => Object.assign(champ, { x: 4 + i * 4, z: 0 }));
   cast(game, 0, "r");
   run(game, 0.1);
   assert.ok(enemies.every((champ) => game.has(champ, "magara")));
-  run(game, 5.2);
+  run(game, 3.6);
+  assert.ok(enemies.filter((champ) => champ.hp < champ.st.hp - 40).length >= 2);
+  assert.ok(bora.toChamps > 200);
+  run(game, 1);
   assert.ok(enemies.every((champ) => !game.has(champ, "magara")));
+  const { hp } = enemies[1];
+  run(game, 1.5);
+  assert.ok(enemies[1].hp >= hp);
+});
+
+test("Bora: yalnız kalan mağara adamı kendi kafasına vurur", () => {
+  const game = startMatch(["bora"], ["ozan"]);
+  const [bora, ozan] = game.champs;
+  bora.x = -40;
+  Object.assign(ozan, { x: 20, z: 0, hp: ozan.st.hp });
+  cast(game, 0, "r");
+  run(game, 3);
+  assert.ok(ozan.hp < ozan.st.hp && !ozan.dead);
 });
 
 test("Cihan: şırınga dostu iyileştirir, düşmanı vurur", () => {
@@ -293,4 +327,58 @@ test("Kaan: /cheats hız, can çalma ve kalkan açar", () => {
   run(game, 1.2);
   assert.ok(kaan.st.ls > 0.2);
   assert.ok(game.has(kaan, "haste") && game.has(kaan, "shield"));
+});
+
+test("Kemal: R ile sürüyle birlikte hedefin üstüne atlar, devirirse bir daha atlar", () => {
+  const game = startMatch(["kemal"], ["kaan", "emre"]);
+  const [kemal, prey, next] = game.champs;
+  Object.assign(kemal, { x: -8, z: 0 });
+  Object.assign(prey, { x: -1, z: 0 });
+  Object.assign(next, { x: 6, z: 0 });
+  cast(game, 0, "r", prey.x, prey.z);
+  run(game, 0.9);
+  assert.ok(Math.hypot(kemal.x - prey.x, kemal.z - prey.z) < 3);
+  assert.ok(prey.hp < prey.st.hp - 150);
+  game.hurt(kemal, prey, 1e5, "atk");
+  run(game, 0.5);
+  assert.ok(kemal.again.r);
+  next.x = kemal.x + 7;
+  const { x } = kemal;
+  game.cmd(0, { c: "cast", k: "r", x: next.x, z: next.z });
+  run(game, 0.8);
+  assert.ok(kemal.x - x > 3);
+});
+
+test("her karakterin pasifi var ve bir işe yarar", () => {
+  for (const [id, champ] of Object.entries(CHAMPIONS)) {
+    assert.ok(champ.p?.n && champ.p.d && ICONS[champ.p.ic], id);
+  }
+  const game = startMatch(["mehmet", "ozan", "cihan"], ["emre", "ikiz"]);
+  const [mehmet, ozan, cihan, target, ikiz] = game.champs;
+  const armor = mehmet.st.ar;
+  cast(game, 0, "w", 5, 0);
+  run(game, 0.1);
+  assert.ok(mehmet.st.ar > armor + 8);
+  const { hp } = ozan.st;
+  game.hurt(ozan, target, 50, "abi");
+  run(game, 0.1);
+  assert.equal(Math.round(ozan.st.hp - hp), 5);
+  cast(game, 2, "w", 5, 0);
+  assert.equal(cihan.dose, 1);
+  cast(game, 4, "e", ikiz.x, ikiz.z);
+  assert.equal(ikiz.twin, 1);
+});
+
+test("Emre: üçüncü kat boya patlar", () => {
+  const game = startMatch(["emre"], ["ozan"]);
+  const [emre, target] = game.champs;
+  const taken = () => {
+    const before = target.hp;
+    game.hurt(emre, target, 40, "abi");
+    const lost = before - target.hp;
+    run(game, 1);
+    return lost;
+  };
+  const [first, , third] = [taken(), taken(), taken()];
+  assert.ok(third > first + 30);
 });

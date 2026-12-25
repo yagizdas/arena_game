@@ -15,6 +15,12 @@ export const bora = {
   ms: 4.65,
   ord: "qew",
   build: ["takunya", "kombi", "tava", "nazar", "yorgan", "kolonya"],
+  p: {
+    n: "Aşırı Isınma",
+    ic: "ates",
+    d: "Yetenekleri onu ısıtır. Yarıyı geçince ısırığı güçlenir, vuruşları da yakar. Sonuna gelirse dört saniye kilitlenir, kendi kafasına göre dolaşır.",
+  },
+  hit: (game, me) => (me.heat >= 50 ? 8 + me.lvl * 2.5 + me.st.ap * 0.1 : 0),
   meter: "Isı",
   tick(game, me, dt) {
     me.heat = me.heat || 0;
@@ -168,12 +174,13 @@ export const bora = {
       t: "self",
       r: 5,
     },
-    d: "Fabrika ayarlarına döndürür: haritadaki bütün rakip şampiyonlar 5 saniye mağara adamı olur. Yetenek kullanamaz, sadece sopayla yakından vurabilirler. Bora’nın yanındakiler hasar da yer. Kendi ısısı sıfırlanır.",
+    d: "Fabrika ayarlarına döndürür: haritadaki bütün rakip şampiyonlar mağara adamı olur, sopayı kapıp dört saniye birbirini döver. Yanında kimse yoksa kendi minyonunu, o da yoksa kendi kafasını döver. Bora’nın yanındakiler ayrıca hasar yer. Kendi ısısı sıfırlanır.",
     say: "Fabrika ayarlarına dönüyoruz!",
     ai: (view) => view.f && view.d < 6.5 && view.odds > -0.7 && view.f,
     go: (game, me, rank) => {
       me.heat = 0;
       game.fx("tasdevri", me.x, me.z, 5);
+      const blow = perRank(rank, 48, 30) + me.st.ap * 0.18 + me.st.hp * 0.008;
       const L = ["UGA BUGA!", "Ateş? Ateş!", "Ben vurmak!", "Mamut nerede?", "Uga?"];
       for (const o of game.champs) {
         if (o.team !== me.team && !o.dead) {
@@ -185,8 +192,11 @@ export const bora = {
               : 0,
             {
               on: (g) => {
-                game.buff(g, "magara", 1, 5);
+                g.buffs = g.buffs.filter((buff) => buff.k !== "magara");
+                g.buffs.push({ k: "magara", v: blow, t: 4, src: me });
                 g.recall = 0;
+                g.brawl = null;
+                g.atk = 0.3;
                 game.say(g, L[Math.floor(game.rnd() * L.length)], 1);
               },
             },

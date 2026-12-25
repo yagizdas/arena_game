@@ -3,9 +3,17 @@ import pepepe from "../../assets/music/pepepe.mp3";
 import burger from "../../assets/music/burger.mp3";
 import kayit from "../../assets/music/kayit.mp3";
 import kemal from "../../assets/music/kemal.mp3";
+import menu from "../../assets/music/menu.mp3";
+import alan from "../../assets/music/alan.mp3";
+import kampus from "../../assets/music/kampus.mp3";
 
 // Every track arrives as base64 text and is decoded the first time it plays.
-const TRACKS = { hayat, pepepe, burger, kayit, kemal };
+const TRACKS = { hayat, pepepe, burger, kayit, kemal, menu, alan, kampus };
+
+// The PEPI songs belong to champion select, one after another. Menu and match stay calm.
+const SELECT_TRACKS = ["kemal", "hayat", "pepepe", "burger", "kayit"];
+const MATCH_TRACKS = ["alan", "kampus"];
+const LEVELS = { menu: 0.42, alan: 0.34, kampus: 0.34 };
 
 export const music = {
   on: true,
@@ -16,24 +24,6 @@ export const music = {
   g: {},
 };
 
-const PLAYLISTS = [
-  // [saniye, parça]
-  [
-    [0, "hayat"],
-    [170, "pepepe"],
-    [420, "kayit"],
-    [660, "burger"],
-    [900, "pepepe"],
-  ],
-  [
-    [0, "burger"],
-    [170, "kemal"],
-    [420, "pepepe"],
-    [660, "hayat"],
-    [900, "kayit"],
-  ],
-];
-
 export let musicContext = null;
 
 export const playTrack = (name) => {
@@ -41,6 +31,9 @@ export const playTrack = (name) => {
     return;
   }
   music.want = name;
+  if (music.el[name]) {
+    music.el[name].currentTime = 0;
+  }
   const c = musicContext;
   for (const q in music.g) {
     if (q !== name && c) {
@@ -76,7 +69,7 @@ export const updateMusicVolume = () => {
       musicContext.createMediaElementSource(e).connect(g);
       g.connect(musicContext.destination);
     }
-    const v = music.on ? 0.34 * Math.pow(music.vol, 1.5) : 0;
+    const v = music.on ? (LEVELS[k] ?? 0.34) * Math.pow(music.vol, 1.5) : 0;
     const t = musicContext.currentTime;
     clearTimeout(music.el[k].$s);
     music.g[k].gain.cancelScheduledValues(t);
@@ -94,13 +87,9 @@ export const updateMusicVolume = () => {
   } catch {}
 };
 
-export const updateMusic = (time, map) => {
-  const P = PLAYLISTS[map] || PLAYLISTS[0];
-  let k = P[0][1];
-  for (const [a, b] of P) {
-    if (time >= a) {
-      k = b;
-    }
-  }
-  playTrack(k);
-};
+let nextSelectTrack = Math.floor(Math.random() * SELECT_TRACKS.length);
+
+/** A different song every time champion select opens. */
+export const playSelectMusic = () => playTrack(SELECT_TRACKS[nextSelectTrack++ % SELECT_TRACKS.length]);
+
+export const playMatchMusic = (map) => playTrack(MATCH_TRACKS[map] || MATCH_TRACKS[0]);

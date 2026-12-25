@@ -4,6 +4,7 @@ import { updateCamera } from "./camera.js";
 import { resize } from "./frame.js";
 import { saveMatch } from "./history.js";
 import { resetInput } from "./input.js";
+import { showView } from "./menu.js";
 import { app, lastSeen, settings, units, unitsById } from "./state.js";
 import { createAimMarkers } from "./targeting.js";
 import { $, REDUCED_MOTION, bodyEl, rootEl } from "../core/dom.js";
@@ -24,6 +25,9 @@ import { drawingBoard } from "../ui/drawing-board.js";
 export async function startMatch(info) {
   endMatch(true);
   app.mode = "game";
+  if (app.view === "select") {
+    showView(app.session?.online ? "room" : "home");
+  }
   bodyEl.classList.add("playing");
   rootEl.classList.remove("cut");
   app.hud.hint("");
@@ -170,7 +174,7 @@ export function endMatch(keepAudio) {
     app.hud?.hint("");
     app.mode = "menu";
     drawingBoard?.close();
-    playTrack("kemal");
+    playTrack("menu");
     bodyEl.classList.remove("playing");
     $("#hud").hidden = true;
     $("#menu").hidden = false;

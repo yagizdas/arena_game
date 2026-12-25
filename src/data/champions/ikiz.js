@@ -4,7 +4,7 @@ export const ikiz = {
   name: "İkiz",
   role: "Dövüşçü",
   about: "Seri numarası yok, çünkü iki tane basmışlar. Kazmaya bayılır.",
-  hp: 690,
+  hp: 715,
   hpl: 100,
   ad: 62,
   adl: 3.4,
@@ -14,6 +14,28 @@ export const ikiz = {
   ms: 4.6,
   ord: "qew",
   build: ["takunya", "matkap", "oklava", "maket", "tava", "anahtar"],
+  p: {
+    n: "Kardeş Payı",
+    ic: "ikiz",
+    d: "Yetenekten sonraki vuruşu iki tane sayılır: önce biri, hemen arkasından kardeşi vurur.",
+  },
+  meter: "Kardeş",
+  meterOf: (me) => (me.twin ? 100 : 0),
+  cast: (game, me) => {
+    me.twin = 1;
+  },
+  hit(game, me, target) {
+    if (!me.twin) {
+      return 0;
+    }
+    me.twin = 0;
+    game.later(0.16, () => {
+      if (!me.dead && target.hp > 0) {
+        game.hurt(me, target, 6 + me.lvl * 2 + me.st.ad * 0.5, "atk");
+      }
+    });
+    return 4 + me.lvl;
+  },
   q: {
     n: "Kazma Kürek",
     clip: "kaz",
@@ -41,7 +63,7 @@ export const ikiz = {
               me.z + Math.cos(y),
               3.4,
               0.75,
-              perRank(rank, 24, 12) + me.st.ad * 0.24,
+              perRank(rank, 28, 14) + me.st.ad * 0.27,
               {
                 shred: 6,
               },
@@ -72,7 +94,7 @@ export const ikiz = {
       game.buff(me, "haste", 0.55, 1.5);
       game.later(1.5, () => {
         if (!me.dead) {
-          game.circle(me, me.x, me.z, 2.3, perRank(rank, 65, 36) + me.st.ad * 0.4, {
+          game.circle(me, me.x, me.z, 2.3, perRank(rank, 72, 40) + me.st.ad * 0.45, {
             k: "toprak",
             pop: 0.65,
           });

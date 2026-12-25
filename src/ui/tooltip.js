@@ -1,4 +1,5 @@
 import { $, createEl } from "../core/dom.js";
+import { CHAMPIONS } from "../data/champions/index.js";
 import { getAbility } from "../data/rules.js";
 import { SPELLS } from "../data/spells.js";
 import { ABILITY_KEYS, formatDecimal, getItem, itemStatsHtml } from "./format.js";
@@ -25,6 +26,15 @@ export function installTooltip(ui) {
   const fillTip = (P) => {
     if (P.matches(".ab,.plus")) {
       const ie = P.dataset.k || P.dataset.learn;
+      if (ie === "p") {
+        const { n, d } = CHAMPIONS[ui.info.roster[ui.mySlot].champ].p;
+        tip.replaceChildren(
+          createEl("b", "", n),
+          createEl("p", "", d),
+          createEl("small", "", "Pasif, hep açık"),
+        );
+        return true;
+      }
       const he = abilityOf(ie);
       const le = ui.me?.r["qwer".indexOf(ie)] ?? 1;
       tip.replaceChildren(createEl("b", "", he.n), createEl("p", "", he.d));

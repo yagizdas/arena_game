@@ -168,7 +168,11 @@ export function joinSession({ code: code, name: name, champ: champ, tok: token, 
           size: b.size,
           skill: b.skill,
           map: b.map ? 1 : 0,
-          phase: ["play", "over"].includes(b.phase) ? b.phase : "lobby",
+          phase: ["play", "over", "select"].includes(b.phase) ? b.phase : "lobby",
+          left: isFiniteNumber(b.left) ? Math.max(0, Math.min(120, b.left)) : 0,
+          bots: (Array.isArray(b.bots) ? b.bots.slice(0, 10) : [])
+            .filter((D) => D && (D.team === 0 || D.team === 1))
+            .map((D) => ({ team: D.team, champ: hasKey(CHAMPIONS, D.champ) ? D.champ : null })),
           ready: true,
           you: b.you,
           seats: b.seats.map((D) => ({
@@ -178,6 +182,7 @@ export function joinSession({ code: code, name: name, champ: champ, tok: token, 
             team: D.team,
             host: !!D.host,
             on: !!D.on,
+            lock: !!D.lock,
             ping: isFiniteNumber(D.ping) ? D.ping : 0,
           })),
         };
@@ -276,6 +281,11 @@ export function joinSession({ code: code, name: name, champ: champ, tok: token, 
       channel?.send({
         t: "pick",
         c: U,
+      });
+    },
+    lock() {
+      channel?.send({
+        t: "lock",
       });
     },
     side(U) {

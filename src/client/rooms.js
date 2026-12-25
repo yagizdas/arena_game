@@ -1,9 +1,9 @@
 import { endMatch, receiveSnapshot, startMatch } from "./match.js";
 import { ERROR_MESSAGES, clearRoomHash, playerName, selectChampion, showMessage, showView } from "./menu.js";
+import { renderSelect } from "./select.js";
 import { BOT_LEVELS, app, portraitCache } from "./state.js";
 import { $, createEl, rootEl } from "../core/dom.js";
 import { localStore, sessionStore } from "../core/storage.js";
-import { CHAMPIONS } from "../data/champions/index.js";
 import { joinSession } from "../net/guest.js";
 import { createId } from "../net/ids.js";
 import { MAP_NAMES } from "../render/current-map.js";
@@ -78,7 +78,7 @@ export function createSessionEvents(onJoined) {
     };
   return {
     joined: t(onJoined || (() => {})),
-    lobby: t((i) => renderRoom(i)),
+    lobby: t((i) => (i.phase === "select" ? renderSelect(i) : renderRoom(i))),
     start: t((i) => startMatch(i)),
     snap: t((i) => receiveSnapshot(i)),
     roster: t((i) => {
@@ -128,6 +128,10 @@ export function createSessionEvents(onJoined) {
 }
 
 export function renderRoom(room) {
+  if (app.view === "select" && room?.phase === "lobby") {
+    showView("room");
+  }
+
   if (app.view !== "room" || !room || room.phase !== "lobby") {
     return;
   }
@@ -163,7 +167,7 @@ export function renderRoom(room) {
 
   $("#guestsay").textContent =
     (emptySeats ? `Botlar ${BOT_LEVELS[room.skill].toLocaleLowerCase("tr")}. ` : "") +
-    "Kurucu başlatınca maç açılır.";
+    "Kurucu başlatınca karakter seçmeye geçilir.";
 
   const mySeat = room.seats.find((a) => a.id === room.you);
 
@@ -185,11 +189,7 @@ export function renderRoom(room) {
       const F = createEl("span");
       F.append(
         createEl("b", "", u.name),
-        createEl(
-          "small",
-          "",
-          CHAMPIONS[u.champ].name + (u.host ? ", kurucu" : u.ping ? `, ${u.ping} ms` : ""),
-        ),
+        createEl("small", "", u.host ? "kurucu" : u.ping ? `${u.ping} ms` : "hazır"),
       );
       w.append(portraitPainter.copy(u.champ, 42), F);
       if (isHost && !u.host) {

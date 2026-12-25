@@ -46,6 +46,17 @@ export function createHud({ act: act, faces: faces, still: still }) {
   $("#b-atk").innerHTML = iconSvg(ICONS.fist);
   $("#b-home").innerHTML = iconSvg(ICONS.home);
 
+  // the passive sits before Q: nothing to press, only to read
+  const passiveEl = createEl("button", "ab passive");
+  passiveEl.type = "button";
+  passiveEl.dataset.k = "p";
+  passiveEl.append(createEl("span", "pic"));
+  {
+    const slot = createEl("div", "slot sm kp");
+    slot.append(passiveEl);
+    abilityBar.append(slot);
+  }
+
   for (const P of ABILITY_KEYS) {
     const ie = createEl("div", "slot " + (P > "c" && P < "g" && P !== "e" ? "sm" : "") + " k" + P);
     ie.innerHTML = `<button type="button" class="ab" data-k="${P}"><span class="pic"></span><i class="cd"></i><em></em><kbd>${P.toUpperCase()}</kbd></button><button type="button" class="plus" data-learn="${P}">${iconSvg(ICONS.plus)}</button><span class="pips"></span>`;
@@ -90,6 +101,7 @@ export function createHud({ act: act, faces: faces, still: still }) {
     shoutBox,
     tip,
     abilityEls,
+    passiveEl,
     itemEls,
   });
 
@@ -156,7 +168,7 @@ export function createHud({ act: act, faces: faces, still: still }) {
     out.translate(mapWidth / 2, mapHeight / 2);
     out.rotate(-VIEW.angle);
     out.lineWidth = 3 * P;
-    out.strokeStyle = "#1f0f05";
+    out.strokeStyle = "#0a131c";
     out.beginPath();
     out.roundRect(-flat.width / 2, -flat.height / 2, flat.width, flat.height, 7 * P);
     out.stroke();
@@ -177,7 +189,7 @@ export function createHud({ act: act, faces: faces, still: still }) {
         const [et, $e] = toMap(Ve.x, Ve.z);
         if (Ve.kind === "t" || Ve.kind === "n") {
           const L = (Ve.kind === "n" ? 13 : 9) * Re;
-          mapCtx.strokeStyle = "#1f0f05";
+          mapCtx.strokeStyle = "#0a131c";
           mapCtx.lineWidth = 2 * Re;
           mapCtx.beginPath();
           mapCtx.roundRect(et - L / 2, $e - L / 2, L, L, 2 * Re);
@@ -213,7 +225,7 @@ export function createHud({ act: act, faces: faces, still: still }) {
         }
       }
     }
-    mapCtx.strokeStyle = "#ffeacbcc";
+    mapCtx.strokeStyle = "#e9e2d2cc";
     mapCtx.lineWidth = 1.5 * Re;
     mapCtx.beginPath();
     for (const { x, z } of ie) {
@@ -295,7 +307,7 @@ export function createHud({ act: act, faces: faces, still: still }) {
         }[L.kind] * Re;
       const gt = Math.round(ze[0] - Bt / 2 + (Oe ? 8 * Re : 0));
       const g = Math.round(ze[1] - ye - (Oe ? 8 : 4) * Re);
-      P.fillStyle = "#1f0f05e6";
+      P.fillStyle = "#0a131ce6";
       P.beginPath();
       P.roundRect(gt - 2, g - 2, Bt + 4, ye + 4, Math.min(5, ye / 2 + 2));
       P.fill();
@@ -313,22 +325,22 @@ export function createHud({ act: act, faces: faces, still: still }) {
       if (Oe) {
         P.fillStyle = "#ffffff30";
         P.fillRect(gt, g, Bt * h, ye * 0.35);
-        P.fillStyle = "#1f0f0599";
+        P.fillStyle = "#0a131c99";
         const S = L.max > 2400 ? 200 : 100;
         for (let Qe = S; Qe < M; Qe += S) {
           P.fillRect(gt + (Bt * Qe) / M, g, Qe % 1e3 ? 1 : 2, Qe % 1e3 ? ye * 0.55 : ye);
         }
         const N = 20 * Re;
-        P.fillStyle = "#1f0f05";
+        P.fillStyle = "#0a131c";
         P.beginPath();
         P.roundRect(gt - N - 1, g - (N - ye) / 2 - 1, N + 1, N + 2, 6 * Re);
         P.fill();
-        P.fillStyle = "#ffeacb";
+        P.fillStyle = "#e9e2d2";
         P.font = `800 ${14 * Re}px Gabarito`;
         P.fillText(String(L.lvl || 1), gt - N / 2, g + ye / 2 + 1);
         P.font = `700 ${13.5 * Re}px Gabarito`;
         P.lineWidth = 3.5;
-        P.strokeStyle = "#1f0f05d0";
+        P.strokeStyle = "#0a131cd0";
         P.fillStyle = L.me ? "#ffffff" : TEAM_TEXT_COLORS[L.team];
         const O = g - 11 * Re;
         P.strokeText(L.name, ze[0], O);
@@ -352,7 +364,7 @@ export function createHud({ act: act, faces: faces, still: still }) {
         if (Ae) {
           P.font = `600 ${12 * Re}px Gabarito`;
           P.strokeText(Ae, ze[0], g + ye + 11 * Re);
-          P.fillStyle = "#ffd35c";
+          P.fillStyle = "#dcb768";
           P.fillText(Ae, ze[0], g + ye + 11 * Re);
         }
         if (L.me) {
@@ -391,14 +403,14 @@ export function createHud({ act: act, faces: faces, still: still }) {
       P.font = `700 ${15 * Bt}px Gabarito`;
       const M = P.measureText(L.s).width + 20 * Bt;
       const h = 27 * Bt;
-      P.fillStyle = L.big ? "#df1d1c" : "#ffeacb";
+      P.fillStyle = L.big ? "#df1d1c" : "#e9e2d2";
       P.beginPath();
       P.roundRect(-M / 2, -h, M, h, 11 * Bt);
       P.moveTo(-15 * Bt, -2);
       P.lineTo(-13 * Bt, 9 * Bt);
       P.lineTo(-3 * Bt, -2);
       P.fill();
-      P.fillStyle = L.big ? "#fff" : "#1f0f05";
+      P.fillStyle = L.big ? "#fff" : "#0a131c";
       P.fillText(L.s, 0, -h / 2 + 1);
       P.restore();
     }

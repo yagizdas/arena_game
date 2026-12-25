@@ -263,6 +263,9 @@ export function installCombat(sim) {
           }
         }
       }
+      if (m) {
+        CHAMPIONS[m.champ].slain?.(game, m, victim);
+      }
       victim.dead = true;
       victim.d++;
       victim.goal = null;
@@ -318,6 +321,7 @@ export function installCombat(sim) {
     } else if (victim.kind === "m") {
       h.forEach((S) => giveReward(S, S === m ? 0 : 5, (34 / Math.sqrt(h.length)) * (victim.big ? 2.4 : 1)));
       if (m) {
+        CHAMPIONS[m.champ].slain?.(game, m, victim);
         m.cs++;
         giveReward(m, victim.big ? 55 : victim.rng ? 17 : 22, 0);
         emit("gold", m.slot, victim.id, victim.big ? 55 : victim.rng ? 17 : 22);

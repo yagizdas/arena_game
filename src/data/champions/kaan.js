@@ -11,7 +11,7 @@ export const kaan = {
   name: "Kaan",
   role: "Nişancı",
   about: "Game designer. Vuruşlarını node node bağlıyor, sıkışınca hile yazıyor.",
-  hp: 555,
+  hp: 545,
   hpl: 85,
   ad: 57,
   adl: 3.2,
@@ -23,6 +23,14 @@ export const kaan = {
   apHit: 0.1,
   ord: "qew",
   build: ["bayramlik", "matkap", "doner", "piyango", "maket", "anahtar"],
+  p: {
+    n: "Node Zinciri",
+    ic: "kod",
+    d: "Her vuruş ve her yetenek zincire bir node ekler. Dördüncü vuruş bütün zinciri çalıştırır, çok daha sert iner.",
+  },
+  cast: (game, me) => {
+    me.combo = Math.min(3, (me.combo || 0) + 1);
+  },
   meter: "Combo",
   meterOf: (me) => ((me.combo || 0) / 3) * 100,
   // every fourth shot runs the whole graph: extra damage and a visible node
@@ -32,7 +40,7 @@ export const kaan = {
       return 0;
     }
     game.ev.push(["node", me.id, "crit"]);
-    return 12 + me.lvl * 3.5 + me.st.ad * 0.3 + (target.kind === "c" ? (target.st.hp - target.hp) * 0.04 : 0);
+    return 8 + me.lvl * 3 + me.st.ad * 0.26 + (target.kind === "c" ? (target.st.hp - target.hp) * 0.04 : 0);
   },
   q: {
     n: "Nerf",
@@ -58,7 +66,7 @@ export const kaan = {
         weak: 0.25,
         weakT: 3,
         shred: 12,
-        dmg: perRank(rank, 60, 34) + me.st.ad * 0.75 + me.st.ap * 0.45,
+        dmg: perRank(rank, 56, 31) + me.st.ad * 0.7 + me.st.ap * 0.45,
         on: (o) => {
           if (o.kind === "c") {
             game.fx("nerf", o.x, o.z, 1.2);

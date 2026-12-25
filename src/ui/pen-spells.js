@@ -185,7 +185,7 @@ export const recognizeStroke = (points) => {
 };
 
 const PEN_SPELL_NAMES = ["Kalp: can", "Çarpı: mayın", "Daire: sersem"];
-const PEN_SPELL_COLORS = ["#ff5a7a", "#ff4b3a", "#ffd23e"];
+const PEN_SPELL_COLORS = ["#ff5a7a", "#ff4b3a", "#dcb768"];
 
 export const drawPenStroke = (points, ctx, project, scale) => {
   const S = points.map((q) => project(q[0], 0.1, q[1])).filter(Boolean);
@@ -196,7 +196,7 @@ export const drawPenStroke = (points, ctx, project, scale) => {
   const C = G ? PEN_SPELL_COLORS[G.s] : "#ff5ab0";
   ctx.lineCap = ctx.lineJoin = "round";
   for (const [w, c] of [
-    [17 * scale, "#1f0f05b0"],
+    [17 * scale, "#0a131cb0"],
     [11 * scale, C],
     [4 * scale, "#ffffffa0"],
   ]) {
@@ -211,7 +211,7 @@ export const drawPenStroke = (points, ctx, project, scale) => {
     ctx.font = `800 ${19 * scale}px Gabarito`;
     ctx.textAlign = "center";
     ctx.lineWidth = 5;
-    ctx.strokeStyle = "#1f0f05";
+    ctx.strokeStyle = "#0a131c";
     ctx.strokeText(PEN_SPELL_NAMES[G.s], q[0], q[1] - 26 * scale);
     ctx.fillStyle = C;
     ctx.fillText(PEN_SPELL_NAMES[G.s], q[0], q[1] - 26 * scale);

@@ -16,6 +16,26 @@ export const cihan = {
   apHit: 0.25,
   ord: "qew",
   build: ["bayramlik", "semaver", "altin", "kolonya", "kombi", "nazar"],
+  p: {
+    n: "Reçete",
+    ic: "tup",
+    d: "Yetenek kullanınca sıradaki hapı reçeteli olur: daha sert vurur, çevredeki canı en az dostunu da iyileştirir.",
+  },
+  meter: "Reçete",
+  meterOf: (me) => (me.dose ? 100 : 0),
+  cast: (game, me) => {
+    me.dose = 1;
+  },
+  hit(game, me) {
+    if (!me.dose) {
+      return 0;
+    }
+    me.dose = 0;
+    const friend = [me, ...game.pals(me, 9)].sort((a, b) => a.hp / a.st.hp - b.hp / b.st.hp)[0];
+    game.heal(me, friend, 16 + me.lvl * 5 + me.st.ap * 0.22);
+    game.fx("sifa", friend.x, friend.z, 1);
+    return 8 + me.lvl * 2.5 + me.st.ap * 0.15;
+  },
   tick(game, me) {
     const exam = me.exam;
     if (!exam) {

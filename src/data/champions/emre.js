@@ -16,6 +16,33 @@ export const emre = {
   apHit: 0.2,
   ord: "qwe",
   build: ["bayramlik", "kombi", "kumanda", "priz", "semaver", "kolonya"],
+  p: {
+    n: "Islak Boya",
+    ic: "tablo",
+    d: "Yetenekleri rakibi boyar. Üçüncü kat boya patlar: canının bir kısmını götürür ve yavaşlatır.",
+  },
+  dealt(game, me, target, how) {
+    if (how !== "abi" || !["c", "j", "b"].includes(target.kind)) {
+      return;
+    }
+    const coat = (target.coat ||= { n: 0, at: -9 });
+    if (coat.own || game.t - coat.at < 0.9) {
+      return;
+    }
+    coat.n = game.t - coat.at > 6 ? 1 : coat.n + 1;
+    coat.at = game.t;
+    if (coat.n >= 3) {
+      coat.n = 0;
+      coat.own = 1;
+      game.fx("boyapat", target.x, target.z, 1.6);
+      const part = target.kind === "c" ? target.st.hp * 0.02 : 40;
+      game.hurt(me, target, 12 + me.lvl * 4 + me.st.ap * 0.12 + part, "abi");
+      if (target.hp > 0) {
+        game.buff(target, "slow", 0.25, 1);
+      }
+      coat.own = 0;
+    }
+  },
   q: {
     n: "Yere Çiz",
     clip: "firca",
@@ -44,7 +71,7 @@ export const emre = {
           wait: 0.25,
           dur: 3,
           every: 0.5,
-          heal: (perRank(rank, 85, 45) + me.st.ap * 0.5) / 7,
+          heal: (perRank(rank, 78, 41) + me.st.ap * 0.5) / 7,
         });
       } else if (drawing === 1) {
         game.trap(me, s.x, s.z, {
@@ -54,7 +81,7 @@ export const emre = {
           dur: 45,
           max: 3,
           on: () =>
-            game.circle(me, s.x, s.z, 2.4, perRank(rank, 78, 42) + me.st.ap * 0.55, {
+            game.circle(me, s.x, s.z, 2.4, perRank(rank, 72, 39) + me.st.ap * 0.55, {
               k: "boyapat",
               slow: 0.35,
               slowT: 1.4,
@@ -65,7 +92,7 @@ export const emre = {
           k: "daire",
           r: 2.2,
           wait: 0.6,
-          dmg: perRank(rank, 52, 29) + me.st.ap * 0.4,
+          dmg: perRank(rank, 48, 27) + me.st.ap * 0.4,
           stun: 0.95 + rank * 0.1,
         });
       }
@@ -92,7 +119,7 @@ export const emre = {
         wait: 0.28,
         dur: 2.5,
         every: 0.7,
-        dmg: perRank(rank, 72, 37) + me.st.ap * 0.55,
+        dmg: perRank(rank, 66, 34) + me.st.ap * 0.55,
         slow: 0.2,
         slowT: 0.7,
         shred: 8,

@@ -318,6 +318,15 @@ function buildIkizRig() {
 
 const RIG_VERTEX_GLSL = `attribute vec4 rc;attribute float bone;uniform mat4 uB[14];varying vec4 vRc;`;
 
+// brush marks that stick to the body, and a body that gets darker towards the ground
+const PAINT_GLSL = `varying vec3 vBody;varying float vHigh;
+float ph(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
+float pn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(mix(ph(i),ph(i+vec3(1,0,0)),f.x),mix(ph(i+vec3(0,1,0)),ph(i+vec3(1,1,0)),f.x),f.y),
+    mix(mix(ph(i+vec3(0,0,1)),ph(i+vec3(1,0,1)),f.x),mix(ph(i+vec3(0,1,1)),ph(i+vec3(1,1,1)),f.x),f.y),f.z);}
+vec3 painted(vec3 c){float b=pn(vBody*vec3(7.,3.,7.))*.6+pn(vBody*vec3(23.,9.,23.))*.4;
+  c*=.80+.34*b;return c*mix(vec3(.50,.54,.66),vec3(1.),smoothstep(-.05,1.25,vHigh));}`;
+
 const createRigMaterial = (texture, uniforms) => {
   const m = new MeshLambertMaterial({
     map: texture,
@@ -326,24 +335,31 @@ const createRigMaterial = (texture, uniforms) => {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uniforms);
     s.vertexShader = s.vertexShader
-      .replace("#include <common>", "#include <common>\n" + RIG_VERTEX_GLSL)
+      .replace(
+        "#include <common>",
+        "#include <common>\nvarying vec3 vBody;varying float vHigh;" + RIG_VERTEX_GLSL,
+      )
       .replace(
         "#include <beginnormal_vertex>",
         "mat4 bM=uB[int(bone+.5)];vec3 objectNormal=normalize(mat3(bM)*normal+vec3(0.,1e-5,0.));",
       )
-      .replace("#include <begin_vertex>", "vec3 transformed=(bM*vec4(position,1.)).xyz;vRc=rc;");
+      .replace(
+        "#include <begin_vertex>",
+        "vec3 transformed=(bM*vec4(position,1.)).xyz;vRc=rc;vBody=position;vHigh=transformed.y;",
+      );
     s.fragmentShader = s.fragmentShader
       .replace(
         "#include <common>",
-        "#include <common>\nvarying vec4 vRc;uniform vec4 uFx;uniform vec3 uTint;uniform vec4 uMood;uniform vec4 uGlow;",
+        "#include <common>\nvarying vec4 vRc;uniform vec4 uFx;uniform vec3 uTint;uniform vec4 uMood;uniform vec4 uGlow;" +
+          PAINT_GLSL,
       )
       .replace(
         "#include <map_fragment>",
-        "vec3 rTx=texture2D(map,vMapUv).rgb;diffuseColor.rgb=rTx*pow(vRc.rgb,vec3(2.2));{float lum=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(diffuseColor.rgb,uMood.rgb*(lum*1.5+.05),uMood.a);}",
+        "vec3 rTx=texture2D(map,vMapUv).rgb;diffuseColor.rgb=rTx*pow(vRc.rgb,vec3(2.2));diffuseColor.rgb=painted(diffuseColor.rgb);{float lum=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(diffuseColor.rgb,uMood.rgb*(lum*1.5+.05),uMood.a);}",
       )
       .replace(
         "#include <emissivemap_fragment>",
-        "totalEmissiveRadiance+=diffuseColor.rgb*(.17+1.9*step(.97,vRc.a));{float rf=pow(1.-abs(normalize(vNormal).z),3.);totalEmissiveRadiance+=uTint*rf*.11+vec3(1.,.7,.2)*uFx.z*(.12+rf*.9)+vec3(.35,.6,1.)*uFx.w*(.1+rf*.7)+uGlow.rgb*uGlow.a*(.1+rf*1.5);}totalEmissiveRadiance+=vec3(1.,.55,.4)*uFx.y*.55;diffuseColor.a=uFx.x;",
+        "totalEmissiveRadiance+=diffuseColor.rgb*(.10+1.9*step(.97,vRc.a));{float rf=pow(1.-abs(normalize(vNormal).z),3.);totalEmissiveRadiance+=uTint*rf*.11+vec3(1.,.7,.2)*uFx.z*(.12+rf*.9)+vec3(.35,.6,1.)*uFx.w*(.1+rf*.7)+uGlow.rgb*uGlow.a*(.1+rf*1.5);}totalEmissiveRadiance+=vec3(1.,.55,.4)*uFx.y*.55;diffuseColor.a=uFx.x;",
       );
   };
   m.customProgramCacheKey = () => "pepirig";

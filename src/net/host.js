@@ -3,6 +3,7 @@ import { CHAMPIONS } from "../data/champions/index.js";
 import { TICK } from "../data/rules.js";
 import { createGame } from "../engine/game.js";
 import { PROTOCOL } from "./config.js";
+import { createDraft } from "./draft.js";
 import { createRoomCode, randomInts } from "./ids.js";
 import { createRateLimit } from "./rate-limit.js";
 import { hostLocalRoom, hostPeerRoom, isLocalLink } from "./rooms.js";
@@ -64,6 +65,8 @@ export function hostSession(
 
   let nextSeatId = 1;
   let game = null;
+  let draft = null;
+  const waiting = () => session.phase === "lobby" || session.phase === "select";
   let roster = [];
   let net = null;
   let stopTicker = noop;
@@ -106,8 +109,10 @@ export function hostSession(
     phase: session.phase,
     ready: session.ready,
     you: se,
+    left: draft ? draft.left(now()) : 0,
+    bots: draft ? draft.bots() : [],
     seats: seats
-      .filter((Be) => Be.on || session.phase === "lobby")
+      .filter((Be) => Be.on || waiting())
       .map((Be) => ({
         id: Be.id,
         name: Be.name,
@@ -115,6 +120,7 @@ export function hostSession(
         team: Be.team,
         host: Be.host ? 1 : 0,
         on: Be.on ? 1 : 0,
+        lock: draft?.locked(Be.id) ? 1 : 0,
         ping: Math.round(Be.ping || 0),
       })),
   });
@@ -244,7 +250,7 @@ export function hostSession(
     }
 
     if (!me) {
-      if (session.phase === "lobby") {
+      if (waiting()) {
         const Ze = teamCount(0) <= teamCount(1) ? 0 : 1;
         const Fe = teamCount(Ze) < session.size ? Ze : 1 - Ze;
         if (teamCount(Fe) >= session.size) {
@@ -285,9 +291,10 @@ export function hostSession(
     se.seat = me;
     clearTimeout(se.wait);
 
-    if (session.phase !== "lobby") {
+    if (!waiting()) {
       takeSlot(me, me.slot);
     }
+    draft?.balance(now());
 
     se.send({
       t: "hi",
@@ -296,7 +303,7 @@ export function hostSession(
 
     sendLobby();
 
-    if (session.phase !== "lobby") {
+    if (!waiting()) {
       se.send(startMessage(me));
       sendRoster();
       if (session.phase === "over" && fe) {
@@ -317,8 +324,9 @@ export function hostSession(
       Be.link = null;
       Be.on = 0;
       Be.base = null;
-      if (session.phase === "lobby") {
+      if (waiting()) {
         seats.splice(seats.indexOf(Be), 1);
+        draft?.balance(now());
       } else if (roster[Be.slot]) {
         const xe = roster[Be.slot];
         xe.bot = true;
@@ -385,10 +393,9 @@ export function hostSession(
           }
         }
       } else if (Be.t === "pick") {
-        if (session.phase === "lobby" && hasKey(CHAMPIONS, Be.c)) {
-          xe.champ = Be.c;
-          sendLobby();
-        }
+        choose(xe, Be.c);
+      } else if (Be.t === "lock") {
+        lockIn(xe);
       } else if (Be.t === "side") {
         if (
           session.phase === "lobby" &&
@@ -411,6 +418,19 @@ export function hostSession(
         se.close();
         dropSeat(se);
       }
+    }
+  }
+
+  function choose(seat, champ) {
+    if (session.phase === "lobby" ? hasKey(CHAMPIONS, champ) : draft?.canPick(seat, champ)) {
+      seat.champ = champ;
+      sendLobby();
+    }
+  }
+
+  function lockIn(seat) {
+    if (draft?.lock(seat)) {
+      sendLobby();
     }
   }
 
@@ -481,7 +501,7 @@ export function hostSession(
           });
         }
       }
-      if (session.phase !== "lobby") {
+      if (!waiting()) {
         session.pings = roster.map((de, me) =>
           Math.round(seats.find((Pe) => Pe.on && Pe.slot === me)?.ping || 0),
         );
@@ -493,6 +513,16 @@ export function hostSession(
       } else if (channels.size) {
         events.lobby?.(lobbyView(0));
       }
+    }
+
+    if (draft) {
+      const moved = draft.step(se);
+      if (moved === "done") {
+        beginMatch(draft.bots());
+      } else if (moved) {
+        sendLobby();
+      }
+      return;
     }
 
     if (session.phase !== "play" || !game) {
@@ -587,14 +617,93 @@ export function hostSession(
     }
   });
 
+  function beginMatch(bots) {
+    const Be = shuffle(BOT_NAMES);
+    const xe = Object.keys(CHAMPIONS);
+    const chosen = [0, 1].map((team) =>
+      bots
+        .filter((bot) => bot.team === team && bot.champ)
+        .map((bot) => bot.champ)
+        .reverse(),
+    );
+    draft = null;
+    roster = [];
+
+    for (const de of [0, 1]) {
+      const me = seats.filter((Ze) => Ze.team === de);
+      const Pe = shuffle(xe.filter((Ze) => !me.some((Fe) => Fe.champ === Ze)));
+      for (let Ze = 0; Ze < session.size; Ze++) {
+        const Fe = me[Ze];
+        if (Fe) {
+          Fe.slot = roster.length;
+          roster.push({
+            champ: Fe.champ,
+            team: de,
+            name: Fe.name,
+            bot: false,
+          });
+        } else {
+          roster.push({
+            champ: chosen[de].pop() || Pe.pop() || xe[Ze % xe.length],
+            team: de,
+            name: Be.pop() + " (bot)",
+            bot: true,
+          });
+        }
+      }
+    }
+
+    game = createGame(
+      roster.map((de) => ({
+        ...de,
+      })),
+      {
+        skill: session.skill,
+        seed: startTimer,
+      },
+    );
+
+    if (__DEBUG__) {
+      window.arenaGame = game;
+    }
+    session.phase = "play";
+    session.base = null;
+    accumulator = 0;
+    lastStep = now();
+    eventQueue = [];
+    p = 0;
+    paused = false;
+
+    session.stats = {
+      bytes: 0,
+      snaps: 0,
+      biggest: 0,
+      at: lastStep,
+    };
+
+    for (const de of seats) {
+      de.base = null;
+      de.link?.send(startMessage(de));
+    }
+
+    sendLobby();
+
+    events.start?.({
+      roster: publicRoster(),
+      me: seats[0].slot,
+      size: session.size,
+      map: session.map,
+    });
+  }
+
   Object.assign(session, {
     view: () => lobbyView(0),
     slot: () => seats[0].slot,
     pick(se) {
-      if (session.phase === "lobby" && hasKey(CHAMPIONS, se)) {
-        seats[0].champ = se;
-        sendLobby();
-      }
+      choose(seats[0], se);
+    },
+    lock() {
+      lockIn(seats[0]);
     },
     rename(se) {
       seats[0].name = uniqueName(cleanName(se), seats[0]);
@@ -636,81 +745,20 @@ export function hostSession(
         xe.close();
       }
     },
-    start(se) {
+    /** Opens champion select; the match follows when everybody is locked in or time is up. */
+    start(options) {
       if (session.phase !== "lobby") {
         return;
       }
-
-      const Be = shuffle(BOT_NAMES);
-      const xe = Object.keys(CHAMPIONS);
-      roster = [];
-
-      for (const de of [0, 1]) {
-        const me = seats.filter((Ze) => Ze.team === de);
-        const Pe = shuffle(xe.filter((Ze) => !me.some((Fe) => Fe.champ === Ze)));
-        for (let Ze = 0; Ze < session.size; Ze++) {
-          const Fe = me[Ze];
-          const P = se?.[de]?.[Ze];
-          if (Fe) {
-            Fe.slot = roster.length;
-            roster.push({
-              champ: Fe.champ,
-              team: de,
-              name: Fe.name,
-              bot: false,
-            });
-          } else {
-            roster.push({
-              champ: P || Pe.pop() || xe[Ze % xe.length],
-              team: de,
-              name: Be.pop() + " (bot)",
-              bot: true,
-            });
-          }
-        }
-      }
-
-      game = createGame(
-        roster.map((de) => ({
-          ...de,
-        })),
-        {
-          skill: session.skill,
-          seed: startTimer,
-        },
-      );
-
-      if (__DEBUG__) {
-        window.arenaGame = game;
-      }
-      session.phase = "play";
-      session.base = null;
-      accumulator = 0;
-      lastStep = now();
-      eventQueue = [];
-      p = 0;
-      paused = false;
-
-      session.stats = {
-        bytes: 0,
-        snaps: 0,
-        biggest: 0,
-        at: lastStep,
-      };
-
-      for (const de of seats) {
-        de.base = null;
-        de.link?.send(startMessage(de));
-      }
-
-      sendLobby();
-
-      events.start?.({
-        roster: publicRoster(),
-        me: seats[0].slot,
+      session.phase = "select";
+      draft = createDraft({
         size: session.size,
-        map: session.map,
+        people: () => seats.filter((seat) => seat.on),
+        random: () => randomInts(1)[0] / 2 ** 32,
+        now: now(),
+        ...options,
       });
+      sendLobby();
     },
     cmd(se) {
       if (session.phase === "play" && !paused) {
@@ -741,6 +789,7 @@ export function hostSession(
         se.slot = -1;
       }
       session.phase = "lobby";
+      draft = null;
       game = null;
       roster = [];
       sendLobby();

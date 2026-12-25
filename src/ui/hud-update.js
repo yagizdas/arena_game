@@ -24,6 +24,7 @@ export function installHudUpdate(ui) {
     feed,
     shoutBox,
     abilityEls,
+    passiveEl,
     itemEls,
     abilityOf,
     refreshIcons,
@@ -66,6 +67,8 @@ export function installHudUpdate(ui) {
         ),
       );
     }
+    passiveEl.lastChild.innerHTML = iconSvg(ICONS[CHAMPIONS[P.roster[ui.mySlot].champ].p.ic] || ICONS.star);
+    passiveEl.setAttribute("aria-label", `Pasif: ${CHAMPIONS[P.roster[ui.mySlot].champ].p.n}`);
     const ie = $("#face canvas");
     const he = ie.getContext("2d");
     he.clearRect(0, 0, 128, 128);
@@ -128,7 +131,7 @@ export function installHudUpdate(ui) {
         setProp(
           M_.lastChild,
           "textContent",
-          P_.meter
+          P_.meter && !(ui.me.f && (Mc_ === "ozan" || Mc_ === "mehmet"))
             ? Mc_ === "bora" && ui.me.mt > 78
               ? "Isı: dikkat!"
               : Mc_ === "berkay"
@@ -141,7 +144,9 @@ export function installHudUpdate(ui) {
                   ? ui.me.mt
                     ? `Kombo x${Math.round(ui.me.mt / 33)}`
                     : "Kombo"
-                  : P_.meter
+                  : Mc_ === "ozan"
+                    ? `Lokma: +${Math.round(ui.me.mt * 4)} can`
+                    : P_.meter
             : Mc_ === "ozan"
               ? "Açlık"
               : "Yakıt",

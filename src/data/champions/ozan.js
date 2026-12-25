@@ -14,6 +14,28 @@ export const ozan = {
   ms: 4.6,
   ord: "qwe",
   build: ["takunya", "yorgan", "tava", "oklava", "nazar", "kolonya"],
+  p: {
+    n: "Doymaz",
+    ic: "but",
+    d: "Yeteneği bir şampiyona değince ya da birini devirince lokma alır, en fazla canı kalıcı artar. Üst sınırı 400 can.",
+  },
+  meter: "Lokma",
+  meterOf: (me) => (me.tok || 0) / 4,
+  bite(me, amount) {
+    const more = Math.min(amount, 400 - (me.tok || 0));
+    me.tok = (me.tok || 0) + more;
+    me.hp += more;
+  },
+  dealt(game, me, target, how) {
+    if (how === "abi" && target.kind === "c" && game.t > (target.lokma || 0)) {
+      target.lokma = game.t + 1.5;
+      ozan.bite(me, 5);
+    }
+  },
+  slain: (game, me, victim) => ozan.bite(me, victim.kind === "c" ? 25 : 1),
+  stats(me, st) {
+    st.hp += me.tok || 0;
+  },
   q: {
     n: "Hüüüp!",
     clip: "hup",

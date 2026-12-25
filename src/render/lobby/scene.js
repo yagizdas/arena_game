@@ -15,7 +15,7 @@ import { createGrass, createMotes } from "./foliage.js";
 
 export function createLobbyScene(density) {
   const e = new Scene();
-  e.fog = new Fog("#a88363", 11, 62);
+  e.fog = new Fog("#64727f", 11, 58);
   const t = {
     scene: e,
     sun: new Vector3(),
@@ -42,7 +42,7 @@ export function createLobbyScene(density) {
   const i = new Mesh(
     new PlaneGeometry(260, 40),
     new MeshLambertMaterial({
-      color: "#241608",
+      color: "#1b2430",
     }),
   );
   i.rotation.x = -Math.PI / 2;

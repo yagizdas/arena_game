@@ -18,6 +18,7 @@ import { $, $$ } from "../core/dom.js";
 import { clamp } from "../core/math.js";
 import { localStore } from "../core/storage.js";
 import { now } from "../core/time.js";
+import { CHAMPIONS } from "../data/champions/index.js";
 import { getAbility } from "../data/rules.js";
 import { SPELLS } from "../data/spells.js";
 import { cleanChat } from "../net/text.js";
@@ -66,10 +67,10 @@ const onFirstGesture = () => {
   app.match?.fx?.sound.wake();
   if (!music.touch) {
     music.touch = true;
-    if (app.match) {
+    if (music.want) {
       updateMusicVolume();
     } else {
-      playTrack("kemal");
+      playTrack("menu");
     }
     updateMusicVolume();
   }
@@ -203,7 +204,9 @@ export function initInput() {
       if (B === "Escape" && !$("#help").hidden) {
         toggleHelp(false);
       } else if (B === "Escape") {
-        $("#history").hidden = true;
+        for (const id of ["#history", "#sound", "#art"]) {
+          $(id).hidden = true;
+        }
       }
       return;
     }
@@ -404,7 +407,15 @@ export function initInput() {
     });
   }
 
-  for (const r of $$("#abs .ab")) {
+  $("#abs .passive").addEventListener("click", (event) => {
+    event.currentTarget.blur();
+    if (app.touch && app.match) {
+      const { n, d } = CHAMPIONS[app.match.info.roster[app.match.info.me].champ].p;
+      app.hud.hint(`${n}: ${d}`, 3200);
+    }
+  });
+
+  for (const r of $$("#abs .ab:not(.passive)")) {
     const B = r.dataset.k;
     let l = null;
     r.addEventListener("click", (u) => {

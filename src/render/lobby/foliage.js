@@ -32,7 +32,7 @@ function createBladePatch(seed) {
   const i = [];
   const n = [];
   const s = [];
-  const o = new Color("#160a03");
+  const o = new Color("#0a1118");
   const a = new Color();
   for (let r = 0; r < 8; r++) {
     const B = e() * 6.28;
@@ -42,7 +42,7 @@ function createBladePatch(seed) {
     const w = 0.016 + e() * 0.026;
     const F = 6;
     const p = e() > 0.4 ? 2 + Math.floor(e() * 3) : 99;
-    const Q = new Color().setHSL(0.068 + e() * 0.028, 0.72, 0.4 + e() * 0.28);
+    const Q = new Color().setHSL(0.56 + e() * 0.05, 0.09 + e() * 0.06, 0.2 + e() * 0.26);
     let E = Math.cos(B) * l;
     let x = Math.sin(B) * l;
     let G = -0.05;
@@ -102,7 +102,7 @@ uniform float time,gust;uniform vec3 feet;`,
   const s = new Matrix4();
   const o = new Quaternion();
   const a = new Vector3(0, 1, 0);
-  const c = Math.round(880 * density);
+  const c = Math.round(620 * density);
   const r = [];
   const B = [];
   for (let l = 0; l < c * 3; l++) {
@@ -114,7 +114,7 @@ uniform float time,gust;uniform vec3 feet;`,
       continue;
     }
     const p = d > 4.2 ? 0.62 : 1;
-    const Q = (0.62 + n() * 0.55) * p * (F < 2.4 && d > 0 ? 0.95 : 1);
+    const Q = (0.4 + n() * 0.34) * p * (F < 2.4 && d > 0 ? 0.95 : 1);
     s.compose(new Vector3(w, 0, d), o.setFromAxisAngle(a, n() * 6.28), new Vector3(1.35, Q, 1.35));
     (F < 4 ? r : B).push(s.clone());
   }
@@ -155,10 +155,10 @@ export function createMotes(scene) {
           value: 1,
         },
       },
-      vertexShader: `attribute float s;uniform float time,night,dpr;varying float a;void main(){vec3 p=position;p.x+=sin(time*.23+s*40.)*.6;p.y+=sin(time*.31+s*70.)*.35;p.z+=cos(time*.19+s*90.)*.5;
-      p.y=mix(p.y,p.y*.55,night);vec4 v=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v;gl_PointSize=dpr*mix(12.,34.,night)*(.5+s)/-v.z;a=mix(.16,.95*smoothstep(.1,.9,sin(time*1.4+s*200.)*.5+.5),night);}`,
+      vertexShader: `attribute float s;uniform float time,night,dpr;varying float a;void main(){vec3 p=position;p.y=mod(p.y-time*(.16+s*.22),5.2);p.x+=sin(time*.4+s*40.)*.7;p.z+=cos(time*.19+s*90.)*.5;
+      p.y=mix(p.y,p.y*.55,night);vec4 v=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v;gl_PointSize=dpr*mix(12.,34.,night)*(.5+s)/-v.z;a=mix(.5*smoothstep(0.,.5,p.y)*smoothstep(5.2,4.4,p.y),.95*smoothstep(.1,.9,sin(time*1.4+s*200.)*.5+.5),night);}`,
       fragmentShader:
-        "uniform float night;varying float a;void main(){float d=length(gl_PointCoord-.5);float k=smoothstep(.5,.0,d);gl_FragColor=vec4(mix(vec3(1.,.75,.45),vec3(.75,1.,.35),night),a*k*k);}",
+        "uniform float night;varying float a;void main(){float d=length(gl_PointCoord-.5);float k=smoothstep(.5,.0,d);gl_FragColor=vec4(mix(vec3(.80,.88,1.),vec3(.75,1.,.35),night),a*k*k);}",
     }),
   );
   o.frustumCulled = false;

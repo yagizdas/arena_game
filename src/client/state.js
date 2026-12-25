@@ -62,6 +62,7 @@ export const glCanvas = $("#gl");
 export const overlayCanvas = $("#over");
 export const overlay = overlayCanvas.getContext("2d");
 app.renderer = null;
+app.post = null;
 app.viewWidth = 1;
 app.viewHeight = 1;
 app.portrait = false;
