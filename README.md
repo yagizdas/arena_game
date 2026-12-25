@@ -138,3 +138,7 @@ Motor ve çizim kodundaki büyük fonksiyonlar parçalara bölündü. `installX(
 ## Bilinmesi gereken
 
 Bu kaynak, repodaki sıkıştırılmış `index.html`'den geri çıkarıldı. Dosyalar, fonksiyonlar ve önemli değişkenler yeniden adlandırıldı ama bazı fonksiyonların içindeki geçici değişkenler hâlâ tek iki harfli. Dokunduğun yerde düzeltebilirsin. İlk sürümün orijinal kaynağı duruyorsa oradaki isimler ve notlar da buraya taşınabilir.
+
+## Telif
+
+© 2026 [yagizdas](https://github.com/yagizdas) ve [Badi-M](https://github.com/Badi-M).
