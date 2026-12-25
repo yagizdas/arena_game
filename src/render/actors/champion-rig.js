@@ -19,7 +19,7 @@ import {
   Vector3,
   Vector4,
 } from "three";
-import { smoothstep } from "../../core/math.js";
+import { clamp, smoothstep } from "../../core/math.js";
 import { getAccessory } from "./accessories.js";
 import {
   P_armInA,
@@ -32,9 +32,8 @@ import {
   P_headRoll,
   P_headYaw,
   P_kneeA,
-  P_kneeB,
   P_legA,
-  P_legB,
+  P_legSpread,
   P_offsetZ,
   P_pitch,
   P_roll,
@@ -44,6 +43,7 @@ import {
   P_spineSide,
   P_spineTwist,
   P_squash,
+  P_y,
   P_yaw,
 } from "./pose.js";
 import { drawExtras } from "./rig-extras.js";
@@ -316,7 +316,33 @@ function buildIkizRig() {
   };
 }
 
-const RIG_VERTEX_GLSL = `attribute vec4 rc;attribute float bone;uniform mat4 uB[14];varying vec4 vRc;`;
+const BONES = 18;
+
+// The models carry one bone per vertex, which bends like a wooden puppet. Here every vertex near
+// a joint follows both of its bones, the spine curves along its whole length, and each leg gets
+// a knee and an ankle of its own (bones 14 to 17).
+const SKIN_GLSL = `attribute float bone;uniform mat4 uB[${BONES}];uniform float uSoft;
+mat4 mixBone(int a,int b,float w){return uB[a]*(1.-w)+uB[b]*w;}
+mat4 skin(vec3 p){int b=int(bone+.5);
+  if(b==2||b==3){int i=b-2;
+    if(p.y<.24)return mixBone(14+i,16+i,smoothstep(.20,.09,p.y));
+    if(p.y<.56)return mixBone(b,14+i,smoothstep(.52,.28,p.y));
+    return mixBone(b,1,smoothstep(.62,.84,p.y)*.6*uSoft);}
+  if(uSoft<.5||b==0||b>11)return uB[b];
+  if(b==1||b==4){mat4 m=mixBone(1,4,smoothstep(.70,1.42,p.y));
+    float side=p.x<0.?1.:0.;int arm=p.x<0.?6:9;float near=smoothstep(.30,.04,distance(vec2(abs(p.x),p.y),vec2(.60,1.62)));
+    return m*(1.-near*.5)+uB[arm]*near*.5;}
+  if(b==5){float neck=smoothstep(2.0,2.2,p.y),out_=smoothstep(.24,.36,length(p.xz));return mixBone(4,5,max(neck,out_));}
+  int base=b<9?6:9;vec2 q=vec2(abs(p.x),p.y);
+  float along=dot(q-vec2(.6161,1.2511),normalize(vec2(.0774,-.4502)));
+  if(b==base||b==base+1){mat4 m=mixBone(base,base+1,smoothstep(-.17,.17,along));
+    float root=smoothstep(.10,-.16,dot(q-vec2(.545,1.665),normalize(vec2(.55,-.83))));
+    // cloth on the inside of the arm belongs to the chest
+    root=max(root*.55,smoothstep(.57,.45,q.x)*smoothstep(.95,1.2,p.y));
+    return m*(1.-root)+uB[4]*root;}
+  return uB[b];}
+`;
+const RIG_VERTEX_GLSL = `attribute vec4 rc;varying vec4 vRc;${SKIN_GLSL}`;
 
 // brush marks that stick to the body, and a body that gets darker towards the ground
 const PAINT_GLSL = `varying vec3 vBody;varying float vHigh;
@@ -341,7 +367,7 @@ const createRigMaterial = (texture, uniforms) => {
       )
       .replace(
         "#include <beginnormal_vertex>",
-        "mat4 bM=uB[int(bone+.5)];vec3 objectNormal=normalize(mat3(bM)*normal+vec3(0.,1e-5,0.));",
+        "mat4 bM=skin(position);vec3 objectNormal=normalize(mat3(bM)*normal+vec3(0.,1e-5,0.));",
       )
       .replace(
         "#include <begin_vertex>",
@@ -362,6 +388,7 @@ const createRigMaterial = (texture, uniforms) => {
         "totalEmissiveRadiance+=diffuseColor.rgb*(.10+1.9*step(.97,vRc.a));{float rf=pow(1.-abs(normalize(vNormal).z),3.);totalEmissiveRadiance+=uTint*rf*.11+vec3(1.,.7,.2)*uFx.z*(.12+rf*.9)+vec3(.35,.6,1.)*uFx.w*(.1+rf*.7)+uGlow.rgb*uGlow.a*(.1+rf*1.5);}totalEmissiveRadiance+=vec3(1.,.55,.4)*uFx.y*.55;diffuseColor.a=uFx.x;",
       );
   };
+  m.uSoftRef = uniforms.uSoft;
   m.customProgramCacheKey = () => "pepirig";
   return m;
 };
@@ -373,12 +400,17 @@ const createRigDepthMaterial = (uniforms) => {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uniforms);
     s.vertexShader = s.vertexShader
-      .replace("#include <common>", "#include <common>\n" + RIG_VERTEX_GLSL.replace("varying vec4 vRc;", ""))
-      .replace("#include <begin_vertex>", "vec3 transformed=(uB[int(bone+.5)]*vec4(position,1.)).xyz;");
+      .replace("#include <common>", "#include <common>\n" + SKIN_GLSL)
+      .replace("#include <begin_vertex>", "vec3 transformed=(skin(position)*vec4(position,1.)).xyz;");
   };
   m.customProgramCacheKey = () => "pepirigD";
   return m;
 };
+
+// leg lengths in the space of the model
+const LEG = 0.72;
+const THIGH = 0.33;
+const SHIN = 0.39;
 
 const BONE_PIVOTS = [
   [0, 0.72, 0],
@@ -424,10 +456,14 @@ export function createRig(scene, champ) {
     uB: {
       value: Array.from(
         {
-          length: 14,
+          length: BONES,
         },
         () => new Matrix4(),
       ),
+    },
+    // the robot is made of boxes and stays stiff
+    uSoft: {
+      value: champ === "ikiz" ? 0 : 1,
     },
     uFx: {
       value: new Vector4(1, 0, 0, 0),
@@ -558,7 +594,30 @@ export function drawRig(rig, actor, root, dt) {
     M0.copy(root).multiply(tmpMatC.makeScale(sc, sc, sc));
   }
 
+  // legs: thigh, knee and ankle angles, then the body sinks until the lower foot is on the floor
+  const grounded = !dead && !seat && !kep && rec < 0.4;
+  const legs = [0, 1].map((i) => {
+    const bend = Math.max(0, y[P_kneeA + i]);
+    const planted = 1 - w;
+    const thigh = y[P_legA + i] + bend * 0.5 * planted * (dead ? 0 : 1);
+    return {
+      thigh,
+      bend: Math.min(bend, 2.2),
+      reach: THIGH * Math.cos(thigh) + SHIN * Math.cos(thigh - bend),
+    };
+  });
+  if (grounded) {
+    const sink = LEG - Math.max(legs[0].reach, legs[1].reach);
+    const up = Math.max(0, y[P_y]);
+    const wanted = -sink * RIG_SCALE - Math.min(0, Math.max(y[P_y], -0.45));
+    rig.sink = (rig.sink ?? wanted) + (wanted - (rig.sink ?? wanted)) * (1 - Math.exp(-30 * dt));
+    M0.premultiply(tmpMatC.makeTranslation(0, rig.sink * actor.s * (1 - smoothstep(0.05, 0.4, up)), 0));
+  }
+
   if (kep) {
+    // he sits in the cabin whatever the body clip does
+    tmpQuat.setFromEuler(tmpEuler.set(0, actor.yaw, 0));
+    M0.compose(tmpVec.set(actor.x, actor.y, actor.z), tmpQuat, tmpScale.setScalar(actor.s * sc));
     M0.multiply(tmpMatC.makeTranslation(-0.22, 0.62, 0.05)).multiply(tmpMatC.makeScale(0.62, 0.62, 0.62));
   }
 
@@ -572,8 +631,7 @@ export function drawRig(rig, actor, root, dt) {
   let hx = y[P_headPitch];
   let hy = y[P_headYaw];
   let hz = y[P_headRoll];
-  let leg = [y[P_legA], y[P_legB]];
-  const kn = [y[P_kneeA], y[P_kneeB]];
+  let leg = [legs[0].thigh, legs[1].thigh];
   let tx = y[P_spinePitch];
   let ty = y[P_spineTwist];
   let tz = y[P_spineSide];
@@ -698,29 +756,38 @@ export function drawRig(rig, actor, root, dt) {
 
   // everything above the hips follows with a little weight, so strikes overshoot and settle
   if (!dead) {
-    tx = spring(rig, "tx", tx, dt, 900, 46);
-    ty = spring(rig, "ty", ty, dt, 900, 44);
-    tz = spring(rig, "tz", tz, dt, 620, 34);
-    hx = spring(rig, "hx", hx, dt, 420, 27);
-    hy = spring(rig, "hy", hy, dt, 420, 29);
-    hz = spring(rig, "hz", hz, dt, 340, 23);
+    tx = spring(rig, "tx", tx, dt, 560, 33);
+    ty = spring(rig, "ty", ty, dt, 520, 31);
+    tz = spring(rig, "tz", tz, dt, 380, 26);
+    hx = spring(rig, "hx", hx, dt, 260, 20);
+    hy = spring(rig, "hy", hy, dt, 240, 22);
+    hz = spring(rig, "hz", hz, dt, 190, 16);
     for (const i of [0, 1]) {
-      ap[i] = spring(rig, "ap" + i, ap[i], dt, 760, 38);
-      ao[i] = spring(rig, "ao" + i, ao[i], dt, 520, 31);
-      ai_[i] = spring(rig, "ai" + i, ai_[i], dt, 620, 36);
-      el[i] = spring(rig, "el" + i, el[i], dt, 520, 30);
+      ap[i] = spring(rig, "ap" + i, ap[i], dt, 480, 29);
+      ao[i] = spring(rig, "ao" + i, ao[i], dt, 300, 22);
+      ai_[i] = spring(rig, "ai" + i, ai_[i], dt, 380, 26);
+      el[i] = spring(rig, "el" + i, el[i], dt, 250, 19);
     }
   }
 
-  // hips turn against the shoulders and roll with the steps
+  // hips turn against the shoulders, roll with the steps and carry the weight from leg to leg
   const hip = (rig.hip ||= new Matrix4());
   const sway = seat || kep ? 0 : (leg[0] - leg[1]) * 0.5;
-  composeBone(hip, M0, BONE_PIVOTS[1], 0, -ty * 0.3 + sway * 0.24, sway * 0.05);
+  const shift = seat || kep || dead ? 0 : actor.shift || 0;
+  composeBone(hip, M0, BONE_PIVOTS[1], 0, -ty * 0.34 + sway * 0.26, sway * 0.05 * w + shift * 0.1);
+  hip.multiply(tmpMatC.makeTranslation(shift * 0.045, 0, 0));
   if (!seat && !kep) {
     B[1].copy(hip);
   }
 
-  const T = composeBone(B[4], M0, BONE_PIVOTS[4], tx, ty - sway * 0.12, tz);
+  const T = composeBone(
+    B[4],
+    seat || kep ? M0 : hip,
+    BONE_PIVOTS[4],
+    tx,
+    ty * (seat || kep ? 1 : 1.3) - sway * 0.4,
+    tz - shift * 0.13,
+  );
   composeBone(B[5], T, BONE_PIVOTS[5], hx, hy, hz);
 
   for (const i of [0, 1]) {
@@ -732,15 +799,22 @@ export function drawRig(rig, actor, root, dt) {
     const b = i ? 3 : 2;
     if (seat) {
       B[b].copy(ZERO_SCALE);
+      B[14 + i].copy(ZERO_SCALE);
+      B[16 + i].copy(ZERO_SCALE);
     } else {
+      const { bend } = legs[i];
+      const out = s * -(0.05 + y[P_legSpread] * 0.8) - shift * 0.16;
+      composeBone(B[b], hip, BONE_PIVOTS[b], -leg[i], 0, out);
+      composeBone(B[14 + i], B[b], [BONE_PIVOTS[b][0], LEG - THIGH, 0], kep ? 0 : bend, 0, 0);
+      // the sole stays level on the floor and points down in the air
+      const lift = clamp(leg[i] - bend, -1.1, 0.7);
       composeBone(
-        B[b],
-        hip,
-        BONE_PIVOTS[b],
-        -leg[i] + kn[i] * 0.3,
+        B[16 + i],
+        B[14 + i],
+        [BONE_PIVOTS[b][0], 0.13, 0],
+        lift * (w > 0.3 ? 0.72 : 1),
         0,
-        0,
-        1 - 0.24 * Math.min(1.2, Math.max(0, kn[i])),
+        -out * 0.8,
       );
     }
   }
@@ -766,7 +840,7 @@ export function drawRig(rig, actor, root, dt) {
     const R = 0.5 + q * 0.72;
     const V = 0.9 + q * 0.8;
     const h = H.U.uB.value;
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < BONES; i++) {
       h[i].copy(ZERO_SCALE);
     }
     h[5]

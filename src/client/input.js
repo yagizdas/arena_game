@@ -1,3 +1,4 @@
+import { announcer } from "../audio/announcer.js";
 import { music, playTrack, updateMusicVolume } from "../audio/music.js";
 import { screenToGround } from "./camera.js";
 import {
@@ -64,6 +65,7 @@ export const isOverlayOpen = () => ["#pause", "#help", "#end", "#msg"].some((A) 
 
 const onFirstGesture = () => {
   app.gestured = true;
+  announcer.ready = true;
   app.match?.fx?.sound.wake();
   if (!music.touch) {
     music.touch = true;

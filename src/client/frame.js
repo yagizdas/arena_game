@@ -247,6 +247,7 @@ export function frame(time) {
   drawingBoard?.tick(!!(me && me.flags & 524288) && match2.over < 0);
 
   if (match2.over < 0) {
+    match2.commentary?.tick(match2.cur.s.t);
     playMatchMusic(match2.info.map | 0);
   }
 

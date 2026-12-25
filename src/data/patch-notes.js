@@ -2,6 +2,31 @@
 // "yeni" new, "duzen" changed.
 export const PATCH_NOTES = [
   {
+    name: "Yama 1.5",
+    title: "Akıcı hareketler, spiker ve deniz",
+    date: "25 Aralık 2026",
+    notes: [
+      [
+        null,
+        "yeni",
+        "Karakterler artık dizinden, belinden ve omzundan bükülüyor. Koşu, vuruş ve yetenek hareketleri baştan ayarlandı.",
+      ],
+      [
+        null,
+        "yeni",
+        "Spiker geldi: ilk kan, double kill, seriler, kuleler, victory ve defeat. Sesi ayrı ayarlanıyor.",
+      ],
+      [null, "yeni", "Her devirmede kimin kimi devirdiğini gösteren şerit çıkıyor."],
+      [
+        null,
+        "duzen",
+        "Haritalarda boş kar ve çimen kalmadı. PEPI Meydanı’nın etrafı uçurum ve kemerli duvar, Yeditepe’nin etrafı deniz ve fakülteler.",
+      ],
+      [null, "duzen", "Duvarın arkasındaki avlu iki yandan daraldı, artık taş döşeli."],
+      ["mehmet", "duzen", "R: Kepçenin tavanından dışarı çıkmıyor."],
+    ],
+  },
+  {
     name: "Yama 1.4",
     title: "Kar, taş ve Taş Devri kavgası",
     date: "25 Aralık 2026",

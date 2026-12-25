@@ -65,15 +65,15 @@ src/
     post.js           son kat: parıltı, renk tonu, köşe karartma
     actors/           karakterler, animasyonlar, bosslar, bekçi
     effects/          mermi, patlama, yazı, yer işareti
-    map/              PEPI Meydanı (winter.js: kar, uçurum, sis) ve Yeditepe (yeditepe.js)
+    map/              PEPI Meydanı (winter.js: uçurum, kemerler, kar) ve Yeditepe (yeditepe.js, sea.js). Karanın sınırı land.js içinde
     buildings/        kuleler ve ana binalar
     lobby/            menünün arkasındaki sahne
     minion/           koridordaki minyonlar
   ui/                 oyun içi arayüz, dükkan, skor tablosu, Emre'nin çizimleri
   client/             menü, oda, karakter seçimi (select.js), ses ayarı, girdi, kamera, kare döngüsü
   net/                eşler arası bağlantı, maç görüntüsünün gönderilmesi, süreli seçim (draft.js)
-  audio/              müzik ve ses efektleri
-assets/               models, textures, music, fonts, art
+  audio/              müzik, ses efektleri ve spiker (announcer.js)
+assets/               models, textures, music, fonts, art, announcer (spiker, Kokoro ile üretildi, Apache 2.0)
 tests/                npm test ile çalışanlar
 tools/build.mjs       tek dosya üreten build
 ```
@@ -93,6 +93,8 @@ tools/build.mjs       tek dosya üreten build
 **Renk ve hava değiştirmek.** Işık ve sis `src/render/map/theme.js` içinde (`LIGHTS`, `FOG_COLORS`), genel renk tonu `src/render/post.js` içinde (`GRADES`).
 
 **Yama notu ve fan art eklemek.** `src/data/patch-notes.js` ve `src/data/fan-art.js`. Resimler `assets/art/` içinde.
+
+**Spiker.** Hangi olayda ne dediği ve çıkan şerit `src/client/commentary.js` içinde.
 
 **Müzik değiştirmek.** Dosyayı `assets/music/` içine koy, `src/audio/music.js` içinde `TRACKS`'e ekle. `SELECT_TRACKS` karakter seçiminde sırayla çalar, `MATCH_TRACKS`'in ilki PEPI Meydanı, ikincisi Yeditepe. Ses düzeyi `LEVELS` içinde.
 

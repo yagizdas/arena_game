@@ -5,7 +5,8 @@ export const ARENA = {
   WZ: -7.6,
   WT: 0.95,
   WX: 36,
-  JX: 35,
+  // half width of the courtyard behind the wall
+  JX: 29.8,
   GAPS: [-24, -8, 8, 24],
   GW: 2.3,
   T1: 15,

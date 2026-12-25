@@ -7,11 +7,36 @@ import { ICONS, iconSvg } from "./icons.js";
 export function installFeed(ui) {
   const { faces, hud, abilityBar, feed } = ui;
 
-  const queueShout = (P, ie = "", he = 1900) => {
-    if (ui.shoutQueue.length > 3) {
+  /** `text` is a string or { title, left, right, big, en }: a title between two players of the roster. */
+  const queueShout = (text, tone = "", ms = 1900, now = false) => {
+    if (now) {
+      ui.shoutQueue = [];
+      ui.shoutUntil = 0;
+    } else if (ui.shoutQueue.length > 3) {
       ui.shoutQueue.shift();
     }
-    ui.shoutQueue.push([P, ie, he]);
+    ui.shoutQueue.push([text, tone, ms]);
+  };
+
+  const player = (slot) => {
+    const box = createEl("span", `duel t${ui.info.roster[slot].team}`);
+    box.append(faces.copy(ui.info.roster[slot].champ, 60), createEl("small", "", ui.info.roster[slot].name));
+    return box;
+  };
+
+  ui.fillShout = (box, text) => {
+    const { title, left = null, right = null, big } = typeof text === "string" ? { title: text } : text;
+    const parts = [createEl("b", "", title)];
+    // English words must not get the Turkish dotted capital
+    parts[0].lang = text.en ? "en" : "tr";
+    if (left !== null) {
+      parts.unshift(player(left));
+    }
+    if (right !== null) {
+      parts.push(player(right));
+    }
+    box.replaceChildren(...parts);
+    toggleClass(box, "big", !!big);
   };
 
   const playerNameOf = (P) => ui.info.roster[P]?.name || "?";
@@ -40,7 +65,7 @@ export function installFeed(ui) {
   };
 
   hud.event = (P, ie) => {
-    const [he, le, De, Re, Ve] = P;
+    const [he, le, De, Re] = P;
     const et = ui.info.roster;
 
     if (he === "kill" && et[De]) {
@@ -51,22 +76,6 @@ export function installFeed(ui) {
       }
       if (De === ui.mySlot) {
         setProp($("#deadby"), "textContent", et[le] ? `Deviren: ${playerNameOf(le)}` : "");
-      }
-      if (Re && et[le]) {
-        queueShout(`İlk tokat: ${playerNameOf(le)}`, "t" + et[le].team);
-      } else if (le === ui.mySlot) {
-        queueShout(
-          Ve >= 7
-            ? "Buralar senden soruluyor"
-            : Ve >= 5
-              ? "Kimse durduramıyor"
-              : Ve >= 3
-                ? "Coştun!"
-                : `${playerNameOf(De)} yerde`,
-          "t" + ui.myTeam,
-        );
-      } else if (et[le] && Ve >= 3) {
-        queueShout(`${playerNameOf(le)} ${Ve >= 5 ? "durdurulamıyor" : "coştu"}`, "t" + et[le].team);
       }
     } else if (he === "tower") {
       const $e = le === ui.myTeam;

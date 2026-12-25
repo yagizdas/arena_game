@@ -4,11 +4,12 @@ import { ARENA } from "../../data/arena.js";
 import { world } from "../current-map.js";
 import { CHUNK_SIZE, MAX_FEET, SUN_DIRECTION } from "./bounds.js";
 import { addBushes } from "./bushes.js";
-import { buildFoliage } from "./foliage.js";
+import { addGlows } from "./glows.js";
 import { place } from "./geometry.js";
 import { buildGround } from "./ground.js";
 import { color, vec3 } from "./helpers.js";
 import { buildProps } from "./props.js";
+import { addSea } from "./sea.js";
 import { createNoiseTexture, groundHeight } from "./terrain.js";
 import { FOG_COLORS, LIGHTS } from "./theme.js";
 import { addAbyss, addWeather } from "./winter.js";
@@ -50,11 +51,9 @@ export function createMap(scene, { still = false, density: requested = 1 } = {})
   const random = seededRandom(4242);
   const textures = [noiseUniform.value];
   const staticChunks = new Map();
-  const foliageChunks = new Map();
   const paths = [];
   const obstacles = [];
   const glowPoints = [];
-  const extraPoints = [];
 
   const chunkOf = (k, Z, z, f = 0) => {
     const J = k + ":" + Math.floor(Z / CHUNK_SIZE) + (f < -17 ? ":b" : "");
@@ -75,28 +74,6 @@ export function createMap(scene, { still = false, density: requested = 1 } = {})
       obstacles.push([Z, z, y.r * 1.5, y.dark ?? 0.55]);
       paths.push([Z, z, y.r]);
     }
-  };
-
-  const addFoliage = (k, Z, z, f, J, y, $ = groundHeight(Z, z)) => {
-    if (world.currentMap) {
-      if (k === "cat" || (k === "reed" && z > -18 && z < 6.4)) {
-        k = "tuft";
-      }
-      if (k === "tuft") {
-        y = ["#8a8f58", "#7d8650", "#96955f"][(Math.abs(Z * 7) | 0) % 3];
-        J *= 0.6;
-      } else if (k === "reed") {
-        y = ["#7f8a52", "#737f4a"][(Math.abs(Z * 7) | 0) % 2];
-        J *= 0.42;
-      }
-    } else if (k !== "lily" && k !== "lilyf") {
-      y = ["#8b97a0", "#98a3ab", "#7b8892"][(Math.abs(Z * 7) | 0) % 3];
-    }
-    const v = k + ":" + Math.floor(Z / CHUNK_SIZE) + ":" + (z > 6 ? 2 : z > -6 ? 1 : z > -18 ? 0 : -1);
-    if (!foliageChunks.has(v)) {
-      foliageChunks.set(v, []);
-    }
-    foliageChunks.get(v).push([Z, $, z, f, J, y]);
   };
 
   const addGlow = (k, Z, z, f, J, y = 0.3) => glowPoints.push([k, Z, z, f, color(J), y, random()]);
@@ -170,22 +147,21 @@ export function createMap(scene, { still = false, density: requested = 1 } = {})
     random,
     textures,
     staticChunks,
-    foliageChunks,
     paths,
     obstacles,
     glowPoints,
-    extraPoints,
     chunkOf,
     addStatic,
-    addFoliage,
     addGlow,
     wallZ,
   });
 
   buildProps(map);
   buildGround(map);
-  buildFoliage(map);
-  if (!world.currentMap) {
+  addGlows(map);
+  if (world.currentMap) {
+    addSea(map);
+  } else {
     addAbyss(map);
   }
   if (!still) {

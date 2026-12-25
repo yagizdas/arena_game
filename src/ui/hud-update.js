@@ -182,11 +182,12 @@ export function installHudUpdate(ui) {
 
     if (ui.shoutUntil <= 0 && ui.shoutQueue.length) {
       const [$e, L, ze] = ui.shoutQueue.shift();
-      shoutBox.textContent = $e;
       shoutBox.className = "";
+      ui.fillShout(shoutBox, $e);
       shoutBox.offsetWidth;
-      shoutBox.className = "go " + L;
-      ui.shoutUntil = Math.min(1.3, ze / 1e3);
+      shoutBox.className = `${shoutBox.querySelector(".duel") ? "plate " : ""}${ze > 4e3 ? "big " : ""}go ${L}`;
+      shoutBox.style.animationDuration = `${ze / 1e3}s`;
+      ui.shoutUntil = (ze / 1e3) * 0.82;
     }
 
     for (const $e of ABILITY_KEYS) {

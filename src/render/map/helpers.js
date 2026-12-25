@@ -1,13 +1,11 @@
 import { CanvasTexture, Color, SRGBColorSpace, Vector3 } from "three";
 import { lerp } from "../../core/math.js";
-import { world } from "../current-map.js";
-import { GROUND_RECOLOR } from "./theme.js";
 
 export const color = (value) => new Color(value);
 export const vec3 = (x, y, z) => new Vector3(x, y, z);
 
 export const glslColor = (value) => {
-  const e = color(GROUND_RECOLOR[world.currentMap]?.[value] || value);
+  const e = color(value);
   return `vec3(${e.r.toFixed(4)},${e.g.toFixed(4)},${e.b.toFixed(4)})`;
 };
 

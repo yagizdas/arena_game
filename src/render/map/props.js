@@ -3,15 +3,15 @@ import { ARENA, WALL_SEGMENTS } from "../../data/arena.js";
 import { SIDE_COLORS } from "../../data/colors.js";
 import { world } from "../current-map.js";
 import { box, cylinder } from "./geometry.js";
-import { color, valueNoise } from "./helpers.js";
-import { createSquareTree } from "./square-tree.js";
-import { groundHeight, groundWeights, shoreDistance } from "./terrain.js";
+import { color } from "./helpers.js";
+import { openEdges } from "./land.js";
 import { createPitTexture, createRug } from "./theme.js";
-import { BARK_COLORS, createBoulder, createOldTree } from "./vegetation.js";
+import { BARK_COLORS, createBoulder } from "./boulder.js";
+import { addArcade } from "./winter.js";
 import { addCampus, createCampusWall } from "./yeditepe.js";
 
 export function buildProps(map) {
-  const { density, group, random, textures, paths, addStatic, addFoliage, addGlow, wallZ } = map;
+  const { group, random, textures, addStatic, addGlow, wallZ } = map;
 
   const addPost = (k, Z, z) => {
     addStatic(
@@ -110,98 +110,32 @@ export function buildProps(map) {
     ...ARENA.CAMPS.map(([k, Z], z) => [k, Z, 3.5, 2.95, 9, "#8b7257", 31 + z]),
   );
 
-  // the edge of the causeway: one low, even row of kerb stones
-  for (let i = 0; i < (world.currentMap ? 0 : 60); i++) {
-    const x = -57.5 + i * 1.95;
-    addStatic(
-      box(1.86, 0.44 + random() * 0.07, 0.62, random() < 0.5 ? "#6d7680" : "#78818a", 0, 0.16, 0),
-      x,
-      6.22,
-      (random() - 0.5) * 0.05,
-      1,
-      {
-        r: 0.5,
-        dark: 0.35,
-        y: 0,
-      },
-    );
-  }
-
-  // a few trees far behind the lane, none in front of it
-  const trees = world.currentMap
-    ? [
-        [-24.5, -21],
-        [24.5, -21],
-        [-37, -19],
-        [37, -19],
-        [-50, -17],
-        [50, -17],
-      ]
-    : [
-        [-34, -22],
-        [-14, -23],
-        [13, -23.4],
-        [33, -22],
-        [-49, -19],
-        [49, -19],
-        [-63, -13],
-        [63, -13],
-      ];
-  trees.forEach(([x, z], i) => {
-    addStatic(
-      world.currentMap ? createSquareTree(900 + i * 7, 5.4) : createOldTree(900 + i * 7, 9, 0.55),
-      x,
-      z,
-      random() * 6,
-      1,
-      { r: 1.1, dark: 0.35 },
-    );
-  });
-
-  for (let i = 0; i < (world.currentMap ? 0 : 16); i++) {
-    const x = -60 + i * 8 + random() * 4;
-    const z = -19.6 - random() * 2;
-    const size = 0.7 + random() * 0.5;
-    if (groundHeight(x, z) > -0.1) {
-      addStatic(createBoulder(i + 600, size, size * 0.8, size, 0.4), x, z, random() * 6, 1, { r: size });
-    }
-  }
-
-  const qe = (k, Z, z = 0) =>
-    !paths.some((f) => Math.abs(f[0] - k) < 4 && Math.hypot(f[0] - k, f[1] - Z) < f[2] * 0.8 + z);
-
-  // thin on purpose: grass only hints at the edges
-  const grassDensity = density * 0.05;
-
-  for (let k = 0, Z = 13500 * grassDensity; k < Z; k++) {
-    const z = (random() - 0.5) * 124;
-    const f = -21.5 + random() * 28.4;
-    if (shoreDistance(z, f) < 0.1) {
-      continue;
-    }
-    const [J, y, $] = groundWeights(z, f);
-    if (Math.max(J, $) > 0.5 - random() * 0.35 || !qe(z, f)) {
-      continue;
-    }
-    const V = f > -17.6 && Math.abs(z) < 48.5;
-    const ue = valueNoise(z * 0.35 + 7, f * 0.35);
-    if (!((ue < 0.36 && random() < 0.75) || (y > 0.5 && random() < 0.35))) {
-      addFoliage(
-        "tuft",
-        z,
-        f,
-        0.75 + random() * 0.5,
-        (V ? 0.55 : 1) * (0.6 + ue * 0.8),
-        y > 0.5
-          ? ["#74835f", "#667a58", "#7f8a66"][(random() * 3) | 0]
-          : ["#8d9376", "#838c6c", "#7a8567"][(random() * 3) | 0],
+  // retaining walls with a low kerb along every open edge
+  const [light, dark] = world.currentMap ? ["#a89d88", "#998e7a"] : ["#78818a", "#6d7680"];
+  for (const [x0, z0, x1, z1] of openEdges()) {
+    const along = x1 === x0 ? z1 - z0 : x1 - x0;
+    const blocks = Math.round(along / 1.95);
+    const length = along / blocks;
+    for (let i = 0; i < blocks; i++) {
+      const t = (i + 0.5) / blocks;
+      const fill = random() < 0.5 ? light : dark;
+      addStatic(
+        [
+          box(length - 0.08, 0.42 + random() * 0.06, 0.66, fill, 0, 0.14, 0),
+          box(length, 3.4, 0.5, dark, 0, -1.75, 0),
+        ],
+        x0 + (x1 - x0) * t,
+        z0 + (z1 - z0) * t,
+        x1 === x0 ? Math.PI / 2 : 0,
+        1,
+        { r: 0.5, dark: 0.35, y: 0 },
       );
     }
   }
 
-  Object.assign(map, {
-    Ee,
-    addDecal,
-    grassDensity,
-  });
+  if (!world.currentMap) {
+    addArcade(addStatic, addGlow);
+  }
+
+  Object.assign(map, { Ee, addDecal });
 }

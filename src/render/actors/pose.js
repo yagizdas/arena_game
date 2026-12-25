@@ -106,12 +106,19 @@ export function createClip(duration, keys, extra = {}) {
   return {
     d: duration,
     tr: i,
+    legs: i.some((track) => [P_legA, P_legB, P_pivot].includes(track.c)),
     ...extra,
   };
 }
 
-export function sampleClip(clip, time, pose, mirrored, weight = 1) {
+// Nothing in a body moves at once: hips and spine start, the shoulder follows, then elbow and head.
+const CHAIN_DELAY = POSE_CHANNELS.map((name) =>
+  /^[uio][AB]$/.test(name) ? 0.022 : /^[er][AB]$/.test(name) ? 0.048 : /^h[pyr]$/.test(name) ? 0.036 : 0,
+);
+
+export function sampleClip(clip, now, pose, mirrored, weight = 1) {
   for (const { c: s, t: o, v: a, e: c } of clip.tr) {
+    const time = Math.max(0, now - CHAIN_DELAY[s]);
     const r = mirrored ? MIRROR_CHANNEL[s] : s;
     const B = mirrored ? MIRROR_SIGN[s] : 1;
     const l = pose[r];

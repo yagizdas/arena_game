@@ -1,3 +1,4 @@
+import { createFerry } from "./sea.js";
 import { BoxGeometry, ConeGeometry, Shape, ShapeGeometry, SphereGeometry } from "three";
 import { clamp, seededRandom } from "../../core/math.js";
 import { ARENA } from "../../data/arena.js";
@@ -19,7 +20,7 @@ export const archShape = (width, height) => {
   return new ShapeGeometry(R, 5);
 };
 
-const arch = (width, height, fill, x, y, z, ry = 0) =>
+export const arch = (width, height, fill, x, y, z, ry = 0) =>
   place(paintGeometry(archShape(width, height), fill), x, y, z, ry);
 
 // eight-pointed star tile
@@ -194,38 +195,20 @@ const createEagle = () => {
   return g;
 };
 
-// flat campus layout: [paving, unused, brick]. Paving on the lane, in the bases and in front of
-// the faculties; everything else is lawn.
-export const campusGroundWeights = (x, z) => {
-  const t = Math.abs(x);
-  const paved = (z > -5.5 && z < 5.7) || (t > 36.2 && z > -30 && z < 5.7) || z < -18.4;
-  let brick = 0;
-  if (!paved && z < -5.4) {
-    const onPath =
-      ARENA.GAPS.some((gap) => Math.abs(x - gap) < 2 && z > -13) ||
-      Math.abs(z + 13.2) < 1.35 ||
-      Math.hypot(x - ARENA.PIT[0], z - ARENA.PIT[1]) < 4.75 ||
-      ARENA.CAMPS.some(([cx, cz]) => Math.hypot(x - cx, z - cz) < 3.6);
-    brick = onPath ? 1 : 0;
-  }
-  return [paved ? 1 : 0, 0, brick];
-};
-
-// Large worn slabs, one quiet border line along the lane, dry lawn and a plain path.
+// Large worn slabs on the lane, herringbone brick in the courtyard, a border line along the lane.
 export const CAMPUS_GROUND_GLSL = `
-      { float n1=(b.r-.5)*.5+(c.r-.5)*.35,pv=smoothstep(.36,.64,S.r+n1*.22),bk=smoothstep(.34,.66,S.b+n1*.5);
-        vec3 G0=mix(vec3(.110,.145,.074),vec3(.180,.205,.100),smoothstep(.25,.75,b.r))*(.70+.55*bl)*(1.+lit*.5);
-        G0=mix(G0,vec3(.20,.15,.075)*(.75+.5*c.g),smoothstep(.62,.8,a.r*.6+c.r*.4)*.55);
+      { float court=smoothstep(.4,.6,S.b);
         vec2 q=vec2(p.x/3.4+.5*step(.5,fract(p.y*.2)),p.y/2.5),id=floor(q),g=fract(q)-.5,f=abs(g)+(c.r-.5)*.022;float hh=fract(sin(dot(id,vec2(12.99,78.23)))*43758.5),h2=fract(hh*57.3);
         vec3 P0=mix(vec3(.276,.266,.250),vec3(.306,.295,.275),hh)*(.80+.38*c.g)*(.86+.28*a.r);
         float gap=max(smoothstep(.474,.494,f.x),smoothstep(.462,.490,f.y));
         P0*=1.+.11*(smoothstep(.40,.48,-g.x)+smoothstep(.38,.47,g.y))-.10*(smoothstep(.40,.48,g.x)+smoothstep(.38,.47,-g.y));
         P0*=1.-.24*smoothstep(.024,.0,abs(texture2D(nz,p*.10+hh).r-.47))*step(.8,h2);
-        P0=mix(P0,vec3(.075,.085,.045)*(.7+.6*c.g),gap*.42);
+        P0*=1.-gap*.42;
         float bd=smoothstep(5.3,5.24,abs(p.y))*smoothstep(4.96,5.02,abs(p.y))*step(abs(p.x),36.);P0=mix(P0,vec3(.105,.120,.135)*(.8+.4*c.g),bd*.8);
-        vec3 B0=mix(vec3(.205,.176,.142),vec3(.262,.226,.182),b.r)*(.76+.45*c.g)*mix(1.,tr,.35);
-        col=mix(G0,B0,bk);col=mix(col,P0,pv);
-        float ed=pv*(1.-pv)*4.;col*=1.-.22*ed; }`;
+        vec2 r=vec2(p.x/1.5+.5*step(.5,fract(p.y/1.5)),p.y/.75),ri=floor(r),rg=abs(fract(r)-.5);float rh=fract(sin(dot(ri,vec2(41.3,17.7)))*9758.5);
+        vec3 B0=mix(vec3(.196,.148,.118),vec3(.238,.182,.144),rh)*(.80+.38*c.g)*(.86+.28*a.r)*(1.-.24*max(smoothstep(.455,.49,rg.x),smoothstep(.41,.48,rg.y)));
+        col=mix(P0,B0,court*step(-19.,p.y));
+        col*=1.-.30*smoothstep(1.4,.1,shore(p)); }`;
 
 // Three faculties behind the courtyard and one in each base. Nothing stands between them and the
 // lane, and nothing at all in front of it, so the play area stays easy to read.
@@ -257,7 +240,8 @@ export const addCampus = ({ addStatic, addDecal, textures }) => {
     );
   };
 
-  addFaculty("REKTÖRLÜK", 0, -22, 0, {
+  // one closed row of buildings behind the courtyard
+  addFaculty("REKTÖRLÜK", 0, -22.4, 0, {
     w: 14.5,
     h: 7.6,
     fl: 3,
@@ -272,8 +256,8 @@ export const addCampus = ({ addStatic, addDecal, textures }) => {
   });
 
   for (const side of [-1, 1]) {
-    addFaculty(side < 0 ? "KÜTÜPHANE" : "MÜHENDİSLİK", side * 18, -22, 0, {
-      w: 12,
+    addFaculty(side < 0 ? "KÜTÜPHANE" : "MÜHENDİSLİK", side * 14.2, -22.2, 0, {
+      w: 13,
       h: 6.2,
       fl: 3,
       c: STONE_COLORS[1],
@@ -282,8 +266,18 @@ export const addCampus = ({ addStatic, addDecal, textures }) => {
       roof: "#8a6a58",
       s: 5 + side,
     });
-    addFaculty(side < 0 ? "TIP FAKÜLTESİ" : "OYUN TASARIMI", side * 47, -13.4, 0, {
-      w: 17,
+    addFaculty(side < 0 ? "GÜZEL SANATLAR" : "HUKUK", side * 25.8, -22.2, 0, {
+      w: 9.6,
+      h: 5.6,
+      fl: 2,
+      c: STONE_COLORS[0],
+      pw: 3.4,
+      ph: 6.8,
+      kum: [[side * 4.6, 6.8, 0.9]],
+      s: 9 + side,
+    });
+    addFaculty(side < 0 ? "TIP FAKÜLTESİ" : "OYUN TASARIMI", side * 47, -12.6, 0, {
+      w: 18.6,
       h: 5,
       fl: 2,
       c: STONE_COLORS[2],
@@ -308,6 +302,8 @@ export const addCampus = ({ addStatic, addDecal, textures }) => {
     );
     addStatic(createEagle(), side * 51.6, -1.9, 0, 1.02, { y: 0.85 });
   }
+
+  addStatic(createFerry(), -20, 13.4, 0.05, 1, { y: -1.2 });
 };
 
 // low stone wall with a trimmed hedge on top

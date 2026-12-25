@@ -18,6 +18,7 @@ import {
   P_legA,
   P_legB,
   P_legSpread,
+  P_offsetZ,
   P_pitch,
   P_pivot,
   P_roll,
@@ -110,14 +111,34 @@ export function installAnimation(cast) {
     if (Te || je) {
       V[P_elbowA] += 0.15;
       V[P_elbowB] += 0.15;
+      // ready to move: knees loose, one foot ahead, weight drifting from leg to leg
+      const calm = (1 - f.w) * (1 - f.rec);
+      const drift = Math.sin(f.t * 0.62 + f.seed * 20);
+      const breath = Math.sin(f.t * 1.9);
+      f.shift = (f.shift || 0) + (clamp(drift * 1.7, -1, 1) * calm - (f.shift || 0)) * (1 - Math.exp(-3 * y));
+      V[P_legA] += 0.13 * calm;
+      V[P_legB] -= 0.12 * calm;
+      V[P_kneeA] += (0.2 + 0.12 * Math.max(0, f.shift)) * calm;
+      V[P_kneeB] += (0.2 + 0.12 * Math.max(0, -f.shift)) * calm;
+      V[P_legSpread] += 0.1 * calm;
+      V[P_spinePitch] += (0.05 + breath * 0.022) * calm;
+      V[P_headPitch] -= (0.03 + Math.sin(f.t * 1.9 - 0.6) * 0.025) * calm;
+      V[P_spineTwist] += Math.sin(f.t * 0.62 + f.seed * 20 - 0.7) * 0.06 * calm;
+      V[P_armOutA] += (0.1 + Math.sin(f.t * 1.9 - 0.9) * 0.03) * calm;
+      V[P_armOutB] += (0.1 + Math.sin(f.t * 1.9 - 1.1) * 0.03) * calm;
+      V[P_elbowA] += (0.22 + Math.sin(f.t * 1.9 - 1.4) * 0.05) * calm;
+      V[P_elbowB] += (0.22 + Math.sin(f.t * 1.9 - 1.6) * 0.05) * calm;
     }
 
     if (f.w > 0.01) {
+      const rig = Te || je;
       const it = Math.max(f.sp, 0.01);
-      const zt = 0.34 + 0.46 * smoothstep(0, 7, it);
-      const St = 1.4;
+      const fast = smoothstep(0, 7, it);
+      // champions have a knee and an ankle; minions keep the small steps of their own skeleton
+      const zt = rig ? 0.32 + 0.56 * fast : 0.34 + 0.46 * fast;
+      const St = rig ? 0.98 : 1.4;
       const zA = St * Math.sin(zt);
-      const Ai = je ? 0.5 : 0.5 - 0.11 * smoothstep(4, 12, it);
+      const Ai = je ? 0.5 : 0.5 - (rig ? 0.13 : 0.11) * smoothstep(4, 12, it);
       const rs = (2 * zA) / Ai;
       f.ph = (f.ph + ((ZA / v) * Math.sign(mA || 1)) / rs + 10) % 1;
       let yn = St * (1 - Math.cos(zt));
@@ -128,29 +149,52 @@ export function installAnimation(cast) {
         const ne = Ge * Ge * (3 - 2 * Ge);
         const Ie = we ? zA * (1 - 2 * Ge) : zA * (2 * ne - 1);
         const Se = we ? 0 : Math.sin(Ge * Math.PI);
-        const ke = Math.asin(Ie / St) + Se * 0.42 * (0.5 + zt);
-        const ce = we
+        let ke = Math.asin(Ie / St) + Se * 0.42 * (0.5 + zt);
+        let ce = we
           ? 0.06 + 0.1 * Math.sin(Ge * Math.PI)
           : Math.sin(Math.min(1, Ge * 1.25) * Math.PI) * (0.55 + zt * 0.9);
+        if (rig) {
+          // land on a soft knee, push off straight, fold the leg on its way forward
+          const fold = Math.sin(Math.min(1, Ge * 1.18) ** 0.8 * Math.PI);
+          ke =
+            Math.asin(clamp(Ie / St, -1, 1)) +
+            (we ? 0.16 * Math.sin(Ge * Math.PI) : Se * (0.2 + 0.34 * fast));
+          ce = we
+            ? 0.16 + 0.34 * Math.sin(Math.min(1, Ge * 1.5) * Math.PI) * (0.5 + 0.5 * fast)
+            : 0.16 + Math.max(0, fold) * (0.7 + 0.95 * fast);
+        }
         V[P_legA + T] += (ke - V[P_legA + T]) * f.w;
         V[P_kneeA + T] += (ce - V[P_kneeA + T]) * f.w;
         if (we) {
           yn = St * (1 - Math.cos(Math.asin(Ie / St)));
         }
         const pe = (T ? 1 : -1) * Math.cos(f.ph * TAU);
-        V[P_shoulderA + T] += (-0.12 + pe * (0.5 + 0.55 * zt)) * f.w;
-        V[P_elbowA + T] += (0.55 + 0.75 * zt + pe * -0.2) * f.w;
-        V[P_armOutA + T] += 0.08 * f.w;
+        if (rig) {
+          // the arm is a pendulum: the forearm folds as it comes forward, a beat late
+          const late = (T ? 1 : -1) * Math.cos((f.ph - 0.07) * TAU);
+          V[P_shoulderA + T] += (0.1 + pe * (0.42 + 0.5 * fast)) * f.w;
+          V[P_elbowA + T] += (0.5 + 0.55 * fast - late * (0.25 + 0.3 * fast)) * f.w;
+          V[P_armInA + T] += (0.12 - late * 0.16) * fast * f.w;
+          V[P_armOutA + T] += (0.12 + 0.05 * late) * f.w;
+        } else {
+          V[P_shoulderA + T] += (-0.12 + pe * (0.5 + 0.55 * zt)) * f.w;
+          V[P_elbowA + T] += (0.55 + 0.75 * zt + pe * -0.2) * f.w;
+          V[P_armOutA + T] += 0.08 * f.w;
+        }
       }
       const dn = Math.cos(f.ph * TAU);
       const I = f.ph % 0.5;
-      const K = I > Ai ? Math.sin(((I - Ai) / (0.5 - Ai)) * Math.PI) * 0.13 : 0;
-      V[P_y] += (-yn + K) * f.w;
-      V[P_spineTwist] += -dn * 0.2 * f.w;
-      V[P_roll] += Math.sin(f.ph * TAU) * (f.kind === "m" ? 0.1 : 0.065) * f.w;
-      V[P_spinePitch] += (0.05 + 0.13 * zt * Math.sign(mA) + 0.02 * Math.cos(f.ph * TAU * 2)) * f.w;
-      V[P_headYaw] += dn * 0.1 * f.w;
-      V[P_headPitch] -= 0.06 * f.w;
+      const K = I > Ai ? Math.sin(((I - Ai) / (0.5 - Ai)) * Math.PI) * (rig ? 0.2 : 0.13) : 0;
+      V[P_y] += ((rig ? 0 : -yn) + K) * f.w;
+      V[P_spineTwist] += -dn * (rig ? 0.24 + 0.14 * fast : 0.2) * f.w;
+      V[P_roll] += Math.sin(f.ph * TAU) * (f.kind === "m" ? 0.1 : 0.05) * f.w;
+      V[P_spineSide] += rig ? Math.sin((f.ph - 0.06) * TAU) * -0.07 * f.w : 0;
+      V[P_spinePitch] +=
+        ((rig ? 0.08 + 0.2 * fast * Math.sign(mA) : 0.05 + 0.13 * zt * Math.sign(mA)) +
+          (rig ? 0.05 : 0.02) * Math.cos((f.ph - 0.05) * TAU * 2)) *
+        f.w;
+      V[P_headYaw] += dn * (rig ? 0.16 : 0.1) * f.w;
+      V[P_headPitch] -= (0.06 + (rig ? 0.12 * fast + 0.045 * Math.cos((f.ph - 0.1) * TAU * 2) : 0)) * f.w;
       V[P_squash] += 0.025 * Math.cos(f.ph * TAU * 2 + 2.4) * f.w;
       const Y = Math.floor(f.ph * 2);
       if (Y !== f.half) {
@@ -163,6 +207,8 @@ export function installAnimation(cast) {
 
     V[P_roll] -= f.turn * 0.3 * f.w;
     V[P_spineSide] -= f.turn * 0.12 * f.w;
+    // eyes first, then shoulders, hips last
+    V[P_spineTwist] += f.turn * 0.42;
     V[P_spinePitch] += f.accel * 0.3;
     V[P_headPitch] -= f.accel * 0.18;
     V[P_headYaw] += clamp(f.turn * 0.7, -0.5, 0.5);
@@ -382,7 +428,21 @@ export function installAnimation(cast) {
         const Ai = V[P_kneeA];
         const rs = V[P_kneeB];
         const yn = V[P_y];
+        const lunge = V[P_offsetZ];
+        const bow = V[P_spinePitch];
+        const twist = V[P_spineTwist];
         sampleClip(it, f.ct, V, f.cm, zt);
+        if ((Te || je) && !f.low && !it.legs && !it.land) {
+          // the feet answer the upper body: step into a strike, sit back in a wind-up
+          const reach = clamp((V[P_offsetZ] - lunge) * 1.5 + (V[P_spinePitch] - bow) * 0.75, -0.55, 0.85);
+          const turn = clamp(V[P_spineTwist] - twist, -1.2, 1.2);
+          const lead = f.cm ? 1 : 0;
+          V[P_legA + 1 - lead] += reach * 0.75 + Math.abs(turn) * 0.16;
+          V[P_kneeA + 1 - lead] += 0.12 + Math.max(0, reach) * 0.7 + Math.abs(turn) * 0.12;
+          V[P_legA + lead] -= reach * 0.55 + Math.abs(turn) * 0.14;
+          V[P_kneeA + lead] += 0.1 + Math.max(0, -reach) * 0.8 + Math.max(0, reach) * 0.22;
+          V[P_yaw] += turn * 0.2;
+        }
         if (f.w > 0.02) {
           const dn = f.w;
           V[P_legA] += (St - V[P_legA]) * dn;

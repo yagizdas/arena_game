@@ -17,6 +17,8 @@ import { STATE } from "../render/actors/state-flags.js";
 import { createBuildings } from "../render/buildings/index.js";
 import { world } from "../render/current-map.js";
 import { createEffects } from "../render/effects/index.js";
+import { createCommentary } from "./commentary.js";
+import { hushAnnouncer } from "../audio/announcer.js";
 import { applyDaylight } from "../render/environment.js";
 import { createMap } from "../render/map/index.js";
 import { MINION_FIGURE } from "../render/minion/data.js";
@@ -116,6 +118,7 @@ export async function startMatch(info) {
     build: createBuildings(app.stage.scene, {
       still: REDUCED_MOTION,
     }),
+    commentary: createCommentary({ roster: info.roster, me: info.me, hud: app.hud }),
     fx: createEffects(app.stage.scene, {
       still: REDUCED_MOTION,
       looks: LOOKS || {
@@ -159,6 +162,7 @@ export async function startMatch(info) {
 }
 
 export function endMatch(keepAudio) {
+  hushAnnouncer();
   if (app.match) {
     app.match.actors?.dispose?.();
     app.match.build?.dispose?.();
@@ -367,10 +371,11 @@ function handleEvent(event) {
   e.build?.event(event);
   e.fx?.event(event, units);
   app.hud.event(event, unitsById);
+  e.commentary?.event(event, units, e.cur?.s?.t ?? e.t);
   if (event[0] === "over" && e.over < 0) {
     e.over = event[1];
     const t = event[1] === e.info.roster[e.info.me].team;
-    app.hud.say(t ? "Kazandın!" : "Kaybettin", "t" + event[1], 3e3);
+    app.hud.say({ title: t ? "Victory" : "Defeat", big: true, en: true }, t ? "won" : "lost", 5200, true);
     saveMatch(e, t);
     const i = unitsById.size && units.find((n) => n.kind === "n" && n.team !== event[1]);
     if (i) {
@@ -395,7 +400,8 @@ function showResults(winner) {
   $("#pause").hidden = true;
   const n = $("#end");
   n.className = "panel dlg " + (winner ? "won" : "lost");
-  n.querySelector("h2").textContent = winner ? "Kazandın" : "Kaybettin";
+  n.querySelector("h2").lang = "en";
+  n.querySelector("h2").textContent = winner ? "Victory" : "Defeat";
   $("#endsay").textContent =
     (winner
       ? world.currentMap

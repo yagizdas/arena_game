@@ -2,7 +2,7 @@ import { $, createEl } from "../core/dom.js";
 import { VIEW, screenToWorld, worldToView } from "../render/view.js";
 import { ARENA } from "../data/arena.js";
 import { TEAM_COLORS, TEAM_TEXT_COLORS } from "../data/colors.js";
-import { paintMinimap } from "../render/map/ground-texture.js";
+import { paintMinimap } from "../render/map/minimap.js";
 import { installFeed } from "./feed.js";
 import { ABILITY_KEYS, getItem, itemId } from "./format.js";
 import { installHudUpdate } from "./hud-update.js";
