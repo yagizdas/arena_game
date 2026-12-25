@@ -2,8 +2,34 @@ import { createChannel } from "./channel.js";
 import { ICE_SERVERS, RELAY_AFTER } from "./config.js";
 import { createKeyPair, deriveSharedKey, isPublicId } from "./crypto.js";
 import { noop } from "./host.js";
+import { iceServers } from "./ice.js";
 import { createId } from "./ids.js";
 import { openRelay } from "./relay.js";
+
+/**
+ * Can others reach this machine directly? Reads the addresses that the lookup servers saw.
+ * "closed": none of them answered, "strict": the router uses another door for everybody it talks
+ * to, so nobody can be told which one to knock on. Both usually mean VPN, mobile data or a firewall.
+ */
+export function judgeNetwork(candidates) {
+  const doors = new Map();
+  for (const line of candidates) {
+    const [, , protocol, , address, port, , type] = line.split(" ");
+    if (protocol?.toLowerCase() !== "udp") {
+      continue;
+    }
+    if (type === "host" && address.includes(":") && !/^f[cde]/i.test(address)) {
+      return "open";
+    }
+    if (type === "srflx") {
+      doors.set(address, (doors.get(address) || new Set()).add(port));
+    }
+  }
+  if (!doors.size) {
+    return "closed";
+  }
+  return [...doors.values()].every((ports) => ports.size > 1) ? "strict" : "open";
+}
 
 export function openPeer(A, e, { link: t, fail: i, big: n }) {
   const keyPair = createKeyPair();
@@ -18,7 +44,11 @@ export function openPeer(A, e, { link: t, fail: i, big: n }) {
     iceCandidatePoolSize: 1,
   });
 
+  const servers = iceServers()
+    .then((list) => connection.setConfiguration({ iceServers: list, iceCandidatePoolSize: 1 }))
+    .catch(noop);
   const api = {};
+  const addresses = [];
 
   /**
    * How long the wire itself takes, in ms. The browser measures this outside of the page, so a slow
@@ -104,9 +134,22 @@ export function openPeer(A, e, { link: t, fail: i, big: n }) {
   let sideCount = 0;
   const keepTrying = (R) => {
     channel = R;
+    R.networks = { mine: "", theirs: "" };
+    const tellNetwork = () => {
+      if (R.open && R.relayed) {
+        R.networks.mine = judgeNetwork(addresses);
+        R.send({ t: "~net", v: R.networks.mine });
+      }
+    };
+    setTimeout(tellNetwork, 2500);
+    setTimeout(tellNetwork, 12e3);
     const say = (k, d) => R.send({ t: "~sig", k, d });
     A = say;
-    R.onside = ({ t: type, k, d }) => {
+    R.onside = ({ t: type, k, d, v }) => {
+      if (type === "~net" && ["open", "strict", "closed"].includes(v)) {
+        R.networks.theirs = v;
+        return;
+      }
       if (type !== "~sig" || !d || typeof d != "object" || ++sideCount > 400 || closed) {
         return;
       }
@@ -232,6 +275,7 @@ export function openPeer(A, e, { link: t, fail: i, big: n }) {
 
   connection.onicecandidate = (R) => {
     if (R.candidate?.candidate) {
+      addresses.push(R.candidate.candidate);
       A("CANDIDATE", {
         candidate: R.candidate.toJSON(),
         type: "data",
@@ -282,6 +326,7 @@ export function openPeer(A, e, { link: t, fail: i, big: n }) {
       }),
     );
     remoteId = createId();
+    await servers;
     const R = await connection.createOffer();
     const C = (await keyPair).pub;
     await connection.setLocalDescription(R);
@@ -313,6 +358,7 @@ export function openPeer(A, e, { link: t, fail: i, big: n }) {
         remoteKey.catch(noop);
       }
       const U = (await keyPair).pub;
+      await servers;
       await connection.setRemoteDescription(C);
       await flushCandidates();
       const b = await connection.createAnswer();

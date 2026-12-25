@@ -16,6 +16,14 @@ import {
 } from "./format.js";
 import { ICONS, iconSvg } from "./icons.js";
 
+/** Whose network keeps the two machines from talking directly. */
+const relayReason = ({ mine, theirs } = {}) => {
+  const bad = (state) => state === "strict" || state === "closed";
+  const who =
+    bad(mine) && bad(theirs) ? "ikinizin ağı" : bad(mine) ? "senin ağın" : bad(theirs) ? "kurucunun ağı" : "";
+  return who ? `aracıdan gidiyor: ${who} doğrudan bağlantıyı engelliyor` : "aracıdan gidiyor";
+};
+
 export function installHudUpdate(ui) {
   const {
     faces,
@@ -300,7 +308,7 @@ export function installHudUpdate(ui) {
 
     setProp($("#kda"), "textContent", ui.me.kda.join(" / "));
     setProp($("#cs"), "textContent", `${ui.me.cs} minyon`);
-    const { ping, relayed, wire, fps, hostFps } = ie;
+    const { ping, relayed, wire, fps, hostFps, networks } = ie;
     setProp($("#ping"), "textContent", ping ? `${Math.round(ping)} ms` : "");
     toggleClass($("#ping"), "bad", relayed || ping > 90);
     // when it is slow, say where the time goes: the wire, this machine or the host's
@@ -309,7 +317,7 @@ export function installHudUpdate(ui) {
       "textContent",
       ping > 55 || (ping && relayed)
         ? [
-            relayed ? "aracı sunucudan gidiyor" : wire ? `hat ${Math.round(wire)} ms` : "",
+            relayed ? relayReason(networks) : wire ? `hat ${Math.round(wire)} ms` : "",
             `sen ${Math.round(fps)} fps`,
             hostFps ? `kurucu ${Math.round(hostFps)} fps` : "",
           ]

@@ -81,6 +81,7 @@ src/
 assets/               models, textures, music, fonts, art, announcer (spiker, Kokoro ile üretildi, Apache 2.0)
 tests/                npm test ile çalışanlar
 tools/build.mjs       tek dosya üreten build
+tools/turn/worker.js  yakın aktarma için Cloudflare Worker
 tools/balance.mjs     botları birbirine oynatıp kazanma oranlarını yazan denge testi
 ```
 
@@ -94,7 +95,10 @@ tools/balance.mjs     botları birbirine oynatıp kazanma oranlarını yazan den
 
 **Gecikme.** Oyuncular birbirine doğrudan bağlanır (`src/net/webrtc.js`). Beş saniyede olmazsa maç aracı sunucudan başlar (`relay.js`), doğrudan bağlantı arkada denenmeye devam eder ve kurulunca `channel.moveTo` ile oraya geçilir. Odaya katılan oyuncunun kendi karakterini `src/client/predict.js` önden yürütür, kurucudan gelen görüntü küçük farkları düzeltir.
 
-**Dengeyi ölçmek.** `node tools/balance.mjs 90 7` doksan bot maçı oynatır, karakterlerin ve augmentlerin kazanma oranını yazar. İkinci sayı tohum. Az maçla çıkan sonuç çok oynar.
+**Yakın aktarma.** Doğrudan bağlanamayan oyuncular şu an uzaktaki bir sunucudan geçer. Cloudflare'in ücretsiz TURN servisi en yakın noktadan geçirir. Kurmak için: Cloudflare hesabında Realtime, TURN Server altında bir anahtar oluştur. `tools/turn/worker.js` ile bir Worker aç, `TURN_KEY_ID` ve `TURN_KEY_API_TOKEN` değerlerini gizli değişken olarak ekle. Worker adresini `src/net/config.js` içindeki `TURN_URL`'e yaz. Anahtarı repoya koyma.
+
+**Dengeyi ölçmek.** `node tools/turn/worker.js  yakın aktarma için Cloudflare Worker
+tools/balance.mjs 90 7` doksan bot maçı oynatır, karakterlerin ve augmentlerin kazanma oranını yazar. İkinci sayı tohum. Az maçla çıkan sonuç çok oynar.
 
 **Ses değiştirmek.** `src/audio/recipes.js`. `a_baris` savurma, `h_baris` isabet, `baris_q` yetenek. Her tarif ton, gürültü ve vurulan cisim katmanlarından oluşur.
 

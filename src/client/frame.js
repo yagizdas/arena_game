@@ -274,6 +274,7 @@ export function frame(time) {
     ping: app.session?.host ? 0 : app.session?.ping,
     relayed: !app.session?.host && app.session?.relayed,
     wire: app.session?.wire,
+    networks: app.session?.link?.()?.networks,
     fps: averageFps,
     hostFps: app.session?.hostFps,
   });

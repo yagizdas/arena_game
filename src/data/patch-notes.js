@@ -19,7 +19,7 @@ export const PATCH_NOTES = [
       [
         null,
         "yeni",
-        "Ping yükselince altında sebebi yazıyor: hattın süresi, senin ve kurucunun fps’i, aracı sunucudan gidip gitmediği.",
+        "Ping yükselince altında sebebi yazıyor: hattın süresi, senin ve kurucunun fps’i, aracıdan gidip gitmediği ve kimin ağının engellediği.",
       ],
       [
         null,
