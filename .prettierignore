@@ -1,0 +1,6 @@
+# Arayüz kodu etiketler arasındaki boşluğa duyarlı, bu dosya elle düzenlenir.
+src/index.html
+index.html
+kaan.html
+assets/
+package-lock.json

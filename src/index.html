@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Arena Game</title>
+<meta name="description" content="On karakter, iki harita, beş boss, bol terlik. Botlara karşı ya da arkadaşlarınla tarayıcıdan oyna.">
+<meta property="og:title" content="Arena Game">
+<meta property="og:description" content="On karakter, iki harita, beş boss, bol terlik. Botlara karşı ya da arkadaşlarınla tarayıcıdan oyna.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="tr_TR">
+<meta name="theme-color" content="#1f0f05">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 20Q14 6 26 15M26 15l-9 1.500M26 15l-3-9' fill='none' stroke='%23df1d1c' stroke-width='4.500' stroke-linecap='round'/%3E%3C/svg%3E">
+<!-- build:styles -->
+</head>
+<body class="loading">
+<canvas id="gl" aria-hidden="true"></canvas>
+<canvas id="over" aria-hidden="true"></canvas>
+
+<main id="menu">
+  <header id="brand"><h1>Arena Game</h1><svg viewBox="0 0 300 26" aria-hidden="true"><path d="M5 17Q70 5 150 11T294 9M294 9l-24-5M294 9l-19 12"/></svg></header>
+
+  <div id="side" class="panel">
+    <section id="v-home" data-view="home">
+      <label class="field"><span>Adın</span><input id="name" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Adını yaz"></label>
+      <div class="stack">
+        <button type="button" class="big" data-go="solo">Botlara karşı</button>
+        <button type="button" class="big cream" id="mkroom">Oda kur</button>
+        <button type="button" class="big cream" data-go="join">Odaya katıl</button>
+        <button type="button" class="plain" id="how">Nasıl oynanır</button>
+      </div>
+    </section>
+
+    <section id="v-solo" data-view="solo" hidden>
+      <h2 tabindex="-1">Botlara karşı</h2>
+      <fieldset class="seg"><legend>Harita</legend><div data-seg="map"></div></fieldset>
+      <fieldset class="seg"><legend>Kaça kaç</legend><div data-seg="size"></div></fieldset>
+      <fieldset class="seg"><legend>Botlar</legend><div data-seg="skill"></div></fieldset>
+      <div class="stack"><button type="button" class="big" id="play">Başla</button><button type="button" class="plain" data-go="home">Geri</button></div>
+    </section>
+
+    <section id="v-join" data-view="join" hidden>
+      <h2 tabindex="-1">Odaya katıl</h2>
+      <form id="joinform">
+        <label class="field"><span>Adın</span><input id="name2" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Adını yaz"></label>
+        <label class="field"><span>Oda kodu</span><input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE" aria-describedby="joinsay"></label>
+        <p id="joinsay" role="status"></p>
+        <div class="stack"><button type="submit" class="big" id="joingo">Katıl</button><button type="button" class="plain" id="joinback">Geri</button></div>
+      </form>
+    </section>
+
+    <section id="v-room" data-view="room" hidden>
+      <div class="roomhead"><h2 tabindex="-1">Oda <b id="rcode">.....</b></h2><button type="button" id="copy">Linki kopyala</button></div>
+      <p id="roomsay" role="status"></p>
+      <div id="teams"><div class="team t0"><h3>Mavi takım</h3><ul></ul></div><div class="team t1"><h3>Kırmızı takım</h3><ul></ul></div></div>
+      <div id="hostonly">
+        <fieldset class="seg"><legend>Harita</legend><div data-seg="rmap"></div></fieldset>
+        <fieldset class="seg"><legend>Kaça kaç</legend><div data-seg="rsize"></div></fieldset>
+        <fieldset class="seg"><legend>Botlar</legend><div data-seg="rskill"></div></fieldset>
+      </div>
+      <p id="guestsay"></p>
+      <div id="rchat"><ol class="log" aria-live="polite" aria-label="Sohbet"></ol><form><input maxlength="120" autocomplete="off" aria-label="Sohbete yaz" placeholder="Laf at"><button type="submit" class="plain">Gönder</button></form></div>
+      <div class="stack row"><button type="button" class="big" id="rstart">Başlat</button><button type="button" class="plain" id="rleave">Odadan çık</button></div>
+    </section>
+  </div>
+
+  <section id="info" class="panel" aria-live="polite">
+    <h2 id="cname"></h2><p id="crole"></p><p id="cabout"></p>
+    <ul id="cskills"></ul>
+  </section>
+  <div id="strip" role="radiogroup" aria-label="Şampiyon seç"></div>
+  <div id="turn" aria-hidden="true"></div>
+</main>
+
+<div id="hud" hidden>
+  <div id="vig" aria-hidden="true"></div>
+  <div id="top">
+    <div class="faces t0"></div>
+    <div id="score"><b class="t0" id="k0">0</b><span><time id="clock">0:00</time><small id="kocat"></small></span><b class="t1" id="k1">0</b></div>
+    <div class="faces t1"></div>
+  </div>
+  <div id="corner">
+    <p id="mine"><span id="kda" title="Öldürme / ölüm / yardım">0/0/0</span><span id="cs" title="Minyon">0 minyon</span><span id="ping"></span></p>
+    <button type="button" id="b-chat" class="touch-only ib" aria-label="Sohbet"></button><button type="button" id="b-score" class="ib" aria-label="Skor tablosu"></button><button type="button" id="b-menu" class="ib" aria-label="Ayarlar"></button>
+  </div>
+  <ol id="feed" aria-live="polite" aria-label="Olaylar"></ol>
+  <p id="shout" aria-live="assertive"></p>
+  <div id="dead" hidden><strong>Yere serildin</strong><p><span id="deadby"></span><b id="deadt">5</b></p></div>
+  <div id="recall" hidden><span>Eve ışınlanılıyor</span><i></i></div>
+  <p id="hint" role="status"></p>
+
+  <div id="chat"><ol class="log" aria-live="polite" aria-label="Sohbet"></ol><form hidden><input maxlength="120" autocomplete="off" aria-label="Sohbete yaz" placeholder="Yaz, Enter ile gönder"></form></div>
+
+  <div id="stick" class="touch-only" aria-hidden="true"><i></i></div>
+  <div id="bar">
+    <div id="face"><canvas width="128" height="128" aria-hidden="true"></canvas><b id="lvl">1</b></div>
+    <div id="mid">
+      <div id="abs"></div>
+      <div id="bufs"></div><div id="life" role="meter" aria-label="Can" aria-valuemin="0" aria-valuemax="100"><i></i><u></u><span></span></div>
+      <div id="mtr" hidden><span></span></div>
+      <div id="xp"><i></i></div>
+    </div>
+    <div id="bag"><div id="items"></div><button type="button" id="gold" aria-label="Dükkân"></button></div>
+  </div>
+  <button type="button" id="b-atk" class="touch-only" aria-label="Vur"></button>
+  <button type="button" id="b-home" class="ib" aria-label="Eve dön (B)"></button>
+  <div id="cancel" class="touch-only" hidden>Vazgeç</div>
+  <div id="mapbox"><canvas id="map" role="img" aria-label="Küçük harita"></canvas></div>
+  <div id="tip" role="tooltip" hidden></div>
+  <div id="tual" class="panel" hidden><b>Çiz, canlansın!</b><p>5 saniyen var. Çok boya: sağlam. Az boya: hızlı.</p><canvas width="360" height="360"></canvas><i></i><button type="button" class="big">Canlandır</button></div>
+</div>
+
+<section id="shop" class="panel" role="dialog" aria-label="Dükkân" hidden>
+  <header><h2 tabindex="-1">Dükkân</h2><p id="shopsay"></p><b id="shopgold"></b><button type="button" class="x" data-close="shop" aria-label="Kapat"></button></header>
+  <div class="cols"><div id="shelf"></div><div id="ware"></div></div>
+</section>
+
+<section id="board" class="panel" aria-label="Skor tablosu" hidden></section>
+
+<section id="pause" class="panel dlg" role="dialog" aria-label="Ayarlar" hidden>
+  <h2 tabindex="-1">Mola</h2><p id="pausesay"></p>
+  <div class="vol"><label class="sw"><input type="checkbox" id="s-snd"><span>Ses</span></label><input type="range" id="s-vol" min="0" max="100" step="5" aria-label="Ses yüksekliği"></div>
+  <div class="vol"><label class="sw"><input type="checkbox" id="s-muz"><span>Müzik</span></label><input type="range" id="s-muzv" min="0" max="100" step="5" aria-label="Müzik yüksekliği"></div>
+    <label class="sw desk-only"><input type="checkbox" id="s-fast"><span>Hemen kullan <small>Tuşa basınca nişan göstermeden atar</small></span></label>
+  <label class="sw desk-only"><input type="checkbox" id="s-cam"><span>Kamera beni takip etsin</span></label>
+  <div class="stack"><button type="button" class="big" id="p-go">Devam</button><button type="button" class="plain" id="p-how">Nasıl oynanır</button><button type="button" class="plain" id="p-lobby">Maçı bitir, lobiye dön</button><button type="button" class="plain" id="p-quit">Ayrıl</button></div>
+</section>
+
+<section id="help" class="panel dlg" role="dialog" aria-label="Nasıl oynanır" hidden>
+  <h2 tabindex="-1">Nasıl oynanır</h2>
+  <p>Minyonlarınla yürü, kuleleri sırayla devir, rakibin ana binasını yık. Kazandın.</p>
+  <ul class="desk-only keys">
+    <li><kbd>Sağ tık</kbd> yürü, rakibe tıklarsan vur</li><li><kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd> yetenekler. Bas, nişan al, bırak</li><li><kbd>D</kbd> ışınlan <kbd>F</kbd> nefes al</li><li><kbd>Shift</kbd> + <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd> yetenek geliştir</li>
+    <li><kbd>A</kbd> saldırarak yürü <kbd>S</kbd> dur</li><li><kbd>P</kbd> dükkân, üssündeyken <kbd>1</kbd>-<kbd>6</kbd> eşya kullan</li><li><kbd>B</kbd> eve ışınlan, can doldur</li><li><kbd>Y</kbd> kamerayı çöz <kbd>Boşluk</kbd> kendine dön <kbd>Tab</kbd> skor <kbd>Enter</kbd> sohbet</li>
+  </ul>
+  <ul class="touch-only keys"><li>Sol başparmak yürütür, sağdaki büyük düğme en yakındakine vurur.</li><li>Yeteneğe dokun: en yakın rakibe gider. Basılı tutup sürükle: nişan alırsın.</li><li>Seviye atlayınca yeteneklerin üstünde artı çıkar.</li><li>Altın düğmesi dükkânı açar. Alışveriş üssünde yapılır.</li></ul>
+  <ul class="tips"><li>Minyona son vuruşu sen yaparsan altını sen alırsın.</li><li>Önünde minyon yokken kuleye girme, sana döner.</li><li>Duvardaki boşluklardan arka tarafa geçilir. Orada üç canavar olur: beşi arasından her seferinde rastgele gelirler ve kesene farklı güç verirler. Ortadaki daha geç gelir, daha büyüktür, buff’ı da bütün takıma gider.</li><li>Emre’de Q’ya basılı tut, yere çiz, bırak: kalp can, çarpı mayın, daire sersem.</li><li>Berkay’ın R’si öfke barı dolunca basılır, bar bitince oturur. Barış’ın Q’su üç kere üst üste basılır. Bora E’de kafasını yuvarlar, mouse’la yön ver.</li></ul>
+  <div class="stack"><button type="button" class="big" data-close="help">Anladım</button></div>
+</section>
+
+<section id="end" class="panel dlg" role="dialog" aria-label="Maç bitti" hidden>
+  <h2 tabindex="-1"></h2><p id="endsay"></p><div id="endboard"></div>
+  <div class="stack row"><button type="button" class="big" id="e-again">Tekrar oyna</button><button type="button" class="plain" id="e-quit">Ana menü</button></div>
+</section>
+
+<section id="msg" class="panel dlg" role="alertdialog" aria-labelledby="msgh" aria-describedby="msgp" hidden><h2 id="msgh" tabindex="-1"></h2><p id="msgp"></p><div class="stack"><button type="button" class="big" id="msgok">Tamam</button></div></section>
+<div id="load" role="status"><b>Arena Game</b><span>Herkes hazırlanıyor</span></div>
+<noscript><p class="nojs">Bu oyun için JavaScript açık olmalı.</p></noscript>
+<!-- build:script -->
+</body>
+</html>

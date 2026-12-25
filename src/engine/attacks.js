@@ -1,0 +1,386 @@
+import { CHAMPIONS } from "../data/champions/index.js";
+
+export function installAttacks(sim) {
+  const {
+    random,
+    botSkill,
+    game,
+    emit,
+    round2,
+    fountainX,
+    isAlive,
+    distance,
+    hasBuff,
+    buffTotal,
+    isMinion,
+    isStructure,
+    rollEnd,
+    clampToArena,
+    walkTo,
+    followPath,
+    isEnemy,
+    isExposed,
+    dealDamage,
+    restoreHp,
+    refreshStats,
+  } = sim;
+
+  const landAttack = (attacker, target) => {
+    let h = attacker.st.ad;
+    let m = "atk";
+    let S = attacker.kind === "t" ? "kule" : "cakil";
+    const N = attacker.kind === "c" ? CHAMPIONS[attacker.champ] : null;
+
+    if (N) {
+      attacker.buffs = attacker.buffs.filter((Ae) => Ae.k !== "invis");
+      h += attacker.formn && N.alt?.melee ? attacker.st.ap * 0.35 : attacker.st.ap * (N.apHit || 0);
+      S = N.shot;
+      attacker.hits = (attacker.hits || 0) + 1;
+      if (attacker.fx.drill) {
+        attacker.drill = attacker.drillOn === target ? Math.min(attacker.fx.drill, attacker.drill + 1) : 0;
+        attacker.drillOn = target;
+        h += attacker.drill * 5;
+      }
+      if (attacker.fx.third && attacker.hits % 3 === 0) {
+        h +=
+          20 +
+          Math.min(
+            isStructure(target) || target.kind === "c" ? 1e9 : 90,
+            isStructure(target) ? 0 : target.st.hp * 0.04,
+          );
+      }
+      if (random() < attacker.st.crit) {
+        h *= attacker.fx.lotto ? 1.9 : 1.75;
+        m = "crit";
+        if (attacker.fx.lotto) {
+          attacker.gold += attacker.fx.lotto;
+          attacker.earned += attacker.fx.lotto;
+        }
+      }
+      const O = attacker.buffs.find((Ae) => Ae.k === "power");
+      if (O) {
+        h += O.v;
+        O.t = 0;
+        m = "crit";
+      }
+      if (attacker.fx.mom && game.t > (attacker.momAt || 0) && !isStructure(target)) {
+        attacker.momAt = game.t + 8;
+        game.shots.push({
+          id: game.nid++,
+          x: attacker.x,
+          z: attacker.z,
+          home: target,
+          sp: 15,
+          dmg: h,
+          src: attacker,
+          team: attacker.team,
+          k: "terlik",
+          how: m,
+          stun: 0.7,
+        });
+        return;
+      }
+    }
+
+    if (N?.hit) {
+      const O = N.hit(game, attacker, target);
+      if (O) {
+        h += O;
+        m = "crit";
+        game.fx("tus", target.x, target.z, 0.9);
+      }
+    }
+
+    if (
+      N
+        ? N.range > 3 && !attacker.formn && !hasBuff(attacker, "magara")
+        : attacker.rng || attacker.kind === "t"
+    ) {
+      const O = (Qe, ae) =>
+        game.shots.push({
+          id: game.nid++,
+          x: attacker.x,
+          z: attacker.z,
+          home: Qe,
+          sp: attacker.kind === "t" ? 17 : 15,
+          dmg: ae,
+          src: attacker,
+          team: attacker.team,
+          k: S,
+          how: m,
+          y0: attacker.kind === "t" ? 5 : 1.2,
+        });
+      O(target, h);
+      const Ae = buffTotal(attacker, "multi");
+      if (Ae) {
+        let Qe = 2;
+        for (const ae of game.foes(
+          target.team === attacker.team
+            ? attacker
+            : {
+                team: attacker.team,
+                x: target.x,
+                z: target.z,
+              },
+          4,
+        )) {
+          if (ae !== target && Qe-- > 0) {
+            O(ae, h * Ae);
+          }
+        }
+      }
+    } else {
+      dealDamage(attacker, target, h, m);
+    }
+  };
+
+  const attackRange = (unit, target) =>
+    unit.st.range +
+    (target.kind === "n"
+      ? 2.9
+      : target.kind === "t"
+        ? 1.2
+        : target.kind === "b"
+          ? 1.3
+          : isMinion(target)
+            ? 0
+            : 0.2);
+
+  const attackTarget = (unit, target, dt, chase = true) => {
+    if (distance(unit, target) <= attackRange(unit, target) || unit.wind) {
+      unit.path = [];
+      if (unit.wind) {
+        unit.yaw = Math.atan2(target.x - unit.x, target.z - unit.z);
+        if ((unit.wind.t -= dt) <= 0) {
+          const S = unit.wind.e;
+          unit.wind = null;
+          if (isAlive(S)) {
+            landAttack(unit, S);
+          }
+        }
+      } else if (unit.atk <= 0) {
+        unit.atk = 1 / unit.st.as;
+        unit.wind = {
+          e: target,
+          t: Math.min(0.22, 0.3 / unit.st.as),
+        };
+        unit.aseq++;
+        unit.yaw = Math.atan2(target.x - unit.x, target.z - unit.z);
+      }
+    } else if (chase) {
+      if (!unit.path?.length || (unit.re = (unit.re || 0) - dt) <= 0) {
+        walkTo(unit, target.x, target.z);
+        unit.re = 0.25;
+      }
+      followPath(unit, dt);
+    }
+  };
+
+  const isVisible = (unit, target) => !hasBuff(target, "invis") && !hasBuff(target, "inv");
+
+  const nearestEnemy = (unit, range, filter) => {
+    let m = null;
+    let S = range;
+    for (const N of game.ents) {
+      if (isAlive(N) && isEnemy(unit, N) && isVisible(unit, N) && isExposed(N) && (!filter || filter(N))) {
+        const O = distance(unit, N);
+        if (O < S) {
+          S = O;
+          m = N;
+        }
+      }
+    }
+    return m;
+  };
+
+  const stepChampion = (champ, dt) => {
+    for (const S in champ.cd) {
+      champ.cd[S] = Math.max(0, champ.cd[S] - dt);
+    }
+
+    if (!champ.dead) {
+      CHAMPIONS[champ.champ].tick?.(game, champ, dt);
+      if (champ.formn) {
+        const S = CHAMPIONS[champ.champ].alt.tired;
+        if (S && champ.hp > champ.st.hp * 0.12) {
+          champ.hp -= champ.st.hp * S * dt;
+        }
+        if (game.t > champ.formTill) {
+          game.form(champ, 0);
+        }
+      }
+      if (champ.art && champ.art.till < game.t + 0.15) {
+        game.paint(champ.slot, null);
+      }
+      if (champ.eaten) {
+        const S = champ.eaten;
+        if (S.by.dead || game.t >= S.till - 0.05) {
+          champ.eaten = null;
+          champ.buffs = champ.buffs.filter((N) => N.k !== "ic" && N.k !== "inv" && N.k !== "stun");
+          const N = S.by.yaw || 0;
+          [champ.x, champ.z] = clampToArena(S.by.x + Math.sin(N) * 1.2, S.by.z + Math.cos(N) * 1.2);
+          game.shove(champ, Math.sin(N) * 2.4, Math.cos(N) * 2.4);
+          if (!S.by.dead) {
+            dealDamage(S.by, champ, S.dmg, "abi");
+            game.say(S.by, "Püfff!");
+          }
+          if (champ.dead) {
+            return;
+          }
+        } else {
+          champ.x = S.by.x;
+          champ.z = S.by.z;
+        }
+      }
+    }
+
+    {
+      const S = dt * (3 + (champ.fx.gold || 0)) * (champ.bot ? 0.88 : 1);
+      champ.gold += S;
+      champ.earned += S;
+    }
+
+    if (champ.dead) {
+      if (champ.bot) {
+        sim.botShop(champ);
+      }
+      if ((champ.respawn -= dt) <= 0) {
+        champ.dead = false;
+        refreshStats(champ);
+        champ.hp = champ.st.hp;
+        champ.x = fountainX(champ.team);
+        champ.z = (champ.slot % 5) * 1.4 - 3;
+        champ.path = [];
+        emit("born", champ.id);
+      }
+      return;
+    }
+
+    refreshStats(champ);
+
+    restoreHp(
+      champ,
+      champ.st.reg * dt * (game.t - (champ.fought || -9) > 6 ? 2.5 : 1) +
+        buffTotal(champ, "regen") * dt +
+        (champ.fx.nap && game.t - (champ.fought || -9) > 5 ? champ.st.hp * champ.fx.nap * dt : 0),
+    );
+
+    if (Math.abs(champ.x - fountainX(champ.team)) < 4) {
+      restoreHp(champ, champ.st.hp * 0.16 * dt);
+    }
+
+    if (champ.bot && (champ.think -= dt) <= 0) {
+      champ.think = [0.6, 0.38, 0.22][botSkill];
+      sim.botThink(champ);
+    }
+
+    if (
+      champ.roll &&
+      (hasBuff(champ, "stun") ||
+        hasBuff(champ, "root") ||
+        hasBuff(champ, "march") ||
+        hasBuff(champ, "magara") ||
+        champ.dash)
+    ) {
+      rollEnd(champ);
+    }
+
+    if (champ.dash || hasBuff(champ, "stun")) {
+      champ.wind = null;
+      return;
+    }
+
+    if (champ.roll) {
+      return game.rollGo(champ, dt);
+    }
+
+    if (hasBuff(champ, "march")) {
+      champ.wind = null;
+      champ.recall = 0;
+      if (!champ.path?.length || !champ.marching) {
+        walkTo(champ, fountainX(champ.team), 0);
+        champ.marching = 1;
+      }
+      followPath(champ, dt);
+      return;
+    }
+
+    if (champ.marching) {
+      champ.marching = 0;
+      champ.path = [];
+    }
+
+    if (champ.recall > 0) {
+      if ((champ.recall -= dt) <= 0) {
+        emit("fx", "puf", round2(champ.x), round2(champ.z), 1.4);
+        champ.x = fountainX(champ.team);
+        champ.z = 0;
+        champ.path = [];
+        champ.recall = 0;
+        emit("fx", "puf", round2(champ.x), 0, 1.4);
+      }
+      return;
+    }
+
+    if (hasBuff(champ, "spin")) {
+      champ.wind = null;
+      if (champ.order?.t === "atk" && isAlive(champ.order.e)) {
+        if (distance(champ, champ.order.e) > 1.2) {
+          walkTo(champ, champ.order.e.x, champ.order.e.z);
+        } else {
+          champ.path = [];
+        }
+      }
+      followPath(champ, dt);
+      return;
+    }
+
+    const h = champ.order;
+
+    if (h?.t === "atk") {
+      if (isAlive(h.e) && isVisible(champ, h.e)) {
+        return attackTarget(champ, h.e, dt);
+      }
+      champ.order = null;
+      champ.path = [];
+      champ.wind = null;
+    }
+
+    if (h?.t === "amove") {
+      const S = nearestEnemy(champ, Math.max(7, champ.st.range + 1));
+      if (S) {
+        attackTarget(champ, S, dt);
+        champ.re2 = 1;
+        return;
+      }
+      if (champ.re2) {
+        champ.re2 = 0;
+        walkTo(champ, h.x, h.z);
+      }
+    }
+
+    if (champ.path?.length) {
+      followPath(champ, dt);
+      if (!champ.path.length && h?.t !== "amove") {
+        champ.order = null;
+      }
+      return;
+    }
+
+    const m = !hasBuff(champ, "invis") && nearestEnemy(champ, champ.st.range + 1.2);
+
+    if (m) {
+      attackTarget(champ, m, dt, false);
+    } else {
+      champ.wind = null;
+    }
+  };
+
+  Object.assign(sim, {
+    landAttack,
+    attackTarget,
+    isVisible,
+    nearestEnemy,
+    stepChampion,
+  });
+}

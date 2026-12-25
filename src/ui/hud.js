@@ -1,0 +1,410 @@
+import { $, createEl } from "../core/dom.js";
+import { ARENA, WALL_SEGMENTS } from "../data/arena.js";
+import { TEAM_COLORS, TEAM_TEXT_COLORS } from "../data/colors.js";
+import { paintMinimap } from "../render/map/ground-texture.js";
+import { installFeed } from "./feed.js";
+import { ABILITY_KEYS, getItem, itemId } from "./format.js";
+import { installHudUpdate } from "./hud-update.js";
+import { ICONS, iconSvg } from "./icons.js";
+import { installScoreboard } from "./scoreboard.js";
+import { installShop } from "./shop.js";
+import { installTooltip } from "./tooltip.js";
+
+export function createHud({ act: act, faces: faces, still: still }) {
+  const ui = {};
+  const hud = {};
+  const abilityBar = $("#abs");
+  const itemBar = $("#items");
+  const feed = $("#feed");
+  const shoutBox = $("#shout");
+  const tip = $("#tip");
+  const abilityEls = {};
+  const itemEls = [];
+  ui.info = null;
+  ui.mySlot = 0;
+  ui.myTeam = 0;
+  ui.me = null;
+  ui.snapshot = null;
+  ui.openPanel = null;
+  ui.selectedItem = null;
+  ui.shopKey = "";
+  ui.shoutQueue = [];
+  ui.shoutUntil = 0;
+  ui.statEls = [];
+  ui.pings = [];
+  ui.myUnit = null;
+  let lastUnit = null;
+
+  for (const P of document.querySelectorAll(".x")) {
+    P.innerHTML = iconSvg(ICONS.x);
+  }
+
+  $("#b-chat").innerHTML = iconSvg(ICONS.chat);
+  $("#b-score").innerHTML = iconSvg(ICONS.list);
+  $("#b-menu").innerHTML = iconSvg(ICONS.gear);
+  $("#b-atk").innerHTML = iconSvg(ICONS.fist);
+  $("#b-home").innerHTML = iconSvg(ICONS.home);
+
+  for (const P of ABILITY_KEYS) {
+    const ie = createEl("div", "slot " + (P > "c" && P < "g" && P !== "e" ? "sm" : "") + " k" + P);
+    ie.innerHTML = `<button type="button" class="ab" data-k="${P}"><span class="pic"></span><i class="cd"></i><em></em><kbd>${P.toUpperCase()}</kbd></button><button type="button" class="plus" data-learn="${P}">${iconSvg(ICONS.plus)}</button><span class="pips"></span>`;
+    abilityBar.append(ie);
+    abilityEls[P] = {
+      w: ie,
+      b: ie.firstChild,
+      pic: ie.querySelector(".pic"),
+      em: ie.querySelector("em"),
+      plus: ie.querySelector(".plus"),
+      pips: ie.querySelector(".pips"),
+    };
+    if ("df".includes(P)) {
+      abilityEls[P].plus.remove();
+    }
+  }
+
+  for (let P = 0; P < 6; P++) {
+    const ie = createEl("button", "item");
+    ie.type = "button";
+    ie.dataset.i = P;
+    itemBar.append(ie);
+    itemEls.push(ie);
+    ie.addEventListener("click", () => {
+      if (getItem(ui.me?.i[P])?.use) {
+        act({
+          c: "use",
+          i: P,
+        });
+      } else {
+        hud.shop(true, itemId(ui.me?.i[P]));
+      }
+    });
+  }
+
+  Object.assign(ui, {
+    act,
+    faces,
+    hud,
+    abilityBar,
+    feed,
+    shoutBox,
+    tip,
+    abilityEls,
+    itemEls,
+  });
+
+  installTooltip(ui);
+  installShop(ui);
+  installScoreboard(ui);
+  installFeed(ui);
+  installHudUpdate(ui);
+  const { showTip, shopEl } = ui;
+  const mapCanvas = $("#map");
+  const mapCtx = mapCanvas.getContext("2d");
+  let mapWidth = 0;
+  let mapHeight = 0;
+  const mapZ0 = ARENA.Z0;
+  const mapZ1 = ARENA.Z1;
+
+  hud.mapAt = (P, ie) => {
+    const he = mapCanvas.getBoundingClientRect();
+    return {
+      x: ((P - he.left) / he.width) * 2 * ARENA.X - ARENA.X,
+      z: mapZ0 + ((ie - he.top) / he.height) * (mapZ1 - mapZ0),
+    };
+  };
+
+  hud.sizeMap = (P) => {
+    const ie = mapCanvas.getBoundingClientRect();
+    if (!ie.width) {
+      return;
+    }
+    mapWidth = mapCanvas.width = Math.round(ie.width * P);
+    mapHeight = mapCanvas.height = Math.round(ie.height * P);
+    lastUnit = document.createElement("canvas");
+    lastUnit.width = mapWidth;
+    lastUnit.height = mapHeight;
+    const he = lastUnit.getContext("2d");
+    let le = false;
+    if (paintMinimap) {
+      try {
+        paintMinimap(he, mapWidth, mapHeight);
+        le = true;
+      } catch {}
+    }
+    if (!le) {
+      const De = (Ve) => ((Ve + ARENA.X) / 2 / ARENA.X) * mapWidth;
+      const Re = (Ve) => ((Ve - mapZ0) / (mapZ1 - mapZ0)) * mapHeight;
+      he.fillStyle = "#2c1a0b";
+      he.fillRect(0, 0, mapWidth, mapHeight);
+      he.fillStyle = "#5a4323";
+      he.fillRect(0, Re(-6.4), mapWidth, mapHeight);
+      he.fillStyle = "#3c3216";
+      he.fillRect(De(-35), 0, De(35) - De(-35), Re(-8.5));
+      he.fillStyle = "#17100a";
+      for (const [Ve, et] of WALL_SEGMENTS) {
+        he.fillRect(De(Ve), Re(ARENA.WZ - ARENA.WT), De(et) - De(Ve), mapHeight * 0.08);
+      }
+    }
+  };
+
+  hud.drawMap = (P, ie, he) => {
+    if (!lastUnit) {
+      return;
+    }
+    const le = (Ve) => ((Ve + ARENA.X) / 2 / ARENA.X) * mapWidth;
+    const De = (Ve) => ((Ve - mapZ0) / (mapZ1 - mapZ0)) * mapHeight;
+    const Re = mapHeight / 74;
+    mapCtx.clearRect(0, 0, mapWidth, mapHeight);
+    mapCtx.drawImage(lastUnit, 0, 0);
+    for (const Ve of P) {
+      if (Ve.kind !== "c") {
+        mapCtx.fillStyle = TEAM_COLORS[Ve.team];
+        const et = le(Ve.x);
+        const $e = De(Ve.z);
+        if (Ve.kind === "t" || Ve.kind === "n") {
+          const L = (Ve.kind === "n" ? 13 : 9) * Re;
+          mapCtx.strokeStyle = "#1f0f05";
+          mapCtx.lineWidth = 2 * Re;
+          mapCtx.beginPath();
+          mapCtx.roundRect(et - L / 2, $e - L / 2, L, L, 2 * Re);
+          mapCtx.fill();
+          mapCtx.stroke();
+        } else {
+          mapCtx.beginPath();
+          mapCtx.arc(et, $e, (Ve.kind === "b" ? 5.5 : Ve.kind === "j" ? 3 : 1.9) * Re, 0, 7);
+          mapCtx.fill();
+        }
+      }
+    }
+    for (const Ve of P) {
+      if (Ve.kind === "c") {
+        const et = le(Ve.x);
+        const $e = Math.min(mapHeight - 9 * Re, Math.max(9 * Re, De(Ve.z)));
+        const L = (Ve.me ? 10 : 8.5) * Re;
+        mapCtx.save();
+        mapCtx.beginPath();
+        mapCtx.arc(et, $e, L, 0, 7);
+        mapCtx.fillStyle = TEAM_COLORS[Ve.team];
+        mapCtx.fill();
+        mapCtx.beginPath();
+        mapCtx.arc(et, $e, L - 1.6 * Re, 0, 7);
+        mapCtx.clip();
+        faces.draw(mapCtx, Ve.champ, et - L, $e - L, L * 2);
+        mapCtx.restore();
+        if (Ve.me) {
+          mapCtx.strokeStyle = "#fff";
+          mapCtx.lineWidth = 1.7 * Re;
+          mapCtx.beginPath();
+          mapCtx.arc(et, $e, L, 0, 7);
+          mapCtx.stroke();
+        }
+      }
+    }
+    mapCtx.strokeStyle = "#ffeacbcc";
+    mapCtx.lineWidth = 1.5 * Re;
+    mapCtx.strokeRect(le(ie.x0), De(ie.z0), le(ie.x1) - le(ie.x0), De(ie.z1) - De(ie.z0));
+  };
+
+  hud.bars = (P, ie, he, le, De, Re, Ve) => {
+    P.textAlign = "center";
+    P.textBaseline = "middle";
+    P.lineJoin = "round";
+    const et = [...he].sort((L, ze) => (L.kind === "c") - (ze.kind === "c") || L.z - ze.z);
+    const $e = [];
+
+    for (const L of et) {
+      L.$up = 0;
+    }
+
+    for (const L of et
+      .filter((ze) => ze.kind === "c" && ze.hp > 0)
+      .sort((ze, Oe) => Oe.me - ze.me || Oe.z - ze.z)) {
+      const ze = le(L.x, L.y + (L.$h || 2), L.z);
+      if (!ze) {
+        continue;
+      }
+      let Oe = ze[1];
+      for (let Bt = 0; Bt < 4; Bt++) {
+        const ye = $e.find((gt) => Math.abs(gt[0] - ze[0]) < 112 * Re && Math.abs(gt[1] - Oe) < 31 * Re);
+        if (!ye) {
+          break;
+        }
+        Oe = ye[1] - 32 * Re;
+      }
+      L.$goal = Math.max(-96 * Re, Oe - ze[1]);
+      $e.push([ze[0], ze[1] + L.$goal]);
+      L.$off = (L.$off || 0) + (L.$goal - (L.$off || 0)) * Math.min(1, ie * 10);
+      L.$up = L.$off;
+    }
+
+    for (const L of et) {
+      if (
+        L.hp <= 0 ||
+        (L.kind === "m" && L.hp >= L.max && L !== De) ||
+        (L.kind === "s" && !L.big && L.hp >= L.max && L !== De) ||
+        L.flags & 1310720 ||
+        (L.kind === "j" && L.hp >= L.max && L !== De)
+      ) {
+        continue;
+      }
+      const ze = le(L.x, L.y + (L.$h || 2), L.z);
+      if (!ze) {
+        continue;
+      }
+      ze[1] += L.$up;
+      const Oe = L.kind === "c";
+      const Bt =
+        {
+          c: 92,
+          m: L.big ? 46 : 34,
+          t: 104,
+          n: 138,
+          j: 84,
+          b: 150,
+          s: L.big ? 52 : 28,
+        }[L.kind] * Re;
+      const ye =
+        {
+          c: 12,
+          m: 5,
+          t: 9,
+          n: 11,
+          j: 8,
+          b: 12,
+          s: L.big ? 6 : 4,
+        }[L.kind] * Re;
+      const gt = Math.round(ze[0] - Bt / 2 + (Oe ? 8 * Re : 0));
+      const g = Math.round(ze[1] - ye - (Oe ? 8 : 4) * Re);
+      P.fillStyle = "#1f0f05e6";
+      P.beginPath();
+      P.roundRect(gt - 2, g - 2, Bt + 4, ye + 4, Math.min(5, ye / 2 + 2));
+      P.fill();
+      const M = Math.max(L.max, L.hp + L.shield);
+      const h = L.hp / M;
+      const m = L.shield / M;
+      P.fillStyle = L.flags & 512 ? "#8d7f70" : L.me ? "#56c26a" : TEAM_COLORS[L.team];
+      P.beginPath();
+      P.roundRect(gt, g, Math.max(1, Bt * h), ye, 3);
+      P.fill();
+      if (m > 0) {
+        P.fillStyle = "#fff3df";
+        P.fillRect(gt + Bt * h, g, Bt * m, ye);
+      }
+      if (Oe) {
+        P.fillStyle = "#ffffff30";
+        P.fillRect(gt, g, Bt * h, ye * 0.35);
+        P.fillStyle = "#1f0f0599";
+        const S = L.max > 2400 ? 200 : 100;
+        for (let Qe = S; Qe < M; Qe += S) {
+          P.fillRect(gt + (Bt * Qe) / M, g, Qe % 1e3 ? 1 : 2, Qe % 1e3 ? ye * 0.55 : ye);
+        }
+        const N = 20 * Re;
+        P.fillStyle = "#1f0f05";
+        P.beginPath();
+        P.roundRect(gt - N - 1, g - (N - ye) / 2 - 1, N + 1, N + 2, 6 * Re);
+        P.fill();
+        P.fillStyle = "#ffeacb";
+        P.font = `800 ${14 * Re}px Gabarito`;
+        P.fillText(String(L.lvl || 1), gt - N / 2, g + ye / 2 + 1);
+        P.font = `700 ${13.5 * Re}px Gabarito`;
+        P.lineWidth = 3.5;
+        P.strokeStyle = "#1f0f05d0";
+        P.fillStyle = L.me ? "#ffffff" : TEAM_TEXT_COLORS[L.team];
+        const O = g - 11 * Re;
+        P.strokeText(L.name, ze[0], O);
+        P.fillText(L.name, ze[0], O);
+        const Ae =
+          L.flags & 16777216
+            ? "mağara adamı"
+            : L.flags & 32768
+              ? "aşırı ısındı"
+              : L.flags & 131072
+                ? "T-pose"
+                : L.flags & 524288
+                  ? "çiziyor"
+                  : L.flags & 2
+                    ? "sersem"
+                    : L.flags & 16
+                      ? "eve dönüyor"
+                      : L.flags & 4194304
+                        ? "ikinci can"
+                        : "";
+        if (Ae) {
+          P.font = `600 ${12 * Re}px Gabarito`;
+          P.strokeText(Ae, ze[0], g + ye + 11 * Re);
+          P.fillStyle = "#ffd35c";
+          P.fillText(Ae, ze[0], g + ye + 11 * Re);
+        }
+        if (L.me) {
+          const Qe = still ? 0 : Math.sin(Ve * 4) * 2.5;
+          const ae = ze[0];
+          const ge = O - 13 * Re + Qe;
+          P.strokeStyle = "#df1d1c";
+          P.lineCap = "round";
+          P.lineWidth = 4.5 * Re;
+          P.beginPath();
+          P.moveTo(ae + 3 * Re, ge - 20 * Re);
+          P.quadraticCurveTo(ae - 3 * Re, ge - 10 * Re, ae, ge);
+          P.moveTo(ae - 8 * Re, ge - 7 * Re);
+          P.lineTo(ae, ge);
+          P.lineTo(ae + 8 * Re, ge - 8 * Re);
+          P.stroke();
+        }
+      }
+    }
+
+    for (const L of ui.statEls) {
+      L.t += ie;
+      const ze = he.find((m) => m.id === L.id);
+      const Oe = ze && le(ze.x, ze.y + (ze.$h || 2), ze.z);
+      if (!Oe) {
+        continue;
+      }
+      const Bt = Re * (L.big ? 1.2 : 1);
+      const ye = Math.min(1, (1.9 - L.t) / 0.25);
+      const gt = still ? 1 : L.t < 0.12 ? 0.7 + L.t * 2.9 : 1;
+      const g = Oe[1] + (ze.$up || 0) - (ze.me ? 72 : 48) * Re;
+      P.save();
+      P.globalAlpha = Math.max(0, ye);
+      P.translate(Math.round(Oe[0] + 14 * Bt), Math.round(g));
+      P.scale(gt, gt);
+      P.font = `700 ${15 * Bt}px Gabarito`;
+      const M = P.measureText(L.s).width + 20 * Bt;
+      const h = 27 * Bt;
+      P.fillStyle = L.big ? "#df1d1c" : "#ffeacb";
+      P.beginPath();
+      P.roundRect(-M / 2, -h, M, h, 11 * Bt);
+      P.moveTo(-15 * Bt, -2);
+      P.lineTo(-13 * Bt, 9 * Bt);
+      P.lineTo(-3 * Bt, -2);
+      P.fill();
+      P.fillStyle = L.big ? "#fff" : "#1f0f05";
+      P.fillText(L.s, 0, -h / 2 + 1);
+      P.restore();
+    }
+
+    ui.statEls = ui.statEls.filter((L) => L.t < 1.9);
+  };
+
+  hud.stop = () => {
+    ui.info = null;
+    ui.me = ui.snapshot = ui.myUnit = null;
+    shopEl.hidden = true;
+    ui.openPanel = null;
+    $("#board").hidden = true;
+    showTip(null);
+  };
+
+  hud.my = () => ui.me;
+
+  hud.esc = () => {
+    if (ui.openPanel === "shop") {
+      hud.shop(false);
+      return true;
+    }
+    return false;
+  };
+
+  return hud;
+}
+// ---------- pepi: harita, müzik, çizim ----------

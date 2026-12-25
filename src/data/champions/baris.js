@@ -1,0 +1,204 @@
+import { ITEMS } from "../items.js";
+import { perRank } from "../scaling.js";
+
+export const baris = {
+  name: "Barış",
+  role: "Dövüşçü",
+  about: "Ranked’da Riven main. İçi karanlık, klavyesi ışıklı.",
+  hp: 640,
+  hpl: 100,
+  ad: 60,
+  adl: 3.4,
+  ar: 32,
+  as: 0.68,
+  range: 2,
+  ms: 4.75,
+  ord: "qew",
+  build: ["bayramlik", "oklava", "doner", "maket", "anahtar", "tava"],
+  meter: "Kombo",
+  tick(game, me) {
+    if (me.kombo && game.t > me.komboT) {
+      me.kombo = 0;
+    }
+  },
+  meterOf: (me) => Math.round(((me.kombo || 0) / 3) * 100),
+  // every skill loads one hard hit, three at most
+  tus(game, me) {
+    me.kombo = Math.min(3, (me.kombo || 0) + 1);
+    me.komboT = game.t + 5;
+  },
+  hit(game, me) {
+    if (me.kombo) {
+      me.kombo--;
+      return 10 + me.lvl * 3 + me.st.ad * 0.22;
+    }
+    return 0;
+  },
+  q: {
+    n: "Q Q Q",
+    clip: "kilic",
+    i: "dash",
+    ic: "kilic",
+    range: 3.6,
+    cd: [10, 9.2, 8.4, 7.6],
+    ind: {
+      t: "line",
+      len: 2.6,
+      w: 0.8,
+    },
+    d: "Kırık klavyesiyle öne atılıp biçer. Dört saniye içinde üç kere basılır, üçüncüsü zıplayıp havaya kaldırır.",
+    say: "Q, Q, Q! Animasyon iptal!",
+    use: "gapq",
+    farm: 1,
+    go: (game, me, rank, x, z) => {
+      const ai = (g) => g.f && g.d < 4.2 && !g.fleeing && g.f;
+      const vur = (s) => (i, n) => {
+        baris.tus(game, me);
+        game.dash(me, i, n, {
+          max: s === 3 ? 2.9 : 2.3,
+          full: 1,
+          sp: s === 3 ? 10 : 15,
+          leap: s === 3 ? 1.5 : 0,
+          end: () => {
+            const R = me.formn ? 0.5 : 0;
+            game.circle(
+              me,
+              me.x + Math.sin(me.yaw) * 0.9,
+              me.z + Math.cos(me.yaw) * 0.9,
+              (s === 3 ? 2.4 : 1.9) + R,
+              perRank(rank, 26, 16) + me.st.ad * 0.4,
+              {
+                k: s === 3 ? "kombo3" : "kombo",
+                pop: s === 3 ? 0.7 : 0,
+                big: s === 3 ? 1 : 0,
+              },
+            );
+          },
+        });
+        if (s < 3) {
+          game.again(me, "q", 4, vur(s + 1), ai);
+        }
+      };
+      vur(1)(x, z);
+    },
+  },
+  w: {
+    n: "Klavye Kır",
+    clip: "indir",
+    i: "zone",
+    ic: "klavye",
+    range: 2.6,
+    cd: [11, 10, 9, 8],
+    ind: {
+      t: "self",
+      r: 2.6,
+    },
+    d: "Sinirlenip klavyeyi yere çakar. Yanındaki herkes sersemler, tuşlar havada uçar.",
+    say: "Bu takımla olmuyor!",
+    use: "near",
+    go: (game, me, rank) => {
+      baris.tus(game, me);
+      game.circle(me, me.x, me.z, 2.6 + (me.formn ? 0.4 : 0), perRank(rank, 55, 32) + me.st.ad * 0.7, {
+        k: "klavyekir",
+        stun: 0.75,
+        big: 1,
+      });
+    },
+  },
+  e: {
+    n: "Flash’ım Vardı",
+    i: "dash",
+    ic: "simsek",
+    range: 3.8,
+    cd: [9, 8.2, 7.4, 6.6],
+    ind: {
+      t: "line",
+      len: 3.8,
+      w: 0.5,
+      stop: 1,
+    },
+    d: "Kısa bir mesafe kayar, üstüne kapüşon gibi kalkan geçirir.",
+    say: "Flash’ım vardı zaten.",
+    use: "gap",
+    go: (game, me, rank, x, z) => {
+      baris.tus(game, me);
+      game.dash(me, x, z, {
+        max: 3.8,
+        sp: 18,
+      });
+      game.shield(me, me, perRank(rank, 65, 34) + me.st.ad * 0.7, 2);
+    },
+  },
+  r: {
+    n: "Full Build",
+    clip: "flex",
+    i: "star",
+    ic: "yukari",
+    range: 0,
+    cd: [90, 75],
+    ind: {
+      t: "self",
+      r: 1.4,
+    },
+    ind2: {
+      t: "line",
+      len: 9,
+      w: 1.8,
+    },
+    d: "Çantasındaki en pahalı bitmiş eşyayı kalıcı yükseltir. Klavye 12 saniye tamamlanır: daha uzun, daha sert. Bu sürede R’ye tekrar basınca GG EZ fırlatır: canı az olana çok daha fazla vurur.",
+    say: "Full build oldum, toplanın!",
+    ai: (view) => view.f && view.d < 5 && view.odds > -0.5 && !view.fleeing && view.f,
+    go: (game, me, rank) => {
+      let b = null;
+      for (const g of me.items) {
+        const m = g && ITEMS[g.split(":")[0]];
+        if (m && m.from && !m.boots && (!b || m.cost > ITEMS[b].cost)) {
+          b = g;
+        }
+      }
+      if (b) {
+        me.up = b;
+      }
+      baris.tus(game, me);
+      game.form(me, 1, 12);
+      game.fx("upgrade", me.x, me.z, 2.2);
+      game.again(
+        me,
+        "r",
+        12,
+        (i, n) => {
+          const hit = new Set();
+          const d = perRank(rank, 85, 60) + me.st.ad * 0.5;
+          baris.tus(game, me);
+          game.say(me, "GG EZ!", 1);
+          for (const a of [-0.2, 0, 0.2]) {
+            game.shot(me, i, n, {
+              a,
+              hit,
+              k: "ggez",
+              sp: 19,
+              r: 0.75,
+              range: 9.5,
+              pierce: 1,
+              dmg: d,
+              on: (o) => {
+                if (o.kind === "c") {
+                  game.hurt(me, o, d * 1.5 * (1 - o.hp / o.st.hp), "abi");
+                }
+              },
+            });
+          }
+        },
+        (g) => g.f && g.d < 8 && (g.f.hp < g.f.st.hp * 0.45 || me.formTill - game.t < 2) && g.f,
+      );
+    },
+  },
+  alt: {
+    range: 2.6,
+    melee: 1,
+    st: (t) => ({
+      ad: 12 + 14 * t,
+      ms: 0.2,
+    }),
+  },
+};

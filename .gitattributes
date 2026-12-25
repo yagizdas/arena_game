@@ -1,0 +1,6 @@
+src/** text eol=lf
+tests/** text eol=lf
+tools/** text eol=lf
+assets/** -text
+index.html -text -diff linguist-generated=true
+kaan.html -text -diff
