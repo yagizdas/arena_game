@@ -202,7 +202,7 @@
   text-align: left;
   color: #fff;
   font-size: 15px;
-  background: linear-gradient(#0000, #120700d0);
+  background: linear-gradient(#12070000, #120700d0 55%);
 }
 #art {
   z-index: 26;
@@ -298,6 +298,7 @@
   box-shadow: 0 0 0 4px var(--team);
 }
 .picks .who {
+  display: block;
   min-width: 0;
   max-width: 100%;
 }

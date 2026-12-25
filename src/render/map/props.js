@@ -12,17 +12,7 @@ import { BARK_COLORS, createBoulder, createOldTree } from "./vegetation.js";
 import { addCampus, createCampusWall } from "./yeditepe.js";
 
 export function buildProps(map) {
-  const {
-    density,
-    group,
-    random,
-    textures,
-    paths,
-    addStatic,
-    addFoliage,
-    addGlow,
-    wallZ,
-  } = map;
+  const { density, group, random, textures, paths, addStatic, addFoliage, addGlow, wallZ } = map;
 
   const addPost = (k, Z, z) => {
     addStatic(
@@ -116,7 +106,6 @@ export function buildProps(map) {
     addDecal(Me[k], J(ARENA.F), 0.013, 0, 4.4, 2.75, 0);
   }
 
-
   Ee.push(
     [ARENA.PIT[0], ARENA.PIT[1], 4.62, 3.68, 9, "#8b7257", 23],
     ...ARENA.CAMPS.map(([k, Z], z) => [k, Z, 3.5, 2.95, 9, "#8b7257", 31 + z]),
@@ -124,8 +113,24 @@ export function buildProps(map) {
 
   // a few trees far behind the lane, none in front of it
   const trees = world.currentMap
-    ? [[-24.5, -21], [24.5, -21], [-37, -19], [37, -19], [-50, -17], [50, -17]]
-    : [[-34, -22], [-14, -23], [13, -23.4], [33, -22], [-49, -19], [49, -19], [-63, -13], [63, -13]];
+    ? [
+        [-24.5, -21],
+        [24.5, -21],
+        [-37, -19],
+        [37, -19],
+        [-50, -17],
+        [50, -17],
+      ]
+    : [
+        [-34, -22],
+        [-14, -23],
+        [13, -23.4],
+        [33, -22],
+        [-49, -19],
+        [49, -19],
+        [-63, -13],
+        [63, -13],
+      ];
   trees.forEach(([x, z], i) => {
     addStatic(
       world.currentMap ? createSquareTree(900 + i * 7, 5.4) : createOldTree(900 + i * 7, 9, 0.55),
@@ -150,7 +155,7 @@ export function buildProps(map) {
     !paths.some((f) => Math.abs(f[0] - k) < 4 && Math.hypot(f[0] - k, f[1] - Z) < f[2] * 0.8 + z);
 
   // thin on purpose: grass only hints at the edges
-  const grassDensity = density * 0.22;
+  const grassDensity = density * (world.currentMap ? 0.05 : 0.18);
 
   for (let k = 0, Z = 13500 * grassDensity; k < Z; k++) {
     const z = (random() - 0.5) * 124;

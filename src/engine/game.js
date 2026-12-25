@@ -658,11 +658,12 @@ export function createGame(players, options = {}) {
         rc: round2(h.recall || 0),
         b: h.bot ? 1 : 0,
         f: h.formn ? 1 : 0,
-        mt: CHAMPIONS[h.champ].meterOf && !(h.formn && TIMED_FORMS.includes(h.champ))
-          ? Math.round(CHAMPIONS[h.champ].meterOf(h, game))
-          : h.formn && h.formTill < 1e8
-            ? Math.round(clamp((h.formTill - game.t) * 10, 0, 100))
-            : 0,
+        mt:
+          CHAMPIONS[h.champ].meterOf && !(h.formn && TIMED_FORMS.includes(h.champ))
+            ? Math.round(CHAMPIONS[h.champ].meterOf(h, game))
+            : h.formn && h.formTill < 1e8
+              ? Math.round(clamp((h.formTill - game.t) * 10, 0, 100))
+              : 0,
         up: h.up ? h.items.indexOf(h.up) : -1,
         bf: BOSSES.reduce((m, S, N) => (S && hasBuff(h, S.k) ? m | (1 << N) : m), 0),
         ag: ["q", "w", "e", "r"].map((m) => (h.again[m]?.till > game.t ? 1 : 0)),

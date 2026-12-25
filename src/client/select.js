@@ -38,7 +38,13 @@ const card = ({ name, champ, lock, me, bot, hidden }) => {
     createEl(
       "small",
       "",
-      lock ? CHAMPIONS[champ].name : champ && !hidden ? `${CHAMPIONS[champ].name}?` : bot ? "düşünüyor" : "seçiyor",
+      lock
+        ? CHAMPIONS[champ].name
+        : champ && !hidden
+          ? `${CHAMPIONS[champ].name}?`
+          : bot
+            ? "düşünüyor"
+            : "seçiyor",
     ),
   );
   item.append(face, text);

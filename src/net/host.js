@@ -621,7 +621,10 @@ export function hostSession(
     const Be = shuffle(BOT_NAMES);
     const xe = Object.keys(CHAMPIONS);
     const chosen = [0, 1].map((team) =>
-      bots.filter((bot) => bot.team === team && bot.champ).map((bot) => bot.champ).reverse(),
+      bots
+        .filter((bot) => bot.team === team && bot.champ)
+        .map((bot) => bot.champ)
+        .reverse(),
     );
     draft = null;
     roster = [];

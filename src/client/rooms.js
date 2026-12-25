@@ -189,11 +189,7 @@ export function renderRoom(room) {
       const F = createEl("span");
       F.append(
         createEl("b", "", u.name),
-        createEl(
-          "small",
-          "",
-          u.host ? "kurucu" : u.ping ? `${u.ping} ms` : "hazır",
-        ),
+        createEl("small", "", u.host ? "kurucu" : u.ping ? `${u.ping} ms` : "hazır"),
       );
       w.append(portraitPainter.copy(u.champ, 42), F);
       if (isHost && !u.host) {

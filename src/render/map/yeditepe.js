@@ -1,10 +1,4 @@
-import {
-  BoxGeometry,
-  ConeGeometry,
-  Shape,
-  ShapeGeometry,
-  SphereGeometry,
-} from "three";
+import { BoxGeometry, ConeGeometry, Shape, ShapeGeometry, SphereGeometry } from "three";
 import { clamp, seededRandom } from "../../core/math.js";
 import { ARENA } from "../../data/arena.js";
 import { box, cylinder, paintGeometry, place } from "./geometry.js";
@@ -220,13 +214,13 @@ export const campusGroundWeights = (x, z) => {
 // Large pale slabs, one quiet border line along the lane, plain lawn and a plain path.
 export const CAMPUS_GROUND_GLSL = `
       { float pv=smoothstep(.4,.6,S.r),bk=smoothstep(.4,.6,S.b);
-        vec3 G0=mix(vec3(.155,.235,.105),vec3(.185,.270,.125),b.r)*(.94+.12*bl);
+        vec3 G0=mix(vec3(.125,.190,.095),vec3(.150,.220,.112),b.r)*(.94+.12*bl);
         vec2 q=vec2(p.x/3.+.5*step(.5,fract(p.y*.25)),p.y/2.),id=floor(q),f=abs(fract(q)-.5);float hh=fract(sin(dot(id,vec2(12.99,78.23)))*43758.5);
-        vec3 P0=mix(vec3(.50,.465,.405),vec3(.535,.50,.44),hh)*(.96+.08*c.g);P0*=1.-.13*max(smoothstep(.488,.498,f.x),smoothstep(.482,.497,f.y));
-        float bd=smoothstep(5.3,5.24,abs(p.y))*smoothstep(4.96,5.02,abs(p.y))*step(abs(p.x),36.);P0=mix(P0,vec3(.30,.36,.38),bd*.75);
-        vec3 B0=mix(vec3(.36,.305,.25),vec3(.40,.345,.285),b.r)*(.95+.1*c.g);
+        vec3 P0=mix(vec3(.375,.36,.33),vec3(.405,.388,.355),hh)*(.96+.08*c.g);P0*=1.-.13*max(smoothstep(.488,.498,f.x),smoothstep(.482,.497,f.y));
+        float bd=smoothstep(5.3,5.24,abs(p.y))*smoothstep(4.96,5.02,abs(p.y))*step(abs(p.x),36.);P0=mix(P0,vec3(.235,.285,.31),bd*.75);
+        vec3 B0=mix(vec3(.29,.255,.215),vec3(.32,.28,.24),b.r)*(.95+.1*c.g);
         col=mix(G0,B0,bk);col=mix(col,P0,pv);
-        float ed=max(pv*(1.-pv),bk*(1.-bk))*4.;col=mix(col,vec3(.42,.39,.34),ed*.6); }`;
+        float ed=max(pv*(1.-pv),bk*(1.-bk))*4.;col=mix(col,vec3(.33,.31,.275),ed*.6); }`;
 
 // Three faculties behind the courtyard and one in each base. Nothing stands between them and the
 // lane, and nothing at all in front of it, so the play area stays easy to read.

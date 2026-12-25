@@ -5,7 +5,7 @@ export const baris = {
   name: "Barış",
   role: "Dövüşçü",
   about: "Ranked’da Riven main. İçi karanlık, klavyesi ışıklı.",
-  hp: 670,
+  hp: 690,
   hpl: 100,
   ad: 60,
   adl: 3.4,
@@ -72,7 +72,7 @@ export const baris = {
               me.x + Math.sin(me.yaw) * 0.9,
               me.z + Math.cos(me.yaw) * 0.9,
               (s === 3 ? 2.4 : 1.9) + R,
-              perRank(rank, 24, 14) + me.st.ad * 0.36,
+              perRank(rank, 28, 15) + me.st.ad * 0.4,
               {
                 k: s === 3 ? "kombo3" : "kombo",
                 pop: s === 3 ? 0.7 : 0,

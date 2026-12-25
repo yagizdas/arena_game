@@ -29,4 +29,3 @@ export const createSquareTree = (seed, height) => {
   }
   return g;
 };
-

@@ -1,11 +1,4 @@
-import {
-  DirectionalLight,
-  Fog,
-  Group,
-  HemisphereLight,
-  Vector2,
-  Vector4,
-} from "three";
+import { DirectionalLight, Fog, Group, HemisphereLight, Vector2, Vector4 } from "three";
 import { clamp, seededRandom } from "../../core/math.js";
 import { ARENA } from "../../data/arena.js";
 import { world } from "../current-map.js";

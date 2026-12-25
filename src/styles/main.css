@@ -988,7 +988,8 @@ td:last-child {
 #ping:empty {
   display: none;
 }
-#hud .ib {
+#hud .ib,
+#b-sound {
   width: 42px;
   height: 42px;
   padding: 0;
@@ -998,7 +999,8 @@ td:last-child {
   color: var(--cream);
   font-size: 15px;
 }
-#hud .ib:hover {
+#hud .ib:hover,
+#b-sound:hover {
   background: #4a2c16;
 }
 #feed {

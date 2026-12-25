@@ -1,11 +1,11 @@
 import { BufferGeometry, ConeGeometry, CylinderGeometry, Float32BufferAttribute } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clamp, seededRandom, smoothstep } from "../../core/math.js";
-import { cylinder, icosphere, latheShape, paintGeometry, place, tubeAlong } from "./geometry.js";
+import { icosphere, paintGeometry, place, tubeAlong } from "./geometry.js";
 import { color, valueNoise3, vec3 } from "./helpers.js";
 
-const ROCK_COLORS = [color("#3b2a1c"), color("#8b7257"), color("#a18c6d")];
-const MOSS_COLORS = [color("#4a5228"), color("#686c38")];
+const ROCK_COLORS = [color("#4a4a48"), color("#8b8880"), color("#a5a196")];
+const MOSS_COLORS = [color("#54614d"), color("#66735a")];
 
 export function createBoulder(seed, width, height, depth, moss = 0.6, detail = 3) {
   const o = icosphere(detail);

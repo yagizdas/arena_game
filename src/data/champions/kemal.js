@@ -110,7 +110,12 @@ export const kemal = {
         const close = o.hp > 0 && Math.hypot(o.x - me.x, o.z - me.z) < 3;
         game.circle(me, me.x, me.z, 2.2, perRank(rank, 60, 40) + me.st.ad * 0.4, { k: "deploy", big: 1 });
         if (close) {
-          game.hurt(me, o, perRank(rank, 50, 40) + me.st.ad * 0.4 + (o.st.hp - o.hp) * (0.1 + rank * 0.04), "abi");
+          game.hurt(
+            me,
+            o,
+            perRank(rank, 50, 40) + me.st.ad * 0.4 + (o.st.hp - o.hp) * (0.1 + rank * 0.04),
+            "abi",
+          );
         }
         me.atk = 0;
         me.order = o.hp > 0 && close ? { t: "atk", e: o } : me.order;

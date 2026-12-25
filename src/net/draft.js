@@ -62,7 +62,9 @@ export function createDraft({ size, people, random, now, seconds = DRAFT_SECONDS
 
     /** May this seat look at this champion? Not after locking, and not if a friend has it. Bots give way. */
     canPick(seat, champ) {
-      return hasKey(CHAMPIONS, champ) && !locked.has(seat.id) && !takenByPeople(seat.team, seat.id).includes(champ);
+      return (
+        hasKey(CHAMPIONS, champ) && !locked.has(seat.id) && !takenByPeople(seat.team, seat.id).includes(champ)
+      );
     },
 
     lock(seat) {
