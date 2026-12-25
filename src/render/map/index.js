@@ -14,6 +14,7 @@ import { clamp, lerp, seededRandom } from "../../core/math.js";
 import { ARENA } from "../../data/arena.js";
 import { world } from "../current-map.js";
 import { CHUNK_SIZE, MAX_FEET, SUN_DIRECTION, WATER_Y } from "./bounds.js";
+import { addBushes } from "./bushes.js";
 import { buildFoliage } from "./foliage.js";
 import { place } from "./geometry.js";
 import { buildGround } from "./ground.js";
@@ -199,6 +200,7 @@ export function createMap(scene, { still = false, density: requested = 1 } = {})
   buildProps(map);
   buildGround(map);
   buildFoliage(map);
+  const bushes = addBushes(map);
   const { litMaterial } = map;
 
   const addInstanced = (k, Z) => {
@@ -304,6 +306,7 @@ export function createMap(scene, { still = false, density: requested = 1 } = {})
         z: 0,
       },
       z = [],
+      bush = -1,
     ) {
       followSun(Z.x, Z.z);
       focusUniform.value.set(Z.x, Z.z);
@@ -313,6 +316,7 @@ export function createMap(scene, { still = false, density: requested = 1 } = {})
       }
 
       timeUniform.value += k;
+      bushes.update(k, bush);
       animateAnimals(timeUniform.value);
       const f = [];
 

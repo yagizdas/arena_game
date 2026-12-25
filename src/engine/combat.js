@@ -87,6 +87,19 @@ export function installCombat(sim) {
 
     target.hp -= amount;
     target.last = attacker;
+    const author = attacker?.kind === "s" ? attacker.owner : attacker;
+    if (author?.kind === "c" && author !== target) {
+      if (target.kind === "c") {
+        author.toChamps += N;
+      } else if (isStructure(target)) {
+        author.toTowers += N;
+      }
+      // hitting somebody gives your bush away
+      author.seenTill = game.t + 1.2;
+    }
+    if (target.kind === "c") {
+      target.taken += N;
+    }
     emit("h", target.id, Math.round(N), source === "crit" ? 1 : 0, attacker?.id || 0);
 
     if (attacker?.kind === "c" && attacker !== target) {
@@ -163,6 +176,9 @@ export function installCombat(sim) {
     amount *= 1 + (healer.fx?.brew || 0);
     const m = target.hp;
     restoreHp(target, amount);
+    if (healer.kind === "c") {
+      healer.healed += target.hp - m;
+    }
     if (target.hp - m >= 8) {
       emit("heal", target.id, Math.round(target.hp - m));
     }
@@ -267,7 +283,8 @@ export function installCombat(sim) {
         }
       }
       victim.kombo = 0;
-      victim.roll = null;
+      victim.roll = victim.charge = victim.rush = victim.exam = null;
+      victim.speed = victim.momentum = 0;
       victim.pop = null;
       for (const O of game.ents) {
         if (O.kind === "s" && O.owner === victim) {

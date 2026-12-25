@@ -16,6 +16,7 @@ import { HALF_PI, TAU, clamp } from "../../core/math.js";
 import { CHAMPIONS } from "../../data/champions/index.js";
 import { installEvents } from "./events.js";
 import { createInstancedLayer } from "./instanced-quads.js";
+import { installPanels } from "./panels.js";
 import { installParticles } from "./particles.js";
 import { DOME_FRAGMENT, GROUND_FRAGMENT, PILLAR_FRAGMENT } from "./shaders.js";
 import { installShots } from "./shots.js";
@@ -178,6 +179,7 @@ export function createEffects(scene, { still = false, looks = {}, camera = null,
 
   installParticles(fx);
   installWords(fx);
+  installPanels(fx);
   installShots(fx);
   installZones(fx);
   installUnitTracking(fx);
@@ -346,6 +348,7 @@ export function createEffects(scene, { still = false, looks = {}, camera = null,
         I.m.dispose();
       }
       modelPools.clear();
+      fx.disposePanels();
       for (const I of wordSprites) {
         scene.remove(I.s);
         I.s.material.dispose();

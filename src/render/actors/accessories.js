@@ -13,6 +13,7 @@ import {
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { TAU } from "../../core/math.js";
+import { SKILL_ACCESSORIES } from "./accessories-skills.js";
 import { box, cylinder, latheShape, paintGeometry, place } from "../map/geometry.js";
 import { color, valueNoise3 } from "../map/helpers.js";
 
@@ -21,6 +22,7 @@ const accessoryCache = {};
 let accessoryMaterials = null;
 
 const ACCESSORIES = {
+  ...SKILL_ACCESSORIES,
   kilic: () => [
     [paintGeometry(new CylinderGeometry(0.045, 0.045, 0.34, 10), "#c9d2d8")],
     [place(paintGeometry(new CylinderGeometry(0.075, 0.075, 1.8, 10), "#d8f0ff"), 0, 1.02, 0)],
@@ -352,12 +354,25 @@ export const getAccessory = (scene, name) => {
       depthWrite: false,
       blending: AdditiveBlending,
     }),
+    new MeshBasicMaterial({
+      vertexColors: true,
+      toneMapped: false,
+      depthTest: false,
+      transparent: true,
+      opacity: 0.94,
+    }),
   ];
-  const G = (accessoryCache[name] ||= ACCESSORIES[name]().map((g) => mergeGeometries(g.map((q) => q))));
+  const G = (accessoryCache[name] ||= ACCESSORIES[name.replace(/2$/, "")]().map(
+    (g) => g.length && mergeGeometries(g),
+  ));
   const O = new Group();
   G.forEach((g, i) => {
+    if (!g) {
+      return;
+    }
     const m = new Mesh(g, accessoryMaterials[i]);
     m.castShadow = i === 0;
+    m.renderOrder = i === 3 ? 6 : 0;
     m.frustumCulled = false;
     m.matrixAutoUpdate = false;
     O.add(m);

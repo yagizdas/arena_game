@@ -1,14 +1,15 @@
+import { nameToShout } from "../names.js";
 import { perRank } from "../scaling.js";
 
 export const bora = {
   name: "Bora",
   role: "Dövüşçü",
   about: "Kafasında NO AI yazıyor ama kendisi robot. O kafa bazen yerinde bile durmuyor.",
-  hp: 690,
-  hpl: 107,
-  ad: 60,
-  adl: 3.4,
-  ar: 34,
+  hp: 780,
+  hpl: 116,
+  ad: 63,
+  adl: 3.7,
+  ar: 38,
   as: 0.66,
   range: 2,
   ms: 4.65,
@@ -43,66 +44,77 @@ export const bora = {
     }
   },
   meterOf: (me) => me.heat || 0,
-  wait: (me) => (me.heat || 0) > 78 && !me.roll,
+  wait: (me) => (me.heat || 0) > 78 && !me.roll && !me.charge,
   q: {
-    n: "Fan Arızası",
+    n: "Şarj Isırığı",
+    clip: "isir",
     i: "cone",
-    ic: "ates",
-    heat: 28,
-    range: 3.6,
-    cd: [6.5, 6, 5.5, 5],
-    ind: {
-      t: "cone",
-      len: 3.8,
-      h: 0.7,
-    },
-    d: "Bir buçuk saniye önüne alev üfler. Isısı ellinin üstündeyse daha çok yakar.",
-    say: "Fan ses yapıyor.",
+    ic: "nabiz",
+    heat: 16,
+    range: 2.6,
+    cd: [8, 7.3, 6.6, 6],
+    ind: { t: "pick", len: 2.6 },
+    d: "Yanındakini ısırıp pilini emer: hasar verir, canını doldurur. Isırırken adını uzata uzata bağırır. Minyon ve bosslara çok daha sert.",
+    say: "Şarjım bitiyordu.",
     use: "near",
     farm: 1,
     go: (game, me, rank, x, z) => {
-      const h = me.heat >= 50 ? 1.3 : 1;
-      for (let s = 0; s < 4; s++) {
-        game.later(0.05 + s * 0.38, () => {
-          if (me.dead || game.has(me, "stun")) {
-            return;
-          }
-          const y = s ? me.yaw : Math.atan2(x - me.x, z - me.z);
-          game.fx("alev", me.x + Math.sin(y) * 2.2, me.z + Math.cos(y) * 2.2, 1.5);
-          game.cone(
-            me,
-            me.x + Math.sin(y),
-            me.z + Math.cos(y),
-            3.8,
-            0.7,
-            (perRank(rank, 28, 15) + me.st.ap * 0.16 + me.st.ad * 0.12) * h,
-          );
-        });
+      const o = game.pick(me, x, z, 3.1);
+      if (!o) {
+        return false;
       }
+      const hot = me.heat >= 50 ? 1.25 : 1;
+      const big = o.kind !== "c";
+      me.yaw = Math.atan2(o.x - me.x, o.z - me.z);
+      game.ev.push(["isim", Math.round(o.x * 10) / 10, Math.round(o.z * 10) / 10, nameToShout(o)]);
+      game.later(0.16, () => {
+        if (me.dead || o.hp <= 0) {
+          return;
+        }
+        game.fx("isirik", o.x, o.z, 1.3);
+        game.strike(
+          me,
+          o,
+          big
+            ? perRank(rank, 260, 130) + me.st.ap * 0.4
+            : (perRank(rank, 72, 38) + me.st.ap * 0.5 + me.st.hp * 0.035) * hot,
+          { slow: 0.2, slowT: 0.8 },
+        );
+        game.heal(
+          me,
+          me,
+          (perRank(rank, 62, 31) + me.st.ap * 0.45 + me.st.hp * 0.05) *
+            (o.kind === "m" ? 0.6 : 1) *
+            (me.hp < me.st.hp * 0.5 ? 1.35 : 1),
+        );
+      });
     },
   },
   w: {
-    n: "Firewall",
-    i: "shield",
-    ic: "duvar",
+    n: "Keleş, Case Hardened",
+    clip: "cek",
+    i: "dash",
+    ic: "keles",
     heat: 20,
-    range: 0,
-    cd: [11, 10, 9, 8],
-    ind: {
-      t: "self",
-      r: 1.4,
-    },
-    d: "Güvenlik duvarını açar: kalkan alır, hızlanır. Sıcaksa kalkan daha kalın.",
-    say: "Erişim engellendi.",
-    use: "fast",
-    go: (game, me, rank) => {
-      game.shield(
+    range: 9,
+    cd: [15, 14, 13, 12],
+    ind: { t: "cone", len: 8, h: 0.16 },
+    d: "Eline case hardened keleşi alıp tarayarak koşar. Koştukça hızlanır, hızlandıkça daha seri sıkar, mouse’la yön verirsin. Tekrar basınca kalan şarjörü boşaltır.",
+    say: "Rush B, durma!",
+    ai: (view) =>
+      !view.fleeing && view.f && view.d > 2 && view.d < 7 && view.odds > 0 && view.hp > 0.35 && view.f,
+    go: (game, me, rank, x, z) => {
+      game.charge(me, x, z, {
+        seconds: 3.6,
+        dmg: perRank(rank, 12, 6.5) + me.st.ad * 0.09 + me.st.ap * 0.06,
+      });
+      game.again(
         me,
-        me,
-        (perRank(rank, 60, 34) + me.st.hp * 0.04 + me.st.ap * 0.3) * (me.heat >= 50 ? 1.3 : 1),
-        3,
+        "w",
+        3.5,
+        (i, n) => game.emptyMagazine(me, i, n),
+        (g) => g.f && g.d < 4.5 && me.charge?.t > 1.4 && g.f,
       );
-      game.buff(me, "haste", 0.28, 2.2);
     },
   },
   e: {

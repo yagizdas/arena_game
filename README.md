@@ -37,12 +37,12 @@ npm run build    # kökteki index.html'i yeniden üretir
 src/
   index.html          sayfanın iskeleti (menü, oyun arayüzü, pencereler)
   main.js             başlangıç
-  styles/main.css     bütün stiller
+  styles/             main.css ana stiller, shop.css dükkân, scores.css skor ve maç geçmişi
   data/               sayılar ve metinler
     champions/        her karakter kendi dosyasında: can, yetenek, bekleme, söz
     items.js          eşyalar
     bosses.js         bosslar ve verdikleri güçler
-    arena.js          koridor, duvar, kule ölçüleri
+    arena.js          koridor, duvar, kule, çalı ve bekçi yerleri
     rules.js          seviye, XP, eşya satın alma kuralları
   engine/             oyunun kendisi. Ekran ve ses bilmez, Node'da da çalışır
     game.js           createGame: maç durumu ve temel yardımcılar
@@ -51,10 +51,14 @@ src/
     abilities.js      yeteneklerin kullandığı araçlar (koni, daire, mermi, atılma...)
     champions.js      stat, seviye, dükkan, yetenek basma
     attacks.js        düz vuruş, hedef seçme, karakterin her adımı
+    momentum.js       hızlanarak giden her şey: Berkay’ın sürüşü, Bora’nın keleşi
+    grounds.js        çalıda saklanma ve üsteki bekçi
     units.js          minyon, kule, çağrılan birim, boss
+    boss-moves.js     her bossun kendi büyük saldırısı
     bots.js           bot kararları
   render/             three.js ile çizim
-    actors/           karakterler, animasyonlar, bosslar
+    view.js           kameranın çapraz açısı, ekran yönünü sahaya çevirme
+    actors/           karakterler, animasyonlar, bosslar, bekçi
     effects/          mermi, patlama, yazı, yer işareti
     map/              PEPI Meydanı ve Yeditepe
     buildings/        kuleler ve ana binalar
@@ -74,6 +78,10 @@ tools/build.mjs       tek dosya üreten build
 **Yetenek dengelemek.** `src/data/champions/<ad>.js` dosyasını aç. `cd` bekleme süreleri, `range` menzil, `d` açıklama. Yeteneğin ne yaptığı `go(game, me, rank, x, z)` içinde. `perRank(rank, 60, 25)` birinci seviyede 60, her seviyede 25 fazla demek.
 
 **Eşya değiştirmek.** `src/data/items.js`. `cost` toplam fiyat, `from` tarif, `st` verdiği statlar.
+
+**Animasyon değiştirmek.** `src/render/actors/clips-skills.js`. Her satır bir an: saniye, eklemlerin açısı, geçiş türü. Yetenekteki `clip` buradaki adı gösterir. Elde tutulan şeyler `accessories-skills.js` içinde, ne zaman görünecekleri `rig-extras.js` içinde.
+
+**Eşya resmi değiştirmek.** `src/ui/item-art.js`, her eşya 64x64 bir SVG.
 
 **Müzik değiştirmek.** Dosyayı `assets/music/` içine koy, `src/audio/music.js` içinde `TRACKS`'e ekle ve `PLAYLISTS`'te saniyesini yaz. İlk liste PEPI Meydanı, ikincisi Yeditepe.
 

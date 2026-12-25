@@ -1,64 +1,82 @@
 import { perRank } from "../scaling.js";
 
+const CHEATS = [
+  ["/speed 2", (game, me) => game.buff(me, "haste", 0.3, 8)],
+  ["/lifesteal 24", (game, me) => game.buff(me, "hile", 1, 8)],
+  ["/aimbot on", (game, me) => game.buff(me, "as", 0.25, 8)],
+  ["/godmode", (game, me, rank) => game.shield(me, me, perRank(rank, 150, 110) + me.st.ad * 0.8, 6)],
+];
+
 export const kaan = {
   name: "Kaan",
-  role: "Büyücü",
-  about: "Game designer. Oyunu canlıda düzenliyor, yedeğini almadı.",
-  hp: 540,
-  hpl: 80,
-  ad: 52,
-  adl: 2.8,
-  ar: 23,
-  as: 0.65,
-  range: 5.6,
+  role: "Nişancı",
+  about: "Game designer. Vuruşlarını node node bağlıyor, sıkışınca hile yazıyor.",
+  hp: 555,
+  hpl: 85,
+  ad: 57,
+  adl: 3.2,
+  ar: 24,
+  as: 0.7,
+  range: 5.9,
   ms: 4.65,
   shot: "piksel",
-  apHit: 0.2,
-  ord: "qwe",
-  build: ["bayramlik", "kumanda", "kombi", "priz", "anne", "nazar"],
+  apHit: 0.1,
+  ord: "qew",
+  build: ["bayramlik", "matkap", "doner", "piyango", "maket", "anahtar"],
+  meter: "Combo",
+  meterOf: (me) => ((me.combo || 0) / 3) * 100,
+  // every fourth shot runs the whole graph: extra damage and a visible node
+  hit(game, me, target) {
+    me.combo = ((me.combo || 0) + 1) % 4;
+    if (me.combo) {
+      return 0;
+    }
+    game.ev.push(["node", me.id, "crit"]);
+    return 12 + me.lvl * 3.5 + me.st.ad * 0.3 + (target.kind === "c" ? (target.st.hp - target.hp) * 0.04 : 0);
+  },
   q: {
     n: "Nerf",
-    clip: "yaz",
+    clip: "node",
     i: "shot",
     ic: "asagi",
-    range: 9,
-    cd: [6.5, 6, 5.5, 5],
-    ind: {
-      t: "line",
-      len: 9,
-      w: 0.55,
-    },
-    d: "Koca bir nerf oku atar. Yiyen üç saniye daha az vurur, zırhı da düşer.",
+    range: 10,
+    cd: [7.5, 7, 6.5, 6],
+    ind: { t: "line", len: 10, w: 0.55 },
+    d: "Event’i ateşler: Nerf oku kablo gibi uzayıp hepsinin içinden geçer. Yiyen üç saniye daha az vurur, zırhı da düşer. Şampiyona değerse Kaan hızlanır.",
     say: "Çok güçlüydün, düzelttim.",
     use: "hit",
-    sp: 17,
+    sp: 20,
     farm: 1,
-    go: (game, me, rank, x, z) =>
+    go: (game, me, rank, x, z) => {
+      game.ev.push(["node", me.id, "nerf"]);
       game.shot(me, x, z, {
         k: "nerf",
-        sp: 17,
+        sp: 20,
         r: 0.6,
-        range: 9,
+        range: 10,
+        pierce: 1,
         weak: 0.25,
         weakT: 3,
         shred: 12,
-        dmg: perRank(rank, 68, 37) + me.st.ap * 0.6,
-        on: (o) => o.kind === "c" && game.fx("nerf", o.x, o.z, 1.2),
-      }),
+        dmg: perRank(rank, 60, 34) + me.st.ad * 0.75 + me.st.ap * 0.45,
+        on: (o) => {
+          if (o.kind === "c") {
+            game.fx("nerf", o.x, o.z, 1.2);
+            game.buff(me, "haste", 0.2, 1.5);
+          }
+        },
+      });
+    },
   },
   w: {
     n: "Buff",
-    clip: "yaz",
+    clip: "node",
     i: "up",
     ic: "yukari",
     range: 6.5,
-    cd: [14, 13, 12, 11],
-    ind: {
-      t: "pick",
-      len: 6.5,
-      ally: 1,
-    },
-    d: "Bir dostunu ya da kendini buff’lar: kalkan, hız, hızlı vuruş.",
+    cd: [15, 14, 13, 12],
+    ind: { t: "pick", len: 6.5, ally: 1 },
+    d: "Bir dostuna ya da kendine Set Attack Speed node’u bağlar: hızlı vuruş, kalkan, biraz hız.",
     say: "Bu karakter zayıf kalmıştı.",
     ai: (view) =>
       view.f &&
@@ -66,134 +84,56 @@ export const kaan = {
       (view.pals.find((o) => Math.hypot(o.x - view.c.x, o.z - view.c.z) < 6) || view.c),
     go: (game, me, rank, x, z) => {
       const o = game.ally(me, x, z, 6.5);
-      game.shield(me, o, perRank(rank, 60, 34) + me.st.ap * 0.45, 4);
-      game.buff(o, "as", 0.2 + rank * 0.06, 4);
-      game.buff(o, "haste", 0.2, 3);
+      game.ev.push(["node", me.id, "buff"]);
+      game.shield(me, o, perRank(rank, 50, 28) + me.st.ad * 0.4 + me.st.ap * 0.4, 4);
+      game.buff(o, "as", 0.28 + rank * 0.07, 4.5);
+      game.buff(o, "haste", 0.14, 3);
       game.fx("buff", o.x, o.z, 1.6);
     },
   },
   e: {
     n: "Duvardan Geçme Bug’ı",
+    clip: "node",
     i: "dash",
     ic: "bocek",
     range: 5,
     cd: [16, 15, 14, 13],
-    ind: {
-      t: "line",
-      len: 5,
-      w: 0.5,
-      stop: 1,
-    },
-    d: "Işınlanır. Eski yerinde bir hata kalır, bir saniye sonra patlar.",
+    ind: { t: "line", len: 5, w: 0.5, stop: 1 },
+    d: "Set Actor Location. Işınlanır, eski yerinde kalan hata bir saniye sonra patlar. Sıradaki vuruşu combo’yu tamamlar.",
     say: "Bu bug değil, özellik.",
     use: "flee",
     go: (game, me, rank, x, z) => {
+      game.ev.push(["node", me.id, "bug"]);
       game.zone(me, me.x, me.z, {
         k: "glitch",
         r: 2,
         wait: 0.9,
-        dmg: perRank(rank, 60, 33) + me.st.ap * 0.5,
+        dmg: perRank(rank, 60, 33) + me.st.ad * 0.5 + me.st.ap * 0.4,
         slow: 0.4,
         slowT: 1.2,
       });
       game.blink(me, x, z, 5, "puf");
+      me.combo = 3;
+      me.atk = 0;
     },
   },
   r: {
-    n: "Canlı Yama",
-    clip: "yaz",
+    n: "/cheats",
+    clip: "hile",
     i: "star",
     ic: "kod",
-    range: 9,
+    range: 0,
     cd: [95, 80],
-    ind: {
-      t: "spot",
-      len: 9,
-      r: 4,
-    },
-    d: "Bir alanda konsolu açar, altı saniye boyunca oyuna rastgele yama atar: yerçekimi, boyut, FPS, T-pose, altın hilesi. Test etmedi.",
-    say: "Production’a atıyorum!",
-    use: "hit",
-    wait: 0.5,
-    go: (game, me, rank, x, z) => {
-      const s = game.aim(me, x, z, 9);
-      const d = perRank(rank, 42, 26) + me.st.ap * 0.2;
-
-      game.zone(me, s.x, s.z, {
-        k: "konsol",
-        r: 4,
-        wait: 0.4,
-        dur: 6,
-        dmg: 0,
-      });
-
-      const L = [
-        [
-          "yercekimi",
-          {
-            pop: 0.75,
-          },
-        ],
-        [
-          "kucult",
-          {
-            weak: 0.3,
-            weakT: 2.4,
-            slow: 0.25,
-            slowT: 2.4,
-            on: (o) => game.buff(o, "mini", 1, 2.4),
-          },
-        ],
-        [
-          "fps",
-          {
-            stun: 0.6,
-          },
-        ],
-        [
-          "tpose",
-          {
-            silence: 1.6,
-            on: (o) => game.buff(o, "tpose", 1, 1.6),
-          },
-        ],
-        [
-          "hizx2",
-          {
-            on: 0,
-          },
-        ],
-        [
-          "para",
-          {
-            on: 0,
-          },
-        ],
-      ].sort(() => game.rnd() - 0.5);
-
-      L.forEach(([k, m], q) =>
-        game.later(0.6 + q, () => {
-          if (me.dead) {
-            return;
-          }
-          game.circle(me, s.x, s.z, 4, d, {
-            ...m,
-            on: m.on || undefined,
-            k: "yama",
-          });
-          game.fx(k, s.x, s.z, 3.6);
-          if (k === "hizx2") {
-            [me, ...game.pals(me, 12)].forEach((o) => {
-              game.buff(o, "haste", 0.35, 2.5);
-              game.buff(o, "as", 0.3, 2.5);
-            });
-          }
-          if (k === "para") {
-            [me, ...game.pals(me, 12)].forEach((o) => {
-              o.gold += 45;
-              o.earned += 45;
-              game.ev.push(["gold", o.slot, o.id, 45]);
-            });
+    ind: { t: "self", r: 2 },
+    d: "Konsolu açıp hile yazar. /speed: hız. /lifesteal: can çalma ve menzil. /aimbot: çok hızlı vuruş. /godmode: kalkan. Hepsi arka arkaya açılır, sekiz saniye sürer.",
+    use: "fight",
+    ai: (view) => view.f && view.d < 7.5 && view.odds > -0.6 && view.hp > 0.2 && !view.fleeing && view.f,
+    go: (game, me, rank) => {
+      CHEATS.forEach(([text, run], i) =>
+        game.later(0.1 + i * 0.28, () => {
+          if (!me.dead) {
+            game.ev.push(["cheat", me.id, text]);
+            run(game, me, rank);
           }
         }),
       );

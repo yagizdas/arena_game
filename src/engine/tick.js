@@ -167,6 +167,9 @@ export function installTick(sim) {
       }
     }
 
+    sim.updateBushes();
+    sim.stepGuards(dt);
+
     for (const h of [...game.ents]) {
       if (h.kind === "c") {
         stepChampion(h, dt);
@@ -186,7 +189,9 @@ export function installTick(sim) {
       }
     }
 
-    const M = game.ents.filter((h) => isAlive(h) && !isStructure(h) && !h.dash && !h.roll);
+    const M = game.ents.filter(
+      (h) => isAlive(h) && !isStructure(h) && !h.dash && !h.roll && !h.rush && !h.exam,
+    );
 
     for (let h = 0; h < M.length; h++) {
       for (let m = h + 1; m < M.length; m++) {
@@ -528,6 +533,44 @@ export function installTick(sim) {
       if (h.wall) {
         if (h.t > h.end) {
           h.dead = 1;
+        }
+        continue;
+      }
+      if (h.link) {
+        const [from, to] = [h.src, h.link];
+        const length = distance(from, to);
+        if (h.t > h.end || !isAlive(from) || !isAlive(to) || length > h.reach) {
+          h.dead = 1;
+          h.snap?.();
+          continue;
+        }
+        h.x = (from.x + to.x) / 2;
+        h.z = (from.z + to.z) / 2;
+        h.r = Math.max(0.3, length / 2);
+        h.yaw = Math.atan2(to.x - from.x, to.z - from.z);
+        if (h.t >= h.next) {
+          h.next += h.every;
+          h.pulse();
+        }
+        continue;
+      }
+      if (h.line) {
+        if (h.t > h.end) {
+          h.dead = 1;
+        } else if (h.t > h.wait) {
+          const dx = Math.sin(h.yaw) * h.r;
+          const dz = Math.cos(h.yaw) * h.r;
+          for (const S of game.foes(h, h.r + 1)) {
+            if (
+              distanceToPath(S, h.x - dx, h.z - dz, h.x + dx, h.z + dz) < h.w + 0.35 &&
+              (h.touched.get(S) || 0) < game.t
+            ) {
+              const again = h.touched.has(S);
+              h.touched.set(S, game.t + h.every);
+              game.fx(h.k + "!", S.x, S.z, 0.8);
+              strike(h.src, S, h.dmg * (again ? 0.35 : 1), h);
+            }
+          }
         }
         continue;
       }

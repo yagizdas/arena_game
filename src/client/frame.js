@@ -9,9 +9,10 @@ import { drawIndicators, nearestTarget, unitAt } from "./targeting.js";
 import { REDUCED_MOTION, rootEl } from "../core/dom.js";
 import { clamp } from "../core/math.js";
 import { now } from "../core/time.js";
-import { ARENA, WALL_SEGMENTS } from "../data/arena.js";
+import { ARENA, WALL_SEGMENTS, bushAt } from "../data/arena.js";
 import { CHAMPIONS } from "../data/champions/index.js";
 import { environment } from "../render/environment.js";
+import { VIEW, screenToWorld } from "../render/view.js";
 import { drawingBoard } from "../ui/drawing-board.js";
 import { drawPenStroke } from "../ui/pen-spells.js";
 
@@ -32,9 +33,10 @@ function updatePlayerInput(match, me, dt) {
   if (joystick.on && me && now2 - joystick.sent > 95 && Math.hypot(joystick.x, joystick.y) > 0.22) {
     joystick.sent = now2;
     const s = Math.hypot(joystick.x, joystick.y);
-    const o = me.x + (joystick.x / s) * 3;
+    const [dirX, dirZ] = screenToWorld(joystick.x / s, joystick.y / s);
+    const o = me.x + dirX * 3;
     const a = (d, u) => WALL_SEGMENTS.every(([w, F]) => d < w - u || d > F + u);
-    let c = me.z + (joystick.y / s) * 3;
+    let c = me.z + dirZ * 3;
     const r = me.z < ARENA.WZ;
     const B = c < ARENA.WZ;
     if (!(a(o, 0.2) && a(me.x, 0.3)) && (r !== B || Math.abs(c - ARENA.WZ) < ARENA.WT + 0.56)) {
@@ -88,18 +90,12 @@ function updatePlayerInput(match, me, dt) {
     !app.hud.shopOpen()
   ) {
     const o = 27 * dt;
-    if (pointer.x < 22) {
-      match.cx -= o;
-    }
-    if (pointer.x > app.viewWidth - 22) {
-      match.cx += o;
-    }
-    if (pointer.y < 22) {
-      match.cz -= o;
-    }
-    if (pointer.y > app.viewHeight - 22) {
-      match.cz += o;
-    }
+    const [panX, panZ] = screenToWorld(
+      (pointer.x > app.viewWidth - 22) - (pointer.x < 22),
+      (pointer.y > app.viewHeight - 22) - (pointer.y < 22),
+    );
+    match.cx += panX * o;
+    match.cz += panZ * o;
   }
 }
 
@@ -195,7 +191,8 @@ export function frame(time) {
   if (shake > 0.004) {
     const c = app.stage.cam;
     const r = match2.t * 61;
-    c.position.x += Math.sin(r) * shake * 0.5;
+    c.position.x += Math.sin(r) * shake * 0.5 * VIEW.cos;
+    c.position.z += Math.sin(r) * shake * 0.5 * VIEW.sin;
     c.position.y += Math.sin(r * 1.37 + 1) * shake * 0.4;
     c.updateMatrixWorld();
   }
@@ -214,6 +211,7 @@ export function frame(time) {
       z: match2.fz,
     },
     units.filter((c) => c.kind !== "t" && c.kind !== "n"),
+    me && me.hp > 0 ? bushAt(me.x, me.z) : -1,
   );
 
   drawIndicators(match2, me, dt);
@@ -250,17 +248,14 @@ export function frame(time) {
 
   if ((minimapIn -= dt) <= 0) {
     minimapIn = 0.066;
-    const c = screenToGround(0, app.viewHeight * (app.portrait ? 0.25 : 0.02));
-    const r = screenToGround(app.viewWidth, app.viewHeight * (app.portrait ? 0.25 : 0.02));
-    const B = screenToGround(app.viewWidth / 2, app.viewHeight);
-    if (c && r && B) {
-      const l = (r.x - c.x) * 0.44;
-      app.hud.drawMap(units, {
-        x0: match2.cx - l,
-        x1: match2.cx + l,
-        z0: c.z,
-        z1: B.z,
-      });
+    const corners = [
+      [0, 0.02],
+      [1, 0.02],
+      [1, 1],
+      [0, 1],
+    ].map(([x, y]) => screenToGround(x * app.viewWidth, y * app.viewHeight, true));
+    if (corners.every(Boolean)) {
+      app.hud.drawMap(units, corners);
     }
   }
 }

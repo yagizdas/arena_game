@@ -37,7 +37,6 @@ import {
   P_legB,
   P_offsetZ,
   P_pitch,
-  P_pivot,
   P_roll,
   P_shoulderA,
   P_shoulderB,
@@ -47,7 +46,9 @@ import {
   P_squash,
   P_yaw,
 } from "./pose.js";
+import { drawExtras } from "./rig-extras.js";
 import { RIG_DATA } from "./rig-data.js";
+import { STATE } from "./state-flags.js";
 import { box, paintGeometry, place } from "../map/geometry.js";
 
 const rigCache = {};
@@ -334,15 +335,15 @@ const createRigMaterial = (texture, uniforms) => {
     s.fragmentShader = s.fragmentShader
       .replace(
         "#include <common>",
-        "#include <common>\nvarying vec4 vRc;uniform vec4 uFx;uniform vec3 uTint;",
+        "#include <common>\nvarying vec4 vRc;uniform vec4 uFx;uniform vec3 uTint;uniform vec4 uMood;uniform vec4 uGlow;",
       )
       .replace(
         "#include <map_fragment>",
-        "vec3 rTx=texture2D(map,vMapUv).rgb;diffuseColor.rgb=rTx*pow(vRc.rgb,vec3(2.2));",
+        "vec3 rTx=texture2D(map,vMapUv).rgb;diffuseColor.rgb=rTx*pow(vRc.rgb,vec3(2.2));{float lum=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(diffuseColor.rgb,uMood.rgb*(lum*1.5+.05),uMood.a);}",
       )
       .replace(
         "#include <emissivemap_fragment>",
-        "totalEmissiveRadiance+=diffuseColor.rgb*(.17+1.9*step(.97,vRc.a));{float rf=pow(1.-abs(normalize(vNormal).z),3.);totalEmissiveRadiance+=uTint*rf*.11+vec3(1.,.7,.2)*uFx.z*(.12+rf*.9)+vec3(.35,.6,1.)*uFx.w*(.1+rf*.7);}totalEmissiveRadiance+=vec3(1.,.55,.4)*uFx.y*.55;diffuseColor.a=uFx.x;",
+        "totalEmissiveRadiance+=diffuseColor.rgb*(.17+1.9*step(.97,vRc.a));{float rf=pow(1.-abs(normalize(vNormal).z),3.);totalEmissiveRadiance+=uTint*rf*.11+vec3(1.,.7,.2)*uFx.z*(.12+rf*.9)+vec3(.35,.6,1.)*uFx.w*(.1+rf*.7)+uGlow.rgb*uGlow.a*(.1+rf*1.5);}totalEmissiveRadiance+=vec3(1.,.55,.4)*uFx.y*.55;diffuseColor.a=uFx.x;",
       );
   };
   m.customProgramCacheKey = () => "pepirig";
@@ -388,7 +389,7 @@ export const tmpVec = new Vector3();
 export const tmpScale = new Vector3();
 const ZERO_SCALE = new Matrix4().makeScale(0, 0, 0);
 
-const composeBone = (out, parent, pivot, x, y, z, scaleY = 1) => {
+export const composeBone = (out, parent, pivot, x, y, z, scaleY = 1) => {
   tmpEulerB.set(x, y, z);
   tmpMatA.makeRotationFromEuler(tmpEulerB);
   if (scaleY !== 1) {
@@ -417,6 +418,14 @@ export function createRig(scene, champ) {
     },
     uTint: {
       value: new Color(),
+    },
+    // recolours the whole body: rgb and how much
+    uMood: {
+      value: new Vector4(0, 0, 0, 0),
+    },
+    // light around the edges: rgb and strength
+    uGlow: {
+      value: new Vector4(0, 0, 0, 0),
     },
   };
   const m = createRigMaterial(R.tex, U);
@@ -452,7 +461,7 @@ export const disposeRig = (rig) => {
   }
 };
 
-const attachAccessory = (rig, name, matrix, visible = true) => {
+export const attachAccessory = (rig, name, matrix, visible = true) => {
   let o = rig.acc[name];
   if (!visible) {
     return void (o && (o.visible = false));
@@ -464,11 +473,26 @@ const attachAccessory = (rig, name, matrix, visible = true) => {
   return o;
 };
 
+/** A damped spring per joint: stiff enough to hit the pose, loose enough to follow through. */
+export const spring = (rig, name, target, dt, stiffness, damping) => {
+  const store = (rig.springs ||= {});
+  const s = (store[name] ||= [target, 0]);
+  let left = Math.min(dt, 0.05);
+  while (left > 0) {
+    const h = Math.min(left, 1 / 120);
+    s[1] += ((target - s[0]) * stiffness - s[1] * damping) * h;
+    s[0] += s[1] * h;
+    left -= h;
+  }
+  return s[0];
+};
+
 // drive the 12 joints from the shared pose vector
 export function drawRig(rig, actor, root, dt) {
   const y = actor.P;
   const B = rig.U.uB.value;
   const fl = actor.flags | 0;
+  const f2 = actor.fx2 | 0;
   const k = actor.champ;
   const dead = !!actor.D || !!actor.ghosted;
   const form = !dead && !!(fl & 16384);
@@ -491,12 +515,24 @@ export function drawRig(rig, actor, root, dt) {
   const rec = actor.rec || 0;
 
   if (seat && !dead) {
-    tmpEuler.set(y[P_pitch] * 0.5 + y[P_spinePitch] * 0.12, actor.yaw + y[P_yaw], y[P_roll] * 0.3);
+    // the chair rocks on its own springs: back on the throttle, into every bend, up on one wheel at full speed
+    const rush = f2 & STATE.rush ? 1 : 0;
+    const slide = f2 & STATE.driftLeft ? 1 : f2 & STATE.driftRight ? -1 : 0;
+    const lean = spring(rig, "lean", -(actor.turn || 0) * 0.3 * w - slide * 0.34, dt, 150, 13);
+    const lift = spring(rig, "lift", -(actor.accel || 0) * 0.28 - rush * (slide ? 0.12 : 0.42), dt, 120, 11);
+    tmpEuler.set(
+      y[P_pitch] * 0.5 + y[P_spinePitch] * 0.12 + lift,
+      actor.yaw + y[P_yaw],
+      y[P_roll] * 0.3 + lean,
+    );
     tmpQuat.setFromEuler(tmpEuler);
     M0.compose(
       tmpVec.set(
         actor.x + Math.sin(actor.yaw) * y[P_offsetZ] * actor.s,
-        actor.y + (y[P_pivot] ? 0 : 0) + Math.abs(Math.sin(rig.t * 17)) * 0.03 * w,
+        actor.y +
+          Math.abs(Math.sin(rig.t * 17)) * 0.03 * w +
+          Math.max(0, -lift) * 0.32 * actor.s +
+          Math.abs(lean) * 0.22 * actor.s,
         actor.z + Math.cos(actor.yaw) * y[P_offsetZ] * actor.s,
       ),
       tmpQuat,
@@ -619,7 +655,56 @@ export function drawRig(rig, actor, root, dt) {
     el = [0.6, 0.6];
   }
 
-  const T = composeBone(B[4], M0, BONE_PIVOTS[4], tx, ty, tz);
+  // Bora holds the rifle at the hip and shakes with every shot
+  if (!dead && f2 & STATE.rifle) {
+    const kick = Math.sin(rig.t * 62) * 0.05;
+    ap = [-0.72 + kick, -1.12 + kick];
+    ai_[0] = 0.25;
+    ai_[1] = 0.62;
+    ao = [0.1, 0.02];
+    el = [1.15, 0.55];
+    tx = 0.26 + kick * 0.6;
+    ty = -0.32;
+    hy = 0.3;
+    hx = -0.12;
+  }
+
+  // the doctor works behind the screen
+  if (!dead && f2 & STATE.examining && !act) {
+    const push = Math.sin(rig.t * 4.2);
+    ap = [-1.25 + push * 0.08, -0.55];
+    ai_[0] = 0.12;
+    el = [0.45 - push * 0.12, 1.3];
+    tx = 0.22 + push * 0.03;
+    hx = 0.1;
+    hz = Math.sin(rig.t * 1.7) * 0.1;
+  }
+
+  // everything above the hips follows with a little weight, so strikes overshoot and settle
+  if (!dead) {
+    tx = spring(rig, "tx", tx, dt, 900, 46);
+    ty = spring(rig, "ty", ty, dt, 900, 44);
+    tz = spring(rig, "tz", tz, dt, 620, 34);
+    hx = spring(rig, "hx", hx, dt, 420, 27);
+    hy = spring(rig, "hy", hy, dt, 420, 29);
+    hz = spring(rig, "hz", hz, dt, 340, 23);
+    for (const i of [0, 1]) {
+      ap[i] = spring(rig, "ap" + i, ap[i], dt, 760, 38);
+      ao[i] = spring(rig, "ao" + i, ao[i], dt, 520, 31);
+      ai_[i] = spring(rig, "ai" + i, ai_[i], dt, 620, 36);
+      el[i] = spring(rig, "el" + i, el[i], dt, 520, 30);
+    }
+  }
+
+  // hips turn against the shoulders and roll with the steps
+  const hip = (rig.hip ||= new Matrix4());
+  const sway = seat || kep ? 0 : (leg[0] - leg[1]) * 0.5;
+  composeBone(hip, M0, BONE_PIVOTS[1], 0, -ty * 0.3 + sway * 0.24, sway * 0.05);
+  if (!seat && !kep) {
+    B[1].copy(hip);
+  }
+
+  const T = composeBone(B[4], M0, BONE_PIVOTS[4], tx, ty - sway * 0.12, tz);
   composeBone(B[5], T, BONE_PIVOTS[5], hx, hy, hz);
 
   for (const i of [0, 1]) {
@@ -634,7 +719,7 @@ export function drawRig(rig, actor, root, dt) {
     } else {
       composeBone(
         B[b],
-        M0,
+        hip,
         BONE_PIVOTS[b],
         -leg[i] + kn[i] * 0.3,
         0,
@@ -684,6 +769,8 @@ export function drawRig(rig, actor, root, dt) {
       rig.head.M.visible = false;
     }
   }
+
+  drawExtras(rig, actor, { M0, dt, dead, form, w, act, hidden: !!(fl & 262144) });
 
   const F = rig.U.uFx.value;
   const gone = fl & 262144 && !dead;
@@ -810,4 +897,3 @@ export function drawRig(rig, actor, root, dt) {
     }
   }
 }
-// ---------- pepi kapak canavarları ve çağrılanlar ----------

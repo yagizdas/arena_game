@@ -1,0 +1,202 @@
+/* Skor tablosu, maç sonu ve maç geçmişi */
+#endboard,
+#board,
+.tables {
+  overflow-x: auto;
+}
+.score td {
+  padding: 6px 9px;
+  vertical-align: middle;
+}
+.score th:first-child {
+  min-width: 190px;
+}
+.score .kda {
+  font-weight: 700;
+}
+td.its {
+  min-width: 192px;
+}
+.facelvl {
+  position: relative;
+  flex: none;
+  display: grid;
+}
+.who .facelvl .pf {
+  width: 38px;
+  height: 38px;
+}
+.facelvl em {
+  position: absolute;
+  right: -5px;
+  bottom: -4px;
+  min-width: 19px;
+  height: 19px;
+  border-radius: 99px;
+  background: var(--ink);
+  font: 800 12px/19px var(--text);
+  text-align: center;
+}
+.bar {
+  min-width: 104px;
+}
+.bar span {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.bar i {
+  display: block;
+  height: 7px;
+  margin-top: 3px;
+  border-radius: 9px;
+  background: linear-gradient(90deg, var(--c) var(--p), #ffeacb24 var(--p));
+}
+.deal {
+  --c: #ff5a48;
+}
+.take {
+  --c: #b8a690;
+}
+.tower {
+  --c: #ffd35c;
+}
+.heal {
+  --c: #6fd06a;
+}
+.mvp {
+  margin-left: 4px;
+  padding: 2px 9px 3px;
+  border-radius: 99px;
+  background: var(--gold);
+  color: var(--ink);
+  font: 900 13px/1.2 var(--text);
+}
+#history {
+  z-index: 25;
+  width: min(1060px, 100vw - 28px);
+}
+#hislist {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+#hislist details {
+  border-radius: 20px;
+  background: #ffeacb12;
+}
+#hislist summary {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 16px 10px 12px;
+  border-radius: 20px;
+  cursor: pointer;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+#hislist summary::-webkit-details-marker {
+  display: none;
+}
+#hislist summary:hover {
+  background: #ffeacb1f;
+}
+#hislist summary > .pf {
+  width: 52px;
+  height: 52px;
+  flex: none;
+  box-shadow: 0 0 0 3px var(--r);
+}
+summary.won {
+  --r: #6fd06a;
+}
+summary.lost {
+  --r: #ff5a48;
+}
+#hislist summary b,
+#hislist summary small {
+  display: block;
+  line-height: 1.2;
+}
+#hislist summary b {
+  font-size: 18px;
+}
+#hislist summary small {
+  color: #ffeacbb8;
+  font-size: 14px;
+}
+#hislist .res {
+  width: 128px;
+}
+#hislist .res b {
+  color: var(--r);
+}
+#hislist .kda {
+  min-width: 84px;
+}
+#hislist .its {
+  white-space: nowrap;
+}
+#hislist .teams {
+  display: grid;
+  gap: 3px;
+  margin-left: auto;
+}
+#hislist .teams > span {
+  display: flex;
+  gap: 3px;
+}
+#hislist .teams .pf {
+  width: 24px;
+  height: 24px;
+  box-shadow: 0 0 0 1.5px var(--team);
+}
+#hislist time {
+  min-width: 104px;
+  text-align: right;
+  color: #ffeacbb8;
+  font-size: 14px;
+}
+.tables {
+  padding: 0 14px 14px;
+}
+@media (max-width: 820px) {
+  #hislist summary {
+    flex-wrap: wrap;
+    gap: 10px 12px;
+  }
+  #hislist .teams {
+    margin-left: 0;
+  }
+  #hislist time {
+    margin-left: auto;
+  }
+  .score th:first-child {
+    min-width: 150px;
+  }
+}
+.tall .score th:nth-child(n + 5),
+.tall .score td:nth-child(n + 5) {
+  display: none;
+}
+.tall .score th:first-child {
+  min-width: 0;
+}
+.tall #hislist .teams {
+  display: none;
+}
+.its {
+  white-space: nowrap;
+}
+.mini:has(.art),
+#hud .item:has(.art) {
+  background: #d9b98c;
+}
+.tall .score th:nth-child(3),
+.tall .score td:nth-child(3) {
+  display: none;
+}
+.tall .score td:nth-child(4) {
+  min-width: 84px;
+}

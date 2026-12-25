@@ -2,7 +2,7 @@ import { $, createEl, setProp, toggleClass } from "../core/dom.js";
 import { CHAMPIONS } from "../data/champions/index.js";
 import { ITEMS } from "../data/items.js";
 import { purchaseError, quotePurchase } from "../data/rules.js";
-import { canShop, formatNumber, getItem, itemIconHtml, itemId, itemStatsHtml } from "./format.js";
+import { canShop, formatNumber, getItem, itemGroup, itemIconHtml, itemId, itemStatsHtml } from "./format.js";
 
 export function installShop(ui) {
   const { act, hud, showTip } = ui;
@@ -11,54 +11,88 @@ export function installShop(ui) {
   const wareEl = $("#ware");
   const wareButtons = [];
 
+  const GROUPS = [
+    ["", "Hepsi"],
+    ["vurus", "Vuruş"],
+    ["buyu", "Yetenek"],
+    ["can", "Can ve zırh"],
+    ["hiz", "Ayakkabı ve yemek"],
+  ];
+  let group = "";
+
+  const wareButton = (id, order) => {
+    const button = createEl("button", `ware g-${itemGroup(ITEMS[id])}`);
+    button.type = "button";
+    const picture = createEl("i", "goods");
+    picture.innerHTML = itemIconHtml(ITEMS[id]);
+    if (order) {
+      picture.append(createEl("em", "", order));
+    }
+    button.append(picture, createEl("span", "", ITEMS[id].n), createEl("small"));
+    button.addEventListener("click", () => {
+      ui.selectedItem = id;
+      ui.shopKey = "";
+    });
+    button.addEventListener("dblclick", () => act({ c: "buy", id }));
+    button.addEventListener("contextmenu", (event) => {
+      event.preventDefault();
+      act({ c: "buy", id });
+    });
+    wareButtons.push([id, button]);
+    return button;
+  };
+
   const buildShelf = () => {
     shelfEl.replaceChildren();
     wareButtons.length = 0;
-    const P = Object.keys(ITEMS);
-    const ie = CHAMPIONS[ui.info.roster[ui.mySlot].champ].build.filter(
-      (he, le, De) => Object.hasOwn(ITEMS, he) && De.indexOf(he) === le,
-    );
-    for (const [he, le] of [
-      ["Sana önerilen, sırayla", ie],
-      ["Parçalar", P.filter((De) => !ITEMS[De].from)],
-      ["Bitmiş eşyalar", P.filter((De) => ITEMS[De].from)],
-    ]) {
-      shelfEl.append(createEl("h3", "", he));
-      const De = createEl("div", "grid");
-      shelfEl.append(De);
-      for (const Re of le) {
-        const Ve = createEl("button", "ware");
-        Ve.type = "button";
-        Ve.innerHTML = itemIconHtml(ITEMS[Re]);
-        Ve.append(createEl("span", "", ITEMS[Re].n), createEl("small"));
-        Ve.addEventListener("click", () => {
-          ui.selectedItem = Re;
-          ui.shopKey = "";
-        });
-        Ve.addEventListener("dblclick", () =>
-          act({
-            c: "buy",
-            id: Re,
-          }),
-        );
-        Ve.addEventListener("contextmenu", (et) => {
-          et.preventDefault();
-          act({
-            c: "buy",
-            id: Re,
-          });
-        });
-        De.append(Ve);
-        wareButtons.push([Re, Ve]);
+    const all = Object.keys(ITEMS);
+    const champ = CHAMPIONS[ui.info.roster[ui.mySlot].champ];
+    const build = champ.build.filter((id, i, list) => Object.hasOwn(ITEMS, id) && list.indexOf(id) === i);
+    const filters = createEl("div", "filters");
+    const sections = [];
+    const applyFilter = () => {
+      for (const button of filters.children) {
+        button.setAttribute("aria-pressed", button.dataset.g === group);
       }
+      for (const [id, button] of wareButtons) {
+        button.hidden = !!group && itemGroup(ITEMS[id]) !== group;
+      }
+      for (const section of sections) {
+        section.hidden = ![...section.querySelectorAll(".ware")].some((button) => !button.hidden);
+      }
+    };
+    for (const [key, label] of GROUPS) {
+      const button = createEl("button", `f-${key}`, label);
+      button.type = "button";
+      button.dataset.g = key;
+      button.addEventListener("click", () => {
+        group = key;
+        applyFilter();
+      });
+      filters.append(button);
     }
+    shelfEl.append(filters);
+    for (const [title, ids, kind] of [
+      [`${champ.name} için, sırayla`, build, "rec"],
+      ["Bitmiş eşyalar", all.filter((id) => ITEMS[id].from), "done"],
+      ["Parçalar", all.filter((id) => !ITEMS[id].from), "parts"],
+    ]) {
+      const section = createEl("section", kind);
+      const grid = createEl("div", "grid");
+      grid.append(...ids.map((id, i) => wareButton(id, kind === "rec" ? i + 1 : 0)));
+      section.append(createEl("h3", "", title), grid);
+      sections.push(section);
+      shelfEl.append(section);
+    }
+    applyFilter();
   };
 
   const smallWare = (P, ie) => {
-    const he = createEl("button", "ware sm");
+    const he = createEl("button", `ware sm g-${itemGroup(ITEMS[P])}`);
     he.type = "button";
-    he.innerHTML = itemIconHtml(ITEMS[P]);
-    he.append(createEl("span", "", ITEMS[P].n));
+    const picture = createEl("i", "goods");
+    picture.innerHTML = itemIconHtml(ITEMS[P]);
+    he.append(picture, createEl("span", "", ITEMS[P].n));
     toggleClass(he, "own", ie);
     he.addEventListener("click", () => {
       ui.selectedItem = P;
@@ -111,9 +145,12 @@ export function installShop(ui) {
     const De = ITEMS[ui.selectedItem];
     const { cost: Re } = quotePurchase(ui.selectedItem, ie);
     wareEl.replaceChildren();
-    const Ve = createEl("div", "head");
-    Ve.innerHTML = itemIconHtml(De);
-    Ve.append(createEl("h3", "", De.n));
+    const Ve = createEl("div", `head g-${itemGroup(De)}`);
+    const picture = createEl("i", "goods");
+    picture.innerHTML = itemIconHtml(De);
+    const title = createEl("div");
+    title.append(createEl("h3", "", De.n), createEl("b", "price", `${formatNumber(De.cost)} altın`));
+    Ve.append(picture, title);
     wareEl.append(Ve);
     const et = createEl("ul");
 

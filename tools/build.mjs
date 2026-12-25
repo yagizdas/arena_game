@@ -41,7 +41,7 @@ const bundle = async (entry, { debug = false, sourcemap = false } = {}) => {
 const buildPage = async (options) => {
   const [page, styles, script] = await Promise.all([
     readFile(`${root}/src/index.html`, "utf8"),
-    bundle("src/styles/main.css", options),
+    bundle("src/styles/index.css", options),
     bundle("src/main.js", options),
   ]);
   return page

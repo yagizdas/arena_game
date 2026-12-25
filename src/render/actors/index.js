@@ -24,6 +24,7 @@ import { installAnimation } from "./animate.js";
 import { disposeRig, loadRigs } from "./champion-rig.js";
 import { CLIPS, EMOTES } from "./clips.js";
 import { createCreatures } from "./creatures.js";
+import { createGuards } from "./guards.js";
 import { createDeathProps } from "./death-props.js";
 import { installDeath } from "./death.js";
 import { installDrawing } from "./draw.js";
@@ -204,6 +205,7 @@ varying vec4 vTnt;varying vec4 vFx;`,
 
   let disposed = false;
   const creatures = createCreatures(scene);
+  const guards = createGuards(scene);
   const activeRigs = new Set();
   cast.frameNumber = 0;
   const deathGeometries = createDeathProps();
@@ -389,6 +391,7 @@ varying vec4 vTnt;varying vec4 vFx;`,
     FIGURES,
     instances,
     creatures,
+    guards,
     activeRigs,
     deathProps,
     addDeathProp,
@@ -470,10 +473,10 @@ varying vec4 vTnt;varying vec4 vFx;`,
     },
     height: (f) => {
       if (f.kind === "b") {
-        return 4.1;
+        return 5.4;
       }
       if (f.kind === "j") {
-        return 3.5;
+        return 3.7;
       }
       if (f.kind === "s") {
         return f.big ? 2.5 : 1.6;
@@ -510,6 +513,7 @@ varying vec4 vTnt;varying vec4 vFx;`,
           instances[f].dispose();
         }
         creatures.dispose();
+        guards.dispose();
         for (const f of activeRigs) {
           disposeRig(f);
         }

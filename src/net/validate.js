@@ -11,7 +11,7 @@ export const isRowList = (value, maxLength) =>
   value.length <= maxLength &&
   value.every(
     (t) =>
-      isFiniteNumber(t) || typeof t == "boolean" || t === null || (typeof t == "string" && t.length <= 32),
+      isFiniteNumber(t) || typeof t == "boolean" || t === null || (typeof t == "string" && t.length <= 64),
   );
 
 const isDrawing = (value) => typeof value == "string" && value.length <= 1500 && /^[0-9a-z;]*$/.test(value);
@@ -91,6 +91,7 @@ export function isValidSnapshot(snapshot, playerCount) {
       !isFiniteNumber(t.p) ||
       !isNumberList(t.cd, 6) ||
       !isNumberList(t.cm, 4) ||
+      !isNumberList(t.dm, 4) ||
       !isFiniteNumber(t.rs) ||
       !isRowList(t.st, 12) ||
       !isFiniteNumber(t.rc)

@@ -29,8 +29,13 @@ export const GROUND_FRAGMENT = `uniform float time;varying vec2 q;varying vec4 a
       float e=1.-pow(1.-g,2.6),w=.16*(1.-g)+.01;k=smoothstep(w,0.,abs(r-e*.9))*(1.-g);k=max(k,smoothstep(e,e*.2,r)*(1.-g)*(1.-g)*.45);k*=.8+.35*vn(vec2(an*6.,s+r*4.));
     }else if(K<3.5){                                        // soft glow that follows a missile
       k=smoothstep(1.,.1,r);k=k*k*.55;k=max(k,ln(r,.72,.05)*.65);col=t.rgb;
-    }else{                                                  // wet or burnt mark that fades
+    }else if(K<4.5){                                        // wet or burnt mark that fades
       float e=.8+.4*(vn(vec2(abs(an)*2.+s,s*3.))-.5);k=smoothstep(e,e-.35,r)*(1.-g)*.5;
+    }else{                                                  // one long brush stroke, painted from the near end to the far end
+      float al=q.y*.5+.5,x=abs(q.x),e=.8+.22*(vn(vec2(al*11.+s,s))-.5),n=vn(vec2(q.x*8.+s,al*2.5)),tip=1.-.13*n;
+      k=smoothstep(e,e-.14,x)*smoothstep(0.,.025,al)*smoothstep(tip,tip-.03,al)*smoothstep(g+.01,g-.05,al)*(.6+.4*n);
+      float wet=smoothstep(.55,.62,vn(vec2(q.x*3.-s,al*16.)))*smoothstep(.45,.1,x);col=mix(col,vec3(1.),wet*.4);col=mix(col,t.rgb,smoothstep(e-.3,e-.12,x)*.75);
+      k=max(k,smoothstep(.03,0.,abs(al-g))*step(g,.99)*step(x,e));
     }
     gl_FragColor=vec4(col,clamp(k,0.,1.)*c.a);if(gl_FragColor.a<.004)discard;${TONEMAP_END_GLSL}`;
 

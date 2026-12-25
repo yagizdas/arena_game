@@ -202,6 +202,8 @@ export function initInput() {
     if (app.mode !== "game" || !app.match) {
       if (B === "Escape" && !$("#help").hidden) {
         toggleHelp(false);
+      } else if (B === "Escape") {
+        $("#history").hidden = true;
       }
       return;
     }

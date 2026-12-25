@@ -7,6 +7,7 @@ import {
   WALL_SEGMENTS,
   WALL_Z,
 } from "../data/arena.js";
+import { CHAMPIONS } from "../data/champions/index.js";
 
 export function installMovement(sim) {
   const { game, hasBuff, buffTotal, isMinion, isStructure } = sim;
@@ -107,9 +108,11 @@ export function installMovement(sim) {
     const O = S - unit.x;
     const Ae = N - unit.z;
     const Qe = Math.hypot(O, Ae);
-    const ae = moveSpeed(unit) * dt;
+    let ae = moveSpeed(unit) * dt;
 
-    if (Qe <= ae) {
+    if (unit.kind === "c" && CHAMPIONS[unit.champ].wheels && !unit.formn) {
+      ae = Math.max(0.01, sim.rollChair(unit, dt));
+    } else if (Qe <= ae) {
       unit.x = S;
       unit.z = N;
       unit.path.shift();
@@ -118,7 +121,7 @@ export function installMovement(sim) {
       unit.z += (Ae / Qe) * ae;
     }
 
-    if (Qe > 0.01) {
+    if (Qe > 0.01 && !unit.speed) {
       unit.yaw = Math.atan2(O, Ae);
     }
 

@@ -193,15 +193,7 @@ export function installUnits(sim) {
     if (monster.tgt) {
       if (monster.kind === "b" && (monster.slam = (monster.slam ?? 5) - dt) <= 0) {
         monster.slam = 6;
-        game.zone(monster, monster.tgt.x, monster.tgt.z, {
-          r: 3,
-          wait: 1,
-          dmg: 190 + game.t * 0.15,
-          stun: 0.7,
-          k: "koca",
-          big: 1,
-        });
-        monster.cseq = (monster.cseq || 0) + 1;
+        sim.bossMove(monster);
       }
       return attackTarget(monster, monster.tgt, dt);
     }

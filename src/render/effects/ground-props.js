@@ -14,6 +14,38 @@ import { PROJECTILE_MODELS } from "./projectiles.js";
 import { extrude, layFlat, paint, polygon } from "./shape-kit.js";
 
 export const GROUND_PROPS = {
+  hortum: () => paint(new CylinderGeometry(0.055, 0.055, 1, 7).rotateX(HALF_PI), "#bfeaf4"),
+  damlacik: () => [paint(new IcosahedronGeometry(0.11, 1), "#ffd76a"), "still", 1],
+  // wet cement with the empty sack left beside it
+  beton: () =>
+    mergeGeometries([
+      paint(new BoxGeometry(0.8, 0.12, 0.5).rotateY(0.5).translate(1.7, 0.1, 0.9), "#cdc0a8"),
+      paint(new BoxGeometry(0.82, 0.04, 0.16).rotateY(0.5).translate(1.7, 0.17, 0.9), "#d8472c"),
+      ...[0, 1, 2, 3, 4, 5].map((i) =>
+        paint(
+          new IcosahedronGeometry(0.42 - (i % 3) * 0.08, 1)
+            .scale(1.3, 0.24, 1)
+            .translate(Math.sin(i * 2.4) * (0.4 + i * 0.27), 0.02, Math.cos(i * 2.4) * (0.4 + i * 0.27)),
+          i % 2 ? "#a9a59c" : "#bdb8ad",
+        ),
+      ),
+    ]),
+  // an open paint can on its side feeds the lake
+  boyagol: () =>
+    mergeGeometries([
+      paint(
+        new CylinderGeometry(0.42, 0.42, 0.8, 16, 1, true).rotateZ(HALF_PI).translate(-1.75, 0.42, -1.0),
+        "#e9e2f5",
+      ),
+      paint(
+        new CylinderGeometry(0.36, 0.36, 0.04, 16).rotateZ(HALF_PI).translate(-1.4, 0.4, -1.0),
+        "#ff5ab0",
+      ),
+      paint(
+        new CylinderGeometry(0.43, 0.43, 0.1, 16).rotateZ(HALF_PI).translate(-2.12, 0.42, -1.0),
+        "#8c979d",
+      ),
+    ]),
   muz: () =>
     mergeGeometries([
       ...[0, 1, 2, 3].map((A) =>

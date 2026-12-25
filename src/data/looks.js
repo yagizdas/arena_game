@@ -1,5 +1,9 @@
 export const LOOKS = {
   shots: {
+    mermi: { shape: "ok", color: "#ffc23e", size: 0.42 },
+    duduk: { shape: "ok", color: "#ffb04a", size: 0.7 },
+    kola: { shape: "top", color: "#ffd23e", size: 0.62 },
+    cimento: { shape: "cakil", color: "#b5b0a4", size: 0.6 },
     cakil: {
       shape: "cakil",
       color: "#cdbb98",
@@ -102,6 +106,18 @@ export const LOOKS = {
     },
   },
   zones: {
+    bas: { shape: "slam", color: "#a04aff" },
+    lazer: { shape: "stroke", color: "#6ff2ff", width: 0.75 },
+    magma: { shape: "slam", color: "#ff6a1a" },
+    cizgi: { shape: "stroke", color: "#ff3f8e", width: 0.95 },
+    yag: { shape: "stroke", color: "#f0b43c", width: 0.95 },
+    serum: { shape: "tube", color: "#ffd76a" },
+    boyagol: { shape: "puddle", color: "#3f8dff" },
+    patinaj: { shape: "spin", color: "#ff4fa0" },
+    kolayeri: { shape: "slam", color: "#ffc81e" },
+    kolagol: { shape: "puddle", color: "#ffc81e" },
+    cimentoyeri: { shape: "slam", color: "#a9a59c" },
+    sapla: { shape: "slam", color: "#ffd46b" },
     karanlik: {
       shape: "puddle",
       color: "#4a2f6e",
@@ -196,6 +212,24 @@ export const LOOKS = {
     },
   },
   fx: {
+    bas: { color: "#a04aff", word: "DUM" },
+    lazer: { color: "#6ff2ff", word: "ZZZAP" },
+    magma: { color: "#ff6a1a", word: "GÜMMM" },
+    isirik: { color: "#e3261f" },
+    sarjor: { color: "#ffc23e", word: "ŞARJÖR" },
+    turbo: { color: "#ff4fa0", word: "TURBO" },
+    carpisma: { color: "#ffd23e", word: "KÜT DİYE" },
+    patinajla: { color: "#d8cfc2" },
+    flas: { color: "#dff6ff", word: "FLAŞ" },
+    koptu: { color: "#bfeaf4", word: "KOPTU" },
+    gegir: { color: "#a8d04a", word: "GEĞĞĞRK" },
+    tamam: { color: "#7dff9a", word: "TAMAMLANDI" },
+    deploy: { color: "#c9a0ff", word: "DEPLOY" },
+    "sapla!": { color: "#ffd46b", word: "ŞAPLAAAK" },
+    kola: { color: "#ffc81e", word: "FOŞŞŞ" },
+    cimento: { color: "#b5b0a4", word: "ŞLAP" },
+    cizgi: { color: "#ff3f8e" },
+    yag: { color: "#f0b43c" },
     dalga: {
       color: "#ffe2ad",
     },

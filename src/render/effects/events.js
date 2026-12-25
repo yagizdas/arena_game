@@ -405,6 +405,30 @@ export function installEvents(fx) {
       if (T[0] === we) {
         sound.play("error", 0.7);
       }
+    } else if (Y === "isim") {
+      // Bora bites and shouts the name of whoever he bit
+      fx.showPanel("yell", T[2], T[0], T[1]);
+      fx.shake = Math.max(fx.shake, 0.24 * nearness(T[0], T[1]));
+    } else if (Y === "node") {
+      fx.showPanel("node", T[1], 0, 0, T[0]);
+      const ne = Ge(T[0]);
+      if (ne) {
+        playAt("ready", ne.x, ne.z, 0.6);
+      }
+    } else if (Y === "cheat") {
+      fx.showPanel("cheat", T[1], 0, 0, T[0]);
+      const ne = Ge(T[0]);
+      if (ne) {
+        playAt("ready", ne.x, ne.z, 0.8);
+        addShockRing(ne.x, ne.z, 2.2, "#6cf07a", 0.5);
+        addPillar(ne.x, ne.z, 0.9, 4.2, "#6cf07a", 0.5);
+      }
+    } else if (Y === "guard") {
+      const ne = Ge(T[1]);
+      if (ne) {
+        shout(pickOne(["DUR!", "KART GÖSTER!", "YASAK!", "ÇIK DIŞARI!"]), ne.x, 3.6, ne.z, 1.15, 1.1);
+        playAt("error", ne.x, ne.z, 0.8);
+      }
     } else if (Y === "over") {
       sound.play((Ge(q)?.team ?? fx.l) === T[0] ? "victory" : "defeat");
     }
@@ -429,7 +453,57 @@ export function installEvents(fx) {
       addScorch(K, Y, T * 0.95, SHADOW_COLOR, 1.6);
     }
 
-    if (ke("puf", "duman", "sek")) {
+    if (ke("isirik")) {
+      for (const side of [-1, 1]) {
+        for (let ce = 0; ce < 7; ce++) {
+          const pe = (ce / 6 - 0.5) * 2.2;
+          emitParticle(3, K + pe * 0.8, 1.5 + side * 1.1, Y, 0, side * -7, 0, 0.17, 0.2, "#fff4dc", {
+            st: 0.8,
+            vr: 0,
+            r: HALF_PI,
+            drag: 5,
+          });
+        }
+      }
+      sparks(3, K, 1.4, Y, 14, ne, 5.5, 0.12, 0.6, { gr: 10, st: 0.8 });
+      addShockRing(K, Y, T, ne, 0.3);
+      playAt("crit", K, Y, 1);
+      return;
+    }
+
+    if (ke("flas")) {
+      playAt("ready", K, Y, 1);
+      addShockRing(K, Y, T * 1.4, "#ffffff", 0.3);
+      addPillar(K, Y, T * 0.7, 5, "#dff6ff", 0.28);
+      sparks(1, K, 1.3, Y, 18, "#ffffff", 9, 0.4, 0.22);
+      fx.shake = Math.max(fx.shake, 0.18 * nearness(K, Y));
+      return;
+    }
+
+    if (ke("turbo")) {
+      playAt("dash", K, Y, 1);
+      addShockRing(K, Y, 2.6, ne, 0.35);
+      sparks(1, K, 0.5, Y, 16, "#ff9a3a", 7, 0.2, 0.4);
+      dustPuff(K, Y, 1.2);
+      return;
+    }
+
+    if (ke("gegir")) {
+      playAt("boom", K, Y, 0.9);
+      for (let ce = 0; ce < 18; ce++) {
+        const pe = Math.random() * TAU;
+        const at = 3 + Math.random() * 5;
+        emitParticle(0, K, 1.3, Y, Math.cos(pe) * at, 0.4 + Math.random(), Math.sin(pe) * at, 0.36, 0.8, ne, {
+          a: 0.7,
+          grow: 2.6,
+          drag: 3,
+        });
+      }
+      addShockRing(K, Y, 4.4, ne, 0.5);
+      return;
+    }
+
+    if (ke("puf", "duman", "sek", "patinajla", "tamam", "deploy")) {
       playAt("blink", K, Y, 0.7);
       for (let ce = 0; ce < 10; ce++) {
         const pe = Math.random() * TAU;
@@ -481,7 +555,7 @@ export function installEvents(fx) {
       return;
     }
 
-    if (ke("kolonya", "su", "tepsi") || styles.zones[we]?.shape === "puddle") {
+    if (ke("kolonya", "su", "tepsi", "kola") || styles.zones[we]?.shape === "puddle") {
       if (!Ie) {
         playAt("splash", K, Y, 0.8);
         addShockRing(K, Y, T, ne);

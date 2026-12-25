@@ -1,7 +1,9 @@
 import { TAU } from "../../core/math.js";
+import { SKILL_CLIPS } from "./clips-skills.js";
 import { createClip } from "./pose.js";
 
 export const CLIPS = {
+  ...SKILL_CLIPS,
   kaz: createClip(
     0.75,
     [

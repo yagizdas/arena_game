@@ -9,7 +9,10 @@ import { installAttacks } from "./attacks.js";
 import { installBots } from "./bots.js";
 import { installChampions } from "./champions.js";
 import { installCombat } from "./combat.js";
+import { installMomentum } from "./momentum.js";
 import { installMovement } from "./movement.js";
+import { installBossMoves } from "./boss-moves.js";
+import { installGrounds } from "./grounds.js";
 import { installWorld } from "./setup.js";
 import { installTick } from "./tick.js";
 import { installUnits } from "./units.js";
@@ -357,6 +360,8 @@ export function createGame(players, options = {}) {
         champ.cd[m] = Math.max(0, champ.old[m] - (game.t - champ.old.at));
       }
     }
+    game.brake(champ);
+    champ.speed = champ.momentum = 0;
     const N = champ.st.hp;
     champ.formn = form;
     champ.wind = null;
@@ -441,7 +446,7 @@ export function createGame(players, options = {}) {
       big: 1,
       x: h.x + Math.sin(h.yaw) * 1.5,
       z: h.z + Math.cos(h.yaw) * 1.5,
-      life: 40,
+      life: 60,
       art: drawing ? 9 : Math.floor(random() * 4),
       hp: (perRank(m, 520, 420) + h.st.ap * 1.6 + h.lvl * 22) * (0.75 + S * 0.6),
       ad: perRank(m, 42, 30) + h.st.ap * 0.22,
@@ -479,14 +484,16 @@ export function createGame(players, options = {}) {
   installCombat(sim);
   installAbilities(sim);
   installChampions(sim);
+  installMomentum(sim);
   installAttacks(sim);
   installUnits(sim);
   installBots(sim);
   installWorld(sim);
+  installGrounds(sim);
+  installBossMoves(sim);
   installTick(sim);
   const { isExposed } = sim;
   const KIND_CODES = ["c", "m", "t", "n", "j", "b", "s"];
-  const MARK_CODES = [];
 
   const LOOK_CODES = {
     ajan: 1,
@@ -508,16 +515,6 @@ export function createGame(players, options = {}) {
     };
 
     game.ev = [];
-
-    const M = (h) => {
-      for (const m of h.buffs) {
-        const S = MARK_CODES.indexOf(m.k);
-        if (S >= 0) {
-          return (S + 1) * 10 + Math.min(9, Math.floor(m.v));
-        }
-      }
-      return 0;
-    };
 
     for (const h of game.ents) {
       if (h.dead) {
@@ -576,10 +573,23 @@ export function createGame(players, options = {}) {
         N.shield ? Math.round(buffTotal(h, "shield")) : 0,
         h.cseq || 0,
       ];
-      const Qe = h.buffs.length ? M(h) : 0;
-      if (Qe) {
-        Ae.push(Qe);
-      }
+      // second flag word, see render/actors/state-flags.js
+      Ae.push(
+        (h.hidden ? 1 : 0) |
+          (N.keles ? 2 : 0) |
+          (N.tamgaz ? 4 : 0) |
+          (N.driftsol ? 8 : 0) |
+          (N.driftsag ? 16 : 0) |
+          (N.hile ? 32 : 0) |
+          (N.muayene ? 64 : 0) |
+          (N.perde ? 128 : 0) |
+          (N.serum ? 256 : 0) |
+          (N.demir ? 512 : 0) |
+          (N.rontgen ? 1024 : 0) |
+          (N.huup ? 2048 : 0) |
+          (N.evil ? 4096 : 0) |
+          (N.turbo ? 8192 : 0),
+      );
       g.e.push(Ae);
     }
 
@@ -615,7 +625,7 @@ export function createGame(players, options = {}) {
         h.r,
         round2(Math.min(1, h.t / Math.max(0.01, h.wait))),
       ];
-      if (h.wall) {
+      if (h.wall || h.line || h.link) {
         m.push(round2(h.yaw));
       }
       g.z.push(m);
@@ -628,6 +638,9 @@ export function createGame(players, options = {}) {
         g: Math.floor(h.gold),
         kda: [h.k, h.d, h.a],
         cs: h.cs,
+        dm: [h.toChamps, h.toTowers, h.taken, h.healed].map((m) =>
+          game.over >= 0 ? Math.round(m) : Math.round(m / 50) * 50,
+        ),
         i: h.items,
         r: [h.rank.q, h.rank.w, h.rank.e, h.rank.r],
         p: h.pts,

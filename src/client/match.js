@@ -2,6 +2,7 @@ import { PerspectiveCamera, Scene } from "three";
 import { playTrack } from "../audio/music.js";
 import { updateCamera } from "./camera.js";
 import { resize } from "./frame.js";
+import { saveMatch } from "./history.js";
 import { resetInput } from "./input.js";
 import { app, lastSeen, settings, units, unitsById } from "./state.js";
 import { createAimMarkers } from "./targeting.js";
@@ -11,6 +12,7 @@ import { now, sleep } from "../core/time.js";
 import { ARENA } from "../data/arena.js";
 import { LOOKS } from "../data/looks.js";
 import { createActors } from "../render/actors/index.js";
+import { STATE } from "../render/actors/state-flags.js";
 import { createBuildings } from "../render/buildings/index.js";
 import { world } from "../render/current-map.js";
 import { createEffects } from "../render/effects/index.js";
@@ -173,7 +175,7 @@ export function endMatch(keepAudio) {
     $("#hud").hidden = true;
     $("#menu").hidden = false;
     $("#load").hidden = true;
-    for (const e of ["#pause", "#end", "#board", "#shop", "#help"]) {
+    for (const e of ["#pause", "#end", "#board", "#shop", "#help", "#history"]) {
       $(e).hidden = true;
     }
     if (app.lobby) {
@@ -296,6 +298,7 @@ export function interpolate(dt) {
     x.flags = p[9];
     x.aseq = p[10];
     x.cseq = p[13];
+    x.fx2 = p[14] || 0;
     x.shield = p[12];
     x.big = !!(p[9] & 128);
     x.rng = !!(p[9] & 256);
@@ -311,7 +314,8 @@ export function interpolate(dt) {
         match2.myId = E;
       }
     }
-    if (x.flags & 4 && x.team !== myTeam) {
+    // invisible, or standing in a bush where nobody of my team can see
+    if ((x.flags & 4 || x.fx2 & STATE.hidden) && x.team !== myTeam) {
       unitsById.delete(E);
       continue;
     }
@@ -363,6 +367,7 @@ function handleEvent(event) {
     e.over = event[1];
     const t = event[1] === e.info.roster[e.info.me].team;
     app.hud.say(t ? "Kazandın!" : "Kaybettin", "t" + event[1], 3e3);
+    saveMatch(e, t);
     const i = unitsById.size && units.find((n) => n.kind === "n" && n.team !== event[1]);
     if (i) {
       e.lock = false;
@@ -391,13 +396,14 @@ function showResults(winner) {
     (winner
       ? world.currentMap
         ? "Rakip kampüs yaz tatiline girdi."
-        : "Rakibin stüdyosu sustu."
+        : "Rakip Bilgi’nin ışıkları söndü."
       : world.currentMap
         ? "Bizim kampüs yaz tatiline girdi."
-        : "Bizim stüdyo sustu.") +
+        : "Bizim Bilgi’nin ışıkları söndü.") +
     ` Maç ${i} dakika sürdü` +
     (t ? `, sen ${t.kda.join("/")} yaptın.` : ".");
-  app.hud.table($("#endboard"), e);
+  app.hud.table($("#endboard"), e, true);
+  saveMatch(app.match, winner);
   $("#e-again").textContent = app.session?.online ? "Lobiye dön" : "Tekrar oyna";
   n.hidden = false;
   $("#e-again").focus({

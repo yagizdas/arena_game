@@ -584,7 +584,7 @@ export const buildChickenTurret = (tier) => {
   };
 };
 
-const addNexusBase = (builder, stone) => {
+export const addNexusBase = (builder, stone) => {
   builder.part = NEXUS_PART.plot;
   builder.cyl(2.97, 2.9, 0.05, 0, 0, 0, "#5c4a30", {
     seg: 48,
@@ -600,7 +600,7 @@ const addNexusBase = (builder, stone) => {
   builder.ao = 0.28;
 };
 
-const finishNexus = (builder) => {
+export const finishNexus = (builder) => {
   addTeamFlag(builder, NEXUS_PART.plA, 0.8, 0.24);
   addTeamFlag(builder, NEXUS_PART.plB, 0.7, 0.21);
   builder.ao = 0;
@@ -652,137 +652,6 @@ const finishNexus = (builder) => {
     rx: Math.PI,
   });
   builder.part = 0;
-};
-
-export const buildStudioNexus = () => {
-  // giant boombox building
-  const A = createBuilder(77);
-  const K = "#2a2140";
-  const L = "#4a3a78";
-  const O = "#ff8b3c";
-  addNexusBase(A, "#6a5a86");
-
-  A.slab(5.0, 3.1, 1.9, 0, 0.14, -0.35, K, {
-    e: 0.12,
-  });
-
-  A.box(5.04, 0.16, 1.94, 0, 2.55, -0.35, "#fff", {
-    k: SURFACE.team,
-    w: 1,
-  });
-
-  A.box(5.04, 0.12, 1.94, 0, 0.3, -0.35, O);
-
-  for (const s of [-1, 1]) {
-    A.cyl(0.86, 0.86, 0.12, s * 1.62, 1.4, 0.62, "#17121f", {
-      rx: Math.PI / 2,
-      mid: 1,
-      seg: 32,
-    });
-    A.torus(0.84, 0.08, s * 1.62, 1.4, 0.68, "#c9b8e8", {
-      rx: 0,
-      seg: 32,
-    });
-    A.torus(0.52, 0.05, s * 1.62, 1.4, 0.7, "#fff", {
-      rx: 0,
-      seg: 28,
-      k: SURFACE.glow,
-    });
-    A.ball(0.3, s * 1.62, 1.4, 0.66, O, {
-      sz: 0.5,
-      seg: 16,
-      seg2: 10,
-    });
-    for (let i = 0; i < 8; i++) {
-      A.ball(0.05, s * 1.62 + Math.sin(i * 0.785) * 0.96, 1.4 + Math.cos(i * 0.785) * 0.96, 0.62, "#c9b8e8", {
-        seg: 6,
-        seg2: 4,
-      });
-    }
-  }
-
-  A.box(1.35, 0.95, 0.1, 0, 1.75, 0.62, "#17121f");
-  A.box(1.15, 0.72, 0.06, 0, 1.78, 0.68, "#b3161c");
-
-  for (const s of [-1, 1]) {
-    A.cyl(0.2, 0.2, 0.06, s * 0.3, 1.8, 0.73, "#f2dfb8", {
-      rx: Math.PI / 2,
-      mid: 1,
-      seg: 18,
-    });
-    A.cyl(0.07, 0.07, 0.08, s * 0.3, 1.8, 0.75, "#17121f", {
-      rx: Math.PI / 2,
-      mid: 1,
-      seg: 8,
-    });
-  }
-
-  A.box(0.5, 0.12, 0.05, 0, 1.55, 0.72, "#f2dfb8");
-
-  for (let i = 0; i < 6; i++) {
-    A.box(0.2, 0.16, 0.16, -0.62 + i * 0.25, 1.12, 0.66, i === 1 ? "#e2342b" : "#e9e2f5");
-  }
-
-  for (let i = 0; i < 9; i++) {
-    A.box(
-      0.1,
-      0.12 + ((i * 7) % 5) * 0.07,
-      0.03,
-      -0.5 + i * 0.125,
-      2.38 + ((i * 7) % 5) * 0.035,
-      0.64,
-      "#fff",
-      {
-        k: SURFACE.glow,
-      },
-    );
-  }
-
-  for (const s of [-1, 1]) {
-    A.box(0.18, 0.9, 0.3, s * 1.9, 3.6, -0.35, L);
-  }
-
-  A.box(4.0, 0.2, 0.32, 0, 4.05, -0.35, O);
-
-  A.cyl(0.03, 0.02, 2.4, 2.1, 3.2, -0.8, "#d8d2c8", {
-    rz: -0.35,
-    seg: 6,
-  });
-
-  A.ball(0.09, 2.92, 5.45, -0.8, "#fff", {
-    k: SURFACE.glow,
-  });
-
-  A.cyl(0.1, 0.1, 0.5, 0.62, 4.1, -0.55, "#c9d2d8", {
-    seg: 8,
-  });
-
-  A.part = NEXUS_PART.spin;
-
-  A.cyl(0.95, 0.95, 0.06, 0, 0.1, 0, "#15101c", {
-    seg: 36,
-  });
-
-  A.cyl(0.3, 0.3, 0.08, 0, 0.1, 0, "#fff", {
-    seg: 20,
-    k: SURFACE.team,
-  });
-
-  for (const r of [0.45, 0.6, 0.75, 0.88]) {
-    A.torus(r, 0.012, 0, 0.17, 0, "#4a4058", {
-      seg: 32,
-      t: 3,
-    });
-  }
-
-  A.part = 0;
-  finishNexus(A);
-
-  return {
-    geo: A.build(),
-    hx: 0.62,
-    zf: 0.62,
-  };
 };
 
 export const buildCampusNexus = () => {

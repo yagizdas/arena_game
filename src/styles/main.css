@@ -147,7 +147,7 @@ h2:focus {
   height: 1.5em;
   display: block;
 }
-.ic path {
+.ic:not(.art) path {
   fill: none;
   stroke: currentColor;
   stroke-width: 2.6;
@@ -761,7 +761,7 @@ input[type="range"]::-moz-range-thumb {
   border: 0;
 }
 #end {
-  width: min(900px, 100vw - 28px);
+  width: min(1120px, 100vw - 28px);
 }
 #end h2 {
   font-size: clamp(52px, 8vw, 104px);
@@ -790,7 +790,6 @@ th:first-child {
   color: var(--soft);
   font-size: 17px;
   font-weight: 700;
-  width: 38%;
 }
 td {
   padding: 4px 8px;
@@ -809,23 +808,23 @@ td:first-child {
 td:last-child {
   border-radius: 0 14px 14px 0;
 }
-td.who {
+.who {
   display: flex;
   align-items: center;
   gap: 10px;
 }
-td.who .pf {
+.who .pf {
   width: 34px;
   height: 34px;
   flex: none;
   box-shadow: 0 0 0 2px var(--team);
 }
-td.who b,
-td.who small {
+.who b,
+.who small {
   display: block;
   line-height: 1.15;
 }
-td.who small {
+.who small {
   color: #ffeacbb0;
   font-size: 13.5px;
 }
@@ -851,7 +850,7 @@ td.who small {
   top: 92px;
   transform: translateX(-50%);
   background: #1f0f05f5;
-  width: min(900px, 100vw - 28px);
+  width: min(960px, 100vw - 28px);
   padding: 10px 22px 20px;
   max-height: calc(100dvh - 110px);
   overflow: auto;
@@ -1220,7 +1219,7 @@ td.who small {
   font: 800 19px/1 var(--text);
 }
 #mid {
-  width: 402px;
+  width: 414px;
 }
 #abs {
   display: flex;
@@ -1499,8 +1498,8 @@ td.who small {
   border-radius: 18px;
 }
 #map {
-  width: 316px;
-  height: 79px;
+  width: 236px;
+  height: 192px;
   border-radius: 12px;
   cursor: pointer;
   touch-action: none;
@@ -1508,7 +1507,7 @@ td.who small {
 #b-home {
   position: absolute !important;
   right: calc(14px + var(--sr));
-  bottom: calc(118px + var(--sb));
+  bottom: calc(231px + var(--sb));
 }
 .cut #gl {
   filter: saturate(0.3);
@@ -1520,8 +1519,8 @@ td.who small {
   z-index: 10;
   left: calc(16px + var(--sl));
   top: calc(14px + var(--st));
-  width: min(800px, 100vw - 32px);
-  height: min(640px, 100dvh - 190px);
+  width: min(940px, 100vw - 32px);
+  height: min(700px, 100dvh - 190px);
   display: flex;
   flex-direction: column;
   padding: 16px 20px 18px;
@@ -1584,8 +1583,8 @@ td.who small {
 }
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(98px, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 9px;
 }
 .ware {
   display: grid;
@@ -1865,8 +1864,8 @@ td.who small {
   border-radius: 14px;
 }
 .touch #map {
-  width: 188px;
-  height: 47px;
+  width: 150px;
+  height: 122px;
   border-radius: 9px;
 }
 .touch #face {
@@ -1906,7 +1905,7 @@ td.who small {
 .touch #bag {
   position: absolute;
   left: calc(10px + var(--sl));
-  top: calc(74px + var(--st));
+  top: calc(148px + var(--st));
   display: flex;
   width: auto;
   align-items: center;
@@ -1947,7 +1946,7 @@ td.who small {
 }
 .touch #hud #b-home {
   right: auto;
-  left: calc(208px + var(--sl));
+  left: calc(178px + var(--sl));
   top: calc(10px + var(--st));
   bottom: auto;
 }
@@ -2056,8 +2055,8 @@ td.who small {
   top: calc(62px + var(--st));
 }
 .tall #map {
-  width: min(290px, 72vw);
-  height: min(72.5px, 18vw);
+  width: 134px;
+  height: 109px;
 }
 .tall #hud #b-home {
   left: auto;
@@ -2065,14 +2064,14 @@ td.who small {
   top: calc(66px + var(--st));
 }
 .tall #bag {
-  top: calc(74px + 18vw + var(--st));
+  top: calc(188px + var(--st));
 }
 .tall #chat {
-  top: calc(122px + 18vw + var(--st));
+  top: calc(236px + var(--st));
   bottom: auto;
 }
 .tall #feed {
-  top: calc(122px + 18vw + var(--st));
+  top: calc(236px + var(--st));
 }
 .tall.touch #life {
   bottom: calc(250px + var(--sb));
@@ -2168,7 +2167,7 @@ td.who small {
 .tall th:first-child {
   font-size: 16px;
 }
-.tall td.who b {
+.tall .who b {
   max-width: 30vw;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2245,7 +2244,7 @@ td.who small {
 /* dar ekranlar */
 @media (max-width: 1420px) and (min-aspect-ratio: 4/5) {
   html:not(.touch) #mid {
-    width: 340px;
+    width: 358px;
   }
   html:not(.touch) #bar {
     gap: 12px;
@@ -2260,8 +2259,8 @@ td.who small {
     height: 43px;
   }
   #map {
-    width: 250px;
-    height: 62.5px;
+    width: 190px;
+    height: 155px;
   }
   #face,
   #face canvas {
@@ -2277,7 +2276,7 @@ td.who small {
     bottom: 150px;
   }
   html:not(.touch) #b-home {
-    bottom: 240px;
+    bottom: 334px;
   }
   #cs {
     display: none;

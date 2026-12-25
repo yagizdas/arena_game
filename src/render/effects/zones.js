@@ -57,6 +57,37 @@ export function installZones(fx) {
     }
   };
 
+  // a hanging tube between two people, with drops running through it
+  const TUBE_PIECES = 13;
+  const drawTube = (zone, visible) => {
+    const dx = Math.sin(zone.yaw) * zone.r;
+    const dz = Math.cos(zone.yaw) * zone.r;
+    const sag = 0.75 * clamp(1.25 - zone.r / 5, 0.15, 1);
+    const point = (k) => [
+      zone.x + dx * (k * 2 - 1),
+      1.75 - Math.sin(k * Math.PI) * sag + Math.sin(k * 9 + fx.now * 5) * 0.035,
+      zone.z + dz * (k * 2 - 1),
+    ];
+    const pieces = modelPool("p:hortum", GROUND_PROPS.hortum, 64);
+    const drops = modelPool("p:damlacik", GROUND_PROPS.damlacik, 32);
+    for (let i = 0; i < TUBE_PIECES && pieces.m.count < pieces.cap; i++) {
+      const a = point(i / TUBE_PIECES);
+      const b = point((i + 1) / TUBE_PIECES);
+      const flat = Math.hypot(b[0] - a[0], b[2] - a[2]);
+      tmpMatrix.compose(
+        tmpVec.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2),
+        tmpQuat.setFromEuler(tmpEuler.set(-Math.atan2(b[1] - a[1], flat), zone.yaw, 0)),
+        tmpScale.set(visible, visible, Math.hypot(flat, b[1] - a[1]) * 1.08),
+      );
+      placeModel(pieces, cachedColor(WHITE));
+    }
+    for (let i = 0; i < 5 && drops.m.count < drops.cap; i++) {
+      const [x, y, z] = point((fx.now * 0.9 + i / 5) % 1);
+      tmpMatrix.makeScale(visible, visible, visible).setPosition(x, y, z);
+      placeModel(drops, cachedColor(WHITE));
+    }
+  };
+
   function updateZones(I, K) {
     for (const [Y, T, q, we, Ge, ne, Ie, Se] of K) {
       let ke = zoneStates.get(Y);
@@ -135,6 +166,40 @@ export function installZones(fx) {
         );
         continue;
       }
+      if (q.shape === "stroke") {
+        flatMatrix(T.x, T.z, q.width || 0.85, T.yaw, 0.07, T.r + 0.15);
+        groundLayer.add(
+          tmpMatrix,
+          set4(tmpA, 5, Math.min(1, T.g * 1.02), T.seed, T.r),
+          set4(tmpP, 0, 0, 0, 0),
+          setColor4(tmpC, Ge, 0.95 * Ie),
+          setColor4(tmpB, we, 1),
+        );
+        if (!Se && !still) {
+          // paint flies off the tip of the brush
+          const at = (T.g * 2 - 1) * T.r;
+          for (let i = 0; i < 2; i++) {
+            emitParticle(
+              4,
+              T.x + Math.sin(T.yaw) * at,
+              0.3,
+              T.z + Math.cos(T.yaw) * at,
+              jitter() * 5 + Math.sin(T.yaw) * 3,
+              2 + Math.random() * 3,
+              jitter() * 5 + Math.cos(T.yaw) * 3,
+              0.07 + Math.random() * 0.1,
+              0.5,
+              q.color,
+              { gr: 11 },
+            );
+          }
+        }
+        continue;
+      }
+      if (q.shape === "tube") {
+        drawTube(T, Ie);
+        continue;
+      }
       flatMatrix(T.x, T.z, T.r * 1.045, 0, 0.06 + (Math.floor(T.seed * 10) % 9) * 0.002);
       groundLayer.add(
         tmpMatrix,
@@ -151,7 +216,14 @@ export function installZones(fx) {
           T.x,
           0,
           T.z - (T.k === "konsol" ? T.r * 0.92 : 0),
-          T.k === "durak" || T.k === "kalp" || T.k === "konsol" || T.k === "carpi" ? 0 : T.seed,
+          T.k === "boyagol" ||
+            T.k === "beton" ||
+            T.k === "durak" ||
+            T.k === "kalp" ||
+            T.k === "konsol" ||
+            T.k === "carpi"
+            ? 0
+            : T.seed,
           (T.k === "askida" ? 1.15 : 1) * pe * (1 - T.out),
         );
         if (T.k === "askida" && Math.random() < I * 5) {

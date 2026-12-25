@@ -48,13 +48,45 @@ test("Berkay: öfke dolmadan R açılmaz, bar bitince kapanır", () => {
 test("Bora: çok ısınınca yetenekleri kilitlenir, sonra soğur", () => {
   const game = startMatch(["bora"], ["ozan"]);
   const bora = game.champs[0];
-  for (let i = 0; i < 5; i++) {
-    cast(game, 0, "q", 2, 0);
-    run(game, 0.15);
-  }
+  bora.heat = 100;
+  bora.heatAt = game.t;
+  run(game, 0.1);
   assert.ok(game.has(bora, "silence"));
   run(game, 4.5);
   assert.ok(!game.has(bora, "kafa"));
+});
+
+test("Bora: Q ısırır, can çalar ve adını uzatarak bağırır", () => {
+  const game = startMatch(["bora"], ["kaan"]);
+  const [bora, target] = game.champs;
+  Object.assign(target, { x: bora.x + 1.5, z: bora.z });
+  bora.hp = 300;
+  target.hp = target.st.hp;
+  cast(game, 0, "q", target.x, target.z);
+  const shout = game.ev.find((event) => event[0] === "isim");
+  run(game, 0.3);
+  assert.match(shout[3], /^KA{6,}N!$/);
+  assert.ok(bora.hp > 380);
+  assert.ok(target.hp < target.st.hp);
+});
+
+test("Bora: keleşle tarayarak hızlanır, tekrar basınca şarjörü boşaltır", () => {
+  const game = startMatch(["bora"], ["ozan"]);
+  const [bora, target] = game.champs;
+  Object.assign(bora, { x: -12, z: 0 });
+  Object.assign(target, { x: 4, z: 0 });
+  cast(game, 0, "w", 4, 0);
+  run(game, 0.5);
+  const early = bora.x;
+  run(game, 0.5);
+  const middle = bora.x;
+  run(game, 0.5);
+  assert.ok(bora.x - middle > middle - early);
+  assert.ok(game.shots.filter((shot) => shot.k === "mermi").length > 2);
+  game.cmd(0, { c: "cast", k: "w", x: target.x, z: target.z });
+  assert.ok(!bora.charge);
+  run(game, 1);
+  assert.ok(target.hp < target.st.hp);
 });
 
 test("Bora: ulti herkesi 5 saniye mağara adamı yapar", () => {
@@ -67,15 +99,44 @@ test("Bora: ulti herkesi 5 saniye mağara adamı yapar", () => {
   assert.ok(enemies.every((champ) => !game.has(champ, "magara")));
 });
 
-test("Cihan: R ölen arkadaşını diriltir", () => {
+test("Cihan: şırınga dostu iyileştirir, düşmanı vurur", () => {
   const game = startMatch(["cihan", "baris"], ["bora"]);
-  const [, friend, enemy] = game.champs;
-  game.hurt(enemy, friend, 1e6, "abi");
-  run(game, 0.2);
-  assert.ok(friend.dead);
-  cast(game, 0, "r");
-  run(game, 0.2);
-  assert.ok(!friend.dead);
+  const [cihan, friend, enemy] = game.champs;
+  Object.assign(cihan, { x: -4, z: 0 });
+  Object.assign(friend, { x: -2, z: 0, hp: 300 });
+  Object.assign(enemy, { x: 2, z: 0 });
+  cast(game, 0, "q", 2, 0);
+  run(game, 0.5);
+  assert.ok(friend.hp > 380);
+  assert.ok(enemy.hp < enemy.st.hp);
+});
+
+test("Cihan: serum hattı uzaklaşınca kopar", () => {
+  const game = startMatch(["cihan", "baris"], ["bora"]);
+  const [cihan, friend] = game.champs;
+  game.champs[2].x = 40;
+  Object.assign(friend, { x: cihan.x + 2, z: cihan.z });
+  const armor = friend.st.ar;
+  cast(game, 0, "e", friend.x, friend.z);
+  run(game, 1);
+  assert.ok(friend.st.ar > armor + 20);
+  friend.x += 14;
+  run(game, 1.5);
+  assert.equal(friend.st.ar, armor);
+});
+
+test("Cihan: muayene hastayı tutar, canını yavaş yavaş eritir", () => {
+  const game = startMatch(["cihan"], ["ozan"]);
+  const [cihan, patient] = game.champs;
+  Object.assign(patient, { x: cihan.x + 2, z: cihan.z, hp: 1500 });
+  cast(game, 0, "r", patient.x, patient.z);
+  run(game, 1);
+  assert.ok(cihan.exam);
+  const early = patient.hp;
+  run(game, 1);
+  assert.ok(patient.hp < early && patient.hp > 0);
+  run(game, 1.2);
+  assert.ok(!cihan.exam && !game.has(patient, "stun"));
 });
 
 test("Emre: kalp iyileştirir, çarpı vurur, daire sersemletir", () => {
@@ -118,10 +179,10 @@ test("Kemal: zamanla ajan biriktirir, R ile sürü çıkarır", () => {
   enemy.x = 30;
   kemal.x = -30;
   run(game, 45);
-  assert.equal(game.mine(kemal, "ajan").length, 5);
+  assert.equal(game.mine(kemal, "ajan").length, 4);
   cast(game, 0, "r");
   run(game, 0.1);
-  assert.equal(game.mine(kemal, "ajan").length, 8);
+  assert.equal(game.mine(kemal, "ajan").length, 7);
 });
 
 test("Mehmet: ekskavatör yaklaşık 10 saniye sürer", () => {
@@ -146,4 +207,90 @@ test("Ozan: R ile yutar, geri tükürür", () => {
   assert.ok(target.eaten);
   run(game, 1.6);
   assert.ok(!target.eaten && !target.dead);
+});
+
+test("Ozan: içine çeker, sonra geğirip savurur", () => {
+  const game = startMatch(["ozan"], ["kaan"]);
+  const [ozan, target] = game.champs;
+  Object.assign(ozan, { x: -4, z: 0 });
+  Object.assign(target, { x: 1, z: 0 });
+  cast(game, 0, "q", 1, 0);
+  run(game, 0.8);
+  assert.ok(target.x - ozan.x < 2.2);
+  game.cmd(0, { c: "cast", k: "q", x: target.x, z: 0 });
+  run(game, 0.5);
+  assert.ok(target.x - ozan.x > 2.4);
+  assert.ok(game.has(target, "weak"));
+});
+
+test("Berkay: düz yolda hızlanır, Tam Gaz'da çarpınca sersemletir", () => {
+  const game = startMatch(["berkay"], ["ozan"]);
+  const [berkay, target] = game.champs;
+  target.x = 40;
+  Object.assign(berkay, { x: -20, z: 0, yaw: Math.PI / 2 });
+  game.cmd(0, { c: "move", x: 0, z: 0 });
+  run(game, 0.3);
+  const slow = berkay.speed;
+  run(game, 1.5);
+  assert.ok(berkay.speed > slow + 1);
+
+  Object.assign(berkay, { x: -12, z: 0 });
+  Object.assign(target, { x: 0, z: 0, path: [] });
+  target.hp = target.st.hp;
+  cast(game, 0, "q", 0, 0);
+  let stunned = false;
+  for (let i = 0; i < 90; i++) {
+    game.tick();
+    stunned ||= game.has(target, "stun");
+  }
+  assert.ok(stunned && !berkay.rush);
+});
+
+test("Berkay: Tam Gaz sırasında el freni drift ve turbo verir", () => {
+  const game = startMatch(["berkay"], ["ozan"]);
+  const [berkay, target] = game.champs;
+  target.x = 40;
+  Object.assign(berkay, { x: -12, z: 0 });
+  cast(game, 0, "q", 10, 0);
+  run(game, 1.6);
+  cast(game, 0, "e", berkay.x, 6);
+  run(game, 0.2);
+  assert.ok(berkay.rush.drift);
+  assert.ok(game.zones.some((zone) => zone.k === "patinaj"));
+  run(game, 0.4);
+  assert.ok(berkay.rush.turbo > 0);
+});
+
+test("Emre: W çizgisi değeni yakar, E gölü yavaşlatır", () => {
+  const game = startMatch(["emre"], ["ozan"]);
+  const [emre, target] = game.champs;
+  Object.assign(emre, { x: -4, z: 0 });
+  Object.assign(target, { x: 1, z: 0 });
+  cast(game, 0, "w", 1, 0);
+  run(game, 0.6);
+  assert.ok(target.hp < target.st.hp);
+  cast(game, 0, "e", 1, 0);
+  run(game, 0.6);
+  assert.ok(game.has(target, "slow"));
+});
+
+test("Mehmet: inşaat demiri menzil ve hasar verir", () => {
+  const game = startMatch(["mehmet"], ["ozan"]);
+  const [mehmet, target] = game.champs;
+  const range = mehmet.st.range;
+  Object.assign(target, { x: mehmet.x + 1.5, z: mehmet.z });
+  cast(game, 0, "w", target.x, target.z);
+  run(game, 0.4);
+  assert.ok(mehmet.st.range > range);
+  assert.ok(target.hp < target.st.hp);
+});
+
+test("Kaan: /cheats hız, can çalma ve kalkan açar", () => {
+  const game = startMatch(["kaan"], ["ozan"]);
+  const kaan = game.champs[0];
+  game.champs[1].x = 30;
+  cast(game, 0, "r");
+  run(game, 1.2);
+  assert.ok(kaan.st.ls > 0.2);
+  assert.ok(game.has(kaan, "haste") && game.has(kaan, "shield"));
 });

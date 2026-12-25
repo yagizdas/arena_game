@@ -160,6 +160,8 @@ export function installUpdate(fx) {
 
     particleLayer.flush((fx.liveParticles = T));
 
+    fx.updatePanels(I);
+
     for (const ce of wordSprites) {
       if (ce.s.visible) {
         ce.t += I / ce.d;

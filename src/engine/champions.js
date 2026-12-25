@@ -214,6 +214,19 @@ export function installChampions(sim) {
       }
     }
 
+    if (hasBuff(champ, "hile")) {
+      m.ls += 0.24;
+      m.range += 1.1;
+      m.as += 0.45;
+    }
+    if (hasBuff(champ, "demir")) {
+      m.range += 0.9;
+      m.as += 0.25;
+    }
+    if (hasBuff(champ, "serum")) {
+      m.ar += buffTotal(champ, "serum");
+    }
+
     if (S.fast && game.t - (champ.fought ?? -9) > 3) {
       m.ms *= 1 + S.fast;
     }
@@ -223,6 +236,10 @@ export function installChampions(sim) {
     m.cdr = Math.min(0.4, m.cdr);
     champ.st = m;
     champ.fx = S;
+
+    if (CHAMPIONS[champ.champ].stats) {
+      CHAMPIONS[champ.champ].stats(champ, m);
+    }
 
     if (hasBuff(champ, "magara")) {
       m.range = Math.min(1.9, m.range);
@@ -294,6 +311,11 @@ export function installChampions(sim) {
       d: 0,
       a: 0,
       cs: 0,
+      // damage to champions, damage to buildings, damage taken, healing done
+      toChamps: 0,
+      toTowers: 0,
+      taken: 0,
+      healed: 0,
       by: {},
       again: {},
       aseq: 0,
@@ -388,7 +410,9 @@ export function installChampions(sim) {
       !N ||
       hasBuff(champ, "silence") ||
       hasBuff(champ, "magara") ||
+      champ.exam ||
       (champ.roll && key !== "e") ||
+      (champ.charge && key !== "w") ||
       (S.i === "dash" && hasBuff(champ, "root"))
     ) {
       return false;

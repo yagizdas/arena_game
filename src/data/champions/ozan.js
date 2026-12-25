@@ -2,47 +2,65 @@ import { perRank } from "../scaling.js";
 
 export const ozan = {
   name: "Ozan",
-  role: "Dövüşçü",
+  role: "Tank",
   about: "Aç. Şu an da aç. Bir şey söyledi, gelmesini bekliyor.",
-  hp: 690,
-  hpl: 106,
-  ad: 58,
-  adl: 3.2,
-  ar: 34,
+  hp: 740,
+  hpl: 114,
+  ad: 56,
+  adl: 3,
+  ar: 38,
   as: 0.66,
   range: 2,
   ms: 4.6,
-  ord: "qew",
-  build: ["takunya", "oklava", "doner", "yorgan", "tava", "kolonya"],
+  ord: "qwe",
+  build: ["takunya", "yorgan", "tava", "oklava", "nazar", "kolonya"],
   q: {
-    n: "Kemik Fırlat",
-    clip: "firla",
-    i: "shot",
-    ic: "but",
-    range: 8,
-    cd: [7.5, 7, 6.5, 6],
-    ind: {
-      t: "line",
-      len: 8,
-      w: 0.6,
+    n: "Hüüüp!",
+    clip: "hup",
+    i: "pull",
+    ic: "hup",
+    range: 6.4,
+    cd: [12, 11, 10, 9],
+    ind: { t: "cone", len: 6.4, h: 0.42 },
+    d: "Önündeki kokuyu içine çeker, rakipler de peşinden sürüklenir. Üç saniye içinde tekrar basınca geğirir: herkes savrulur, midesi bulanıp zayıf vurur.",
+    say: "Bu koku ne ya?",
+    ai: (view) => view.f && view.d > 1.6 && view.d < 5.8 && view.odds > -0.5 && !view.fleeing && view.f,
+    farm: 0,
+    go: (game, me, rank, x, z) => {
+      const aim = Math.atan2(x - me.x, z - me.z);
+      game.buff(me, "huup", 1, 0.5);
+      game.buff(me, "root", 1, 0.35);
+      game.later(0.22, () => {
+        if (!me.dead) {
+          game.cone(
+            me,
+            me.x + Math.sin(aim),
+            me.z + Math.cos(aim),
+            6.4,
+            0.42,
+            perRank(rank, 45, 25) + me.st.hp * 0.018,
+            { pull: 1.5, slow: 0.35, slowT: 1.2 },
+          );
+        }
+      });
+      game.again(
+        me,
+        "q",
+        3.2,
+        (i, n) => {
+          game.fx("gegir", me.x, me.z, 3.4, 1);
+          game.say(me, "GEĞĞĞRK!", 1);
+          game.cone(me, i, n, 4.4, 0.8, perRank(rank, 55, 32) + me.st.hp * 0.035, {
+            knock: 1.8,
+            weak: 0.25,
+            weakT: 2.5,
+            big: 1,
+          });
+          me.cseq = (me.cseq || 0) + 1;
+        },
+        (g) => g.f && g.d < 3.6 && g.f,
+      );
     },
-    d: "Kemirdiği butu fırlatır. Değen yavaşlar, Ozan’ın iştahı açılır: biraz iyileşir.",
-    say: "Eti bitti zaten.",
-    use: "hit",
-    sp: 16,
-    farm: 1,
-    go: (game, me, rank, x, z) =>
-      game.shot(me, x, z, {
-        k: "kemik",
-        sp: 16,
-        r: 0.6,
-        range: 8,
-        slow: 0.35,
-        slowT: 1.4,
-        dmg: perRank(rank, 62, 34) + me.st.hp * 0.02 + me.st.ad * 0.3,
-        on: (o) =>
-          game.heal(me, me, (o.kind === "c" ? 1 : 0.35) * (perRank(rank, 18, 10) + me.st.hp * 0.012)),
-      }),
   },
   w: {
     n: "Sigara Molası",
@@ -74,33 +92,48 @@ export const ozan = {
     },
   },
   e: {
-    n: "Göbek Atlayışı",
+    n: "Göbek Kaydırağı",
+    clip: "kay",
     i: "dash",
     ic: "gobek",
-    range: 6,
+    range: 7,
     cd: [15, 14, 13, 12],
-    ind: {
-      t: "line",
-      len: 6,
-      w: 0.6,
-      stop: 1,
-      land: 2.3,
-    },
-    d: "Zıplayıp göbeğinin üstüne iner. Altında kalan yavaşlar.",
-    say: "Geliyorum, tutun!",
+    ind: { t: "line", len: 7, w: 1, stop: 1, land: 2.2 },
+    d: "Yağlı göbeğinin üstüne atlayıp kayar, ilk çarptığı şampiyonu önüne katıp götürür. Sonunda zıplatır. Çarptığı herkes için kalkan kazanır.",
+    say: "Yağladım, kayıyom!",
     use: "gap",
-    go: (game, me, rank, x, z) =>
+    go: (game, me, rank, x, z) => {
+      const from = [me.x, me.z];
+      game.shield(me, me, perRank(rank, 40, 25) + me.st.hp * 0.05, 3);
       game.dash(me, x, z, {
-        max: 6,
-        sp: 13,
-        leap: 1.8,
-        land: {
-          r: 2.3,
-          dmg: perRank(rank, 65, 36) + me.st.hp * 0.03,
-          slow: 0.4,
-          slowT: 1.3,
+        max: 7,
+        sp: 13.5,
+        grab: 1,
+        dmg: perRank(rank, 48, 28) + me.st.hp * 0.02,
+        stun: 0.2,
+        end: () => {
+          const around = game.foes(me, 2.4).filter((o) => o.kind === "c").length;
+          game.shield(me, me, around * (perRank(rank, 35, 20) + me.st.hp * 0.04), 3);
+          game.circle(me, me.x, me.z, 2.2, perRank(rank, 30, 18) + me.st.hp * 0.015, {
+            k: "sapla",
+            pop: 0.55,
+            big: 1,
+          });
         },
-      }),
+      });
+      game.line({ ...me, yaw: me.yaw }, x, z, {
+        k: "yag",
+        len: Math.min(7, Math.hypot(x - from[0], z - from[1])) || 1,
+        w: 0.7,
+        wait: 0.2,
+        dur: 2.4,
+        every: 0.6,
+        dmg: 2,
+        slow: 0.3,
+        slowT: 0.6,
+        src: me,
+      });
+    },
   },
   r: {
     n: "KFC Söyledim",

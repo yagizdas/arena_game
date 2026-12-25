@@ -35,7 +35,7 @@ export function installAbilities(sim) {
     let N = null;
     let O = 1e9;
     for (const Ae of game.foes(unit, range)) {
-      if ((!championsOnly || Ae.kind === "c") && !hasBuff(Ae, "invis")) {
+      if ((!championsOnly || Ae.kind === "c") && !hasBuff(Ae, "invis") && !Ae.hidden) {
         const Qe = Math.hypot(Ae.x - x, Ae.z - z) - (Ae.kind === "c" ? 1 : 0);
         if (Qe < O) {
           O = Qe;
@@ -160,6 +160,24 @@ export function installAbilities(sim) {
       r: radius,
       wait: 0.1,
       dur: seconds,
+    });
+  };
+
+  /** A drip line between two champions. It snaps when they walk too far apart. */
+  game.link = (caster, ally, spec) =>
+    game.zone(caster, caster.x, caster.z, { wait: 0.05, r: 1, yaw: 0, ...spec, link: ally });
+
+  /** A painted line on the floor: whoever touches it gets hurt, again and again. */
+  game.line = (caster, x, z, spec) => {
+    const [dx, dz] = directionTo(caster, x, z);
+    caster.yaw = Math.atan2(dx, dz);
+    const half = spec.len / 2;
+    return game.zone(caster, caster.x + dx * (half + 0.6), caster.z + dz * (half + 0.6), {
+      ...spec,
+      line: 1,
+      yaw: caster.yaw,
+      r: half,
+      touched: new Map(),
     });
   };
 

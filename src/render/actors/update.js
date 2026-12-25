@@ -13,6 +13,7 @@ export function installUpdate(cast) {
     scene,
     instances,
     creatures,
+    guards,
     activeRigs,
     deathProps,
     groundRings,
@@ -78,6 +79,7 @@ export function installUpdate(cast) {
     cast.frameDelta = f;
     cast.frameNumber++;
     creatures.update(f, J);
+    guards.update(f, J);
     cast.clock += f;
     ringTime.value = cast.clock;
     cast.shake *= Math.exp(-6 * f);
@@ -205,6 +207,9 @@ export function installUpdate(cast) {
 
   function handleEvent(f) {
     creatures.event(f);
+    if (f[0] === "guard") {
+      guards.alarm(f[1], f[2]);
+    }
     const [J, ...y] = f;
 
     const $ = (v) => {

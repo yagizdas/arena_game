@@ -12,6 +12,42 @@ import { EVIL_RED, WHITE } from "./palette.js";
 import { paintFaces, extrude, lathe, layFlat, paint, polygon } from "./shape-kit.js";
 
 export const PROJECTILE_MODELS = {
+  mermi: () => [
+    mergeGeometries([
+      paint(new CylinderGeometry(0.13, 0.13, 1.5, 7).rotateX(HALF_PI), "#ffd46b"),
+      paint(new ConeGeometry(0.13, 0.4, 7).rotateX(HALF_PI).translate(0, 0, 0.95), "#fff6c0"),
+      paint(new ConeGeometry(0.12, 1.4, 6).rotateX(-HALF_PI).translate(0, 0, -1.4), "#ff9a3a"),
+    ]),
+    "point",
+    1,
+  ],
+  duduk: () => [
+    mergeGeometries([
+      paint(new TorusGeometry(0.9, 0.13, 6, 24, 2.4).rotateZ(0.37).translate(0, 0, 0.6), "#ffb04a"),
+      paint(new TorusGeometry(0.62, 0.12, 6, 20, 2.4).rotateZ(0.37).translate(0, 0, 0), "#ffd46b"),
+      paint(new TorusGeometry(0.36, 0.1, 6, 16, 2.4).rotateZ(0.37).translate(0, 0, -0.6), "#fff6d0"),
+    ]),
+    "point",
+    1,
+  ],
+  kola: () => [
+    mergeGeometries([
+      paint(new SphereGeometry(0.62, 14, 10).scale(1, 0.9, 1.5), "#ffc81e"),
+      paint(new SphereGeometry(0.4, 12, 9).translate(0.42, 0.2, -0.75), "#ffd95a"),
+      paint(new SphereGeometry(0.34, 12, 9).translate(-0.4, -0.05, -1.0), "#fff0a8"),
+      paint(new SphereGeometry(0.26, 10, 8).translate(0.1, 0.45, -1.35), "#fff8dc"),
+      paint(new SphereGeometry(0.2, 10, 8).translate(-0.2, 0.3, 0.95), "#fff8dc"),
+    ]),
+    "point",
+  ],
+  cimento: () => [
+    mergeGeometries([
+      paint(new BoxGeometry(1.5, 0.7, 1.0, 2, 2, 2), "#cdc0a8"),
+      paint(new BoxGeometry(1.53, 0.73, 0.32), "#d8472c"),
+      paint(new IcosahedronGeometry(0.3, 0).translate(0.8, 0.3, 0.3), "#a9a59c"),
+    ]),
+    "tumble",
+  ],
   kule: () => [
     mergeGeometries([
       paint(new CylinderGeometry(0.34, 0.34, 1.0, 12).rotateX(HALF_PI), "#e8a03c"),

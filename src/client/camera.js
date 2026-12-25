@@ -2,6 +2,7 @@ import { Plane, Raycaster, Vector2, Vector3 } from "three";
 import { app, unitsById } from "./state.js";
 import { clamp } from "../core/math.js";
 import { ARENA } from "../data/arena.js";
+import { VIEW } from "../render/view.js";
 
 const tmpProject = new Vector3();
 const tmpHit = new Vector3();
@@ -27,12 +28,12 @@ export function updateCamera(match, dt, t) {
   const o = app.portrait
     ? 0.29 / (app.viewWidth / app.viewHeight)
     : 0.32 / Math.min(app.viewWidth / app.viewHeight, 1.2);
-  const a = (match.fz =
-    match.cz * (app.portrait ? 0.85 : app.viewHeight < 520 ? 0.95 : 0.72) + (app.portrait ? 1.6 : 0.4));
+  const focusZ = (match.fz = match.cz * 0.9 + 0.4);
+  const [backX, backZ] = VIEW.back;
   camera.fov = (Math.atan(Math.max(app.viewWidth / app.viewHeight < 1.2 ? o : 0, 0.3153)) * 360) / Math.PI;
   camera.aspect = app.viewWidth / app.viewHeight;
-  camera.position.set(match.cx, 17 * zoom, a + 12.5 * zoom);
-  camera.lookAt(match.cx, 0, a - 0.5);
+  camera.position.set(match.cx + backX * 12.5 * zoom, 17 * zoom, focusZ + backZ * 12.5 * zoom);
+  camera.lookAt(match.cx - backX * 0.5, 0, focusZ - backZ * 0.5);
   camera.clearViewOffset();
   if (app.portrait) {
     camera.setViewOffset(
@@ -55,13 +56,16 @@ export const worldToScreen = (x, y, z) => {
     : [((tmpProject.x + 1) / 2) * app.viewWidth, ((1 - tmpProject.y) / 2) * app.viewHeight];
 };
 
-export const screenToGround = (x, y) => {
+/** Ground point under a screen position; `free` keeps points outside the arena where they are. */
+export const screenToGround = (x, y, free = false) => {
   tmpPointer.set((x / app.viewWidth) * 2 - 1, 1 - (y / app.viewHeight) * 2);
   raycaster.setFromCamera(tmpPointer, app.stage.cam);
   return raycaster.ray.intersectPlane(groundPlane, tmpHit)
-    ? {
-        x: clamp(tmpHit.x, -ARENA.X, ARENA.X),
-        z: clamp(tmpHit.z, ARENA.Z0, ARENA.Z1),
-      }
+    ? free
+      ? { x: tmpHit.x, z: tmpHit.z }
+      : {
+          x: clamp(tmpHit.x, -ARENA.X, ARENA.X),
+          z: clamp(tmpHit.z, ARENA.Z0, ARENA.Z1),
+        }
     : null;
 };

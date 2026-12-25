@@ -27,6 +27,7 @@
         <button type="button" class="big" data-go="solo">Botlara karşı</button>
         <button type="button" class="big cream" id="mkroom">Oda kur</button>
         <button type="button" class="big cream" data-go="join">Odaya katıl</button>
+        <button type="button" class="plain" id="his">Maç geçmişi</button>
         <button type="button" class="plain" id="how">Nasıl oynanır</button>
       </div>
     </section>
@@ -107,7 +108,7 @@
   <div id="cancel" class="touch-only" hidden>Vazgeç</div>
   <div id="mapbox"><canvas id="map" role="img" aria-label="Küçük harita"></canvas></div>
   <div id="tip" role="tooltip" hidden></div>
-  <div id="tual" class="panel" hidden><b>Çiz, canlansın!</b><p>5 saniyen var. Çok boya: sağlam. Az boya: hızlı.</p><canvas width="360" height="360"></canvas><i></i><button type="button" class="big">Canlandır</button></div>
+  <div id="tual" class="panel" hidden><b>Çiz, canlansın!</b><p>8 saniyen var. Çok boya: sağlam. Az boya: hızlı.</p><canvas width="360" height="360"></canvas><i></i><button type="button" class="big">Canlandır</button></div>
 </div>
 
 <section id="shop" class="panel" role="dialog" aria-label="Dükkân" hidden>
@@ -126,6 +127,12 @@
   <div class="stack"><button type="button" class="big" id="p-go">Devam</button><button type="button" class="plain" id="p-how">Nasıl oynanır</button><button type="button" class="plain" id="p-lobby">Maçı bitir, lobiye dön</button><button type="button" class="plain" id="p-quit">Ayrıl</button></div>
 </section>
 
+<section id="history" class="panel dlg" role="dialog" aria-label="Maç geçmişi" hidden>
+  <h2 tabindex="-1">Maç geçmişi</h2><p id="hissay"></p>
+  <div id="hislist"></div>
+  <div class="stack"><button type="button" class="big" data-close="history">Kapat</button></div>
+</section>
+
 <section id="help" class="panel dlg" role="dialog" aria-label="Nasıl oynanır" hidden>
   <h2 tabindex="-1">Nasıl oynanır</h2>
   <p>Minyonlarınla yürü, kuleleri sırayla devir, rakibin ana binasını yık. Kazandın.</p>
@@ -134,7 +141,7 @@
     <li><kbd>A</kbd> saldırarak yürü <kbd>S</kbd> dur</li><li><kbd>P</kbd> dükkân, üssündeyken <kbd>1</kbd>-<kbd>6</kbd> eşya kullan</li><li><kbd>B</kbd> eve ışınlan, can doldur</li><li><kbd>Y</kbd> kamerayı çöz <kbd>Boşluk</kbd> kendine dön <kbd>Tab</kbd> skor <kbd>Enter</kbd> sohbet</li>
   </ul>
   <ul class="touch-only keys"><li>Sol başparmak yürütür, sağdaki büyük düğme en yakındakine vurur.</li><li>Yeteneğe dokun: en yakın rakibe gider. Basılı tutup sürükle: nişan alırsın.</li><li>Seviye atlayınca yeteneklerin üstünde artı çıkar.</li><li>Altın düğmesi dükkânı açar. Alışveriş üssünde yapılır.</li></ul>
-  <ul class="tips"><li>Minyona son vuruşu sen yaparsan altını sen alırsın.</li><li>Önünde minyon yokken kuleye girme, sana döner.</li><li>Duvardaki boşluklardan arka tarafa geçilir. Orada üç canavar olur: beşi arasından her seferinde rastgele gelirler ve kesene farklı güç verirler. Ortadaki daha geç gelir, daha büyüktür, buff’ı da bütün takıma gider.</li><li>Emre’de Q’ya basılı tut, yere çiz, bırak: kalp can, çarpı mayın, daire sersem.</li><li>Berkay’ın R’si öfke barı dolunca basılır, bar bitince oturur. Barış’ın Q’su üç kere üst üste basılır. Bora E’de kafasını yuvarlar, mouse’la yön ver.</li></ul>
+  <ul class="tips"><li>Minyona son vuruşu sen yaparsan altını sen alırsın.</li><li>Önünde minyon yokken kuleye girme, sana döner.</li><li>Çalıya girince rakip seni göremez. Aynı çalıya girerse ya da sen vurursan görür.</li><li>Rakibin üssüne girme: turuncu üniformalı bekçi düdüğü çalar, canın hızla erir.</li><li>Duvardaki boşluklardan arka tarafa geçilir. Orada bizimkilerin kötü halleri bekler: beşi arasından her seferinde rastgele gelirler, saldırıları da verdikleri güç de farklıdır. Ortadaki daha geç gelir, daha büyüktür, buff’ı da bütün takıma gider.</li><li>Emre’de Q’ya basılı tut, yere çiz, bırak: kalp can, çarpı mayın, daire sersem.</li><li>Berkay’ın Q’su hızlandıkça hızlanır, mouse’la sür, E ile kay. R’si öfke barı dolunca basılır. Barış’ın Q’su üç kere üst üste basılır. Bora W’de keleşle hızlanarak koşar, E’de kafasını yuvarlar. İkisine de mouse’la yön ver.</li></ul>
   <div class="stack"><button type="button" class="big" data-close="help">Anladım</button></div>
 </section>
 

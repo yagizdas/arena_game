@@ -6,6 +6,7 @@ import { app, indicatorCache, pointer, units } from "./state.js";
 import { REDUCED_MOTION } from "../core/dom.js";
 import { clamp } from "../core/math.js";
 import { CHAMPIONS } from "../data/champions/index.js";
+import { screenToWorld } from "../render/view.js";
 import { getAbility } from "../data/rules.js";
 
 const PICK_RADIUS = {
@@ -400,10 +401,11 @@ export const aimPoint = (match, me) => {
   if (t?.via === "touch") {
     const i = getIndicator(me.champ, t.k);
     const n = Math.min(12, i.len || 3);
+    const [dirX, dirZ] = screenToWorld(t.dx, t.dy);
     return t.moved
       ? {
-          x: me.x + t.dx * n,
-          z: me.z + t.dy * n,
+          x: me.x + dirX * n,
+          z: me.z + dirZ * n,
         }
       : autoAim(t.k, me);
   }
@@ -435,10 +437,11 @@ export const nearestTarget = (x, z, allies, range, accept) => {
 export function autoAim(key, me) {
   const t = getIndicator(me.champ, key);
   const i = "df".includes(key) ? null : getAbility(me.champ, key, me.flags & 16384);
+  const [stickX, stickZ] = screenToWorld(joystick.x, joystick.y);
   const n = joystick.on
     ? {
-        x: me.x + joystick.x * 6,
-        z: me.z + joystick.y * 6,
+        x: me.x + stickX * 6,
+        z: me.z + stickZ * 6,
       }
     : {
         x: me.x + Math.sin(me.yaw) * 5,

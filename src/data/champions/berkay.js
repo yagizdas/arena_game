@@ -2,20 +2,22 @@ import { perRank } from "../scaling.js";
 
 export const berkay = {
   name: "Berkay",
-  role: "Büyücü",
-  about: "Sandalyedeyken kimyacı. Ayağa kalkınca kimse kimyadan bahsetmiyor.",
-  hp: 540,
-  hpl: 80,
-  ad: 50,
-  adl: 2.8,
-  ar: 22,
-  as: 0.64,
-  range: 5.5,
-  ms: 4.6,
+  role: "Dalıcı",
+  about: "Kimyacı ama sandalyenin motoruyla daha çok ilgileniyor. Düz yolda hızlanır, virajda yana yatar.",
+  hp: 690,
+  hpl: 104,
+  ad: 58,
+  adl: 3,
+  ar: 36,
+  as: 0.66,
+  range: 4.4,
+  ms: 4.7,
+  // the chair has its own driving model, see engine/momentum.js
+  wheels: 1,
   shot: "damla",
-  apHit: 0.2,
-  ord: "qwe",
-  build: ["bayramlik", "kombi", "kumanda", "anne", "kolonya", "priz"],
+  apHit: 0.15,
+  ord: "qew",
+  build: ["bayramlik", "kolonya", "kombi", "yorgan", "nazar", "anne"],
   meter: "Öfke",
   tick(game, me, dt) {
     me.rage = me.rage || 0;
@@ -28,54 +30,56 @@ export const berkay = {
         game.say(me, "Neyse, yoruldum.");
       }
     } else {
-      me.rage = Math.min(100, me.rage + 0.9 * dt);
+      // driving fast makes him angry too
+      me.rage = Math.min(100, me.rage + (me.rush ? 3 : 0.8 + (me.momentum || 0) * 0.6) * dt);
     }
   },
   meterOf: (me) => me.rage || 0,
+  // the first hit after gathering speed lands harder and spends half of the speed
+  hit(game, me) {
+    if (me.formn || !(me.momentum > 0.35)) {
+      return 0;
+    }
+    const power = me.momentum;
+    me.momentum *= 0.5;
+    return (20 + me.lvl * 5 + me.st.ap * 0.3) * power;
+  },
   dealt(game, me, target, how) {
     if (how !== "dot") {
       me.rage = Math.min(
         100,
         (me.rage || 0) +
-          (target.kind === "c" ? (how === "abi" ? 2.2 : 4.5) : how === "abi" ? 0.4 : 1.4) *
+          (target.kind === "c" ? (how === "abi" ? 4 : 4.5) : how === "abi" ? 0.4 : 1.4) *
             (me.formn ? 0.45 : 1),
       );
     }
   },
   q: {
-    n: "Asit Tüpü",
-    clip: "firla",
-    i: "zone",
-    ic: "tup",
-    range: 8,
-    cd: [6.5, 6, 5.5, 5],
-    ind: {
-      t: "spot",
-      len: 8,
-      r: 1.9,
-    },
-    d: "Deney tüpü atar. Patladığı yerde iki buçuk saniye kaynayan asit kalır.",
-    say: "Bunu evde denemeyin!",
-    use: "hit",
-    wait: 0.55,
-    farm: 1,
+    n: "Tam Gaz",
+    clip: "teker",
+    i: "dash",
+    ic: "teker",
+    range: 14,
+    cd: [11, 10, 9, 8],
+    ind: { t: "line", len: 7, w: 0.8 },
+    d: "Tek teker kaldırıp gazlar: gittikçe hızlanır, mouse’la sürersin. Sert dönünce drift atar, drift bitince turbo verir. Şampiyona ya da duvara ne kadar hızlı çarparsa o kadar sert vurur ve sersemletir. Tekrar basınca frenler.",
+    say: "Çekilin, frenim tutmuyor!",
+    ai: (view) =>
+      view.fleeing
+        ? view.d < 9 && view.away
+        : view.f && view.d > 3 && view.d < 13 && view.odds > -0.2 && view.f,
     go: (game, me, rank, x, z) => {
-      const s = game.aim(me, x, z, 8);
-      game.lob(me, s.x, s.z, {
-        k: "tup",
-        wait: 0.55,
-        r: 1.9,
-        dmg: perRank(rank, 58, 32) + me.st.ap * 0.5,
+      game.rush(me, x, z, {
+        seconds: 6,
+        dmg: perRank(rank, 105, 54) + me.st.ap * 0.65 + me.st.hp * 0.02,
+        trail: perRank(rank, 10, 6) + me.st.ap * 0.06,
       });
-      game.later(0.6, () =>
-        game.zone(me, s.x, s.z, {
-          k: "asit",
-          r: 1.9,
-          wait: 0.1,
-          dur: 2.5,
-          every: 0.5,
-          dmg: perRank(rank, 9, 6) + me.st.ap * 0.08,
-        }),
+      game.again(
+        me,
+        "q",
+        6,
+        () => game.brake(me),
+        () => 0,
       );
     },
   },
@@ -120,29 +124,39 @@ export const berkay = {
     },
   },
   e: {
-    n: "Turbo Tekerlek",
-    i: "dash",
-    ic: "teker",
-    range: 6,
-    cd: [15, 14, 13, 12],
-    ind: {
-      t: "line",
-      len: 6,
-      w: 0.6,
-      stop: 1,
-    },
-    d: "Tekerlekleri yakıp fırlar. Önüne çıkanı ezip yavaşlatır.",
-    say: "Çekilin, frenim tutmuyor!",
-    use: "flee",
+    n: "El Freni",
+    clip: "patinaj",
+    i: "zone",
+    ic: "drift",
+    range: 3,
+    cd: [12, 11, 10, 9],
+    ind: { t: "self", r: 2.8 },
+    d: "El frenini çekip olduğu yerde tam tur atar: yanındakileri biçer, yavaşlatır, çıkışta tam hızla başlar. Tam Gaz sırasında basarsan mouse’a doğru drift atar, arkasında yanan lastik izi bırakır ve turbo kazanır.",
+    say: "Yanlıyoruuum!",
+    ai: (view) =>
+      view.c.rush
+        ? view.f && view.d > 2 && view.d < 7 && view.f
+        : view.f && view.d < 2.8 && !view.fleeing && view.f,
     go: (game, me, rank, x, z) => {
-      game.dash(me, x, z, {
-        max: 6,
-        sp: 14,
-        dmg: perRank(rank, 45, 28) + me.st.ap * 0.35,
-        slow: 0.35,
-        slowT: 1.2,
-      });
-      game.buff(me, "haste", 0.2, 2);
+      if (me.rush) {
+        game.handbrake(me, x, z);
+        return;
+      }
+      me.momentum = 1;
+      me.speed = 0;
+      game.buff(me, "patinajda", 1, 0.5);
+      game.buff(me, "haste", 0.3, 2);
+      for (const wait of [0.08, 0.34]) {
+        game.later(wait, () => {
+          if (!me.dead) {
+            game.circle(me, me.x, me.z, 2.8, perRank(rank, 38, 22) + me.st.ap * 0.3 + me.st.ad * 0.2, {
+              k: "patinajla",
+              slow: 0.35,
+              slowT: 1.3,
+            });
+          }
+        });
+      }
     },
   },
   r: {

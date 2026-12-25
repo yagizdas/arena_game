@@ -1,9 +1,10 @@
 import { Euler, Matrix4, Mesh, Quaternion, Sphere, Vector2, Vector3 } from "three";
 import { TAU, clamp, easeOutBack, lerpAngle, smoothstep } from "../../core/math.js";
 import { TEAM_THREE_COLORS } from "../../data/colors.js";
+import { buildBilgiNexus } from "./bilgi.js";
 import { MAX_PARTS, NEXUS_PART, TURRET_PART } from "./constants.js";
 import { createBuildingMaterials, createDebris, createShieldDomes, createSmoke } from "./materials.js";
-import { buildApartmentTurret, buildCampusNexus, buildChickenTurret, buildStudioNexus } from "./models.js";
+import { buildApartmentTurret, buildCampusNexus, buildChickenTurret } from "./models.js";
 import { createSignAtlas } from "./textures.js";
 import { world } from "../current-map.js";
 
@@ -32,7 +33,7 @@ export function createBuildings(scene, { still = false, aniso: anisotropy = 8 } 
     (geometryCache[C ? "n" : U] ||= C
       ? world.currentMap
         ? buildCampusNexus()
-        : buildStudioNexus()
+        : buildBilgiNexus()
       : world.currentMap
         ? buildChickenTurret(U === 2 ? 2 : 1)
         : buildApartmentTurret(U === 2 ? 2 : 1));
@@ -391,7 +392,12 @@ export function createBuildings(scene, { still = false, aniso: anisotropy = 8 } 
       const P = D.value.elements;
       const ie = Math.hypot(P[0], P[1], P[2]);
       const he = Math.random() < 0.5;
-      tmpVec.set(he ? -1.02 : -1.06, he ? 5.65 : 5, he ? 0.62 : 0.08).applyMatrix4(D.value);
+      const chimneys = C.G.chimneys;
+      if (chimneys) {
+        tmpVec.set(...chimneys[he ? 1 : 0]).applyMatrix4(D.value);
+      } else {
+        tmpVec.set(he ? -1.02 : -1.06, he ? 5.65 : 5, he ? 0.62 : 0.08).applyMatrix4(D.value);
+      }
       smoke.put(C.x + tmpVec.x, tmpVec.y, C.z + tmpVec.z, {
         r: (_ >= 0 ? 0.36 : 0.27) * ie,
         d: 2.3,

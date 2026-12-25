@@ -15,6 +15,11 @@ export function installAttacks(sim) {
     isMinion,
     isStructure,
     rollEnd,
+    stepCharge,
+    stepRush,
+    coastChair,
+    stopMomentum,
+    cannotMove,
     clampToArena,
     walkTo,
     followPath,
@@ -176,7 +181,8 @@ export function installAttacks(sim) {
     }
   };
 
-  const isVisible = (unit, target) => !hasBuff(target, "invis") && !hasBuff(target, "inv");
+  const isVisible = (unit, target) =>
+    !hasBuff(target, "invis") && !hasBuff(target, "inv") && !(target.hidden && target.team !== unit.team);
 
   const nearestEnemy = (unit, range, filter) => {
     let m = null;
@@ -285,9 +291,26 @@ export function installAttacks(sim) {
       rollEnd(champ);
     }
 
-    if (champ.dash || hasBuff(champ, "stun")) {
+    if ((champ.charge || champ.rush) && cannotMove(champ)) {
+      stopMomentum(champ);
+    }
+
+    if (champ.dash || hasBuff(champ, "stun") || champ.exam) {
       champ.wind = null;
+      champ.speed = 0;
       return;
+    }
+
+    if (champ.charge) {
+      return stepCharge(champ, dt);
+    }
+
+    if (champ.rush) {
+      return stepRush(champ, dt);
+    }
+
+    if (CHAMPIONS[champ.champ].wheels && !champ.formn && !champ.path?.length) {
+      coastChair(champ, dt);
     }
 
     if (champ.roll) {

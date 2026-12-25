@@ -4,7 +4,7 @@ export const mehmet = {
   name: "Mehmet",
   role: "Tank",
   about: "İnşaat mühendisi. Beton dökülmeden iş bitmiş sayılmaz.",
-  hp: 730,
+  hp: 700,
   hpl: 112,
   ad: 57,
   adl: 3.1,
@@ -14,86 +14,100 @@ export const mehmet = {
   ms: 4.55,
   ord: "qwe",
   build: ["takunya", "yorgan", "tava", "oklava", "kolonya", "nazar"],
+  // the rebar makes every hit in its five seconds heavier
+  hit: (game, me) => (game.has(me, "demir") ? 11 + me.lvl * 2.5 + me.st.hp * 0.012 : 0),
   q: {
-    n: "Tuğla",
-    clip: "firla",
-    i: "shot",
-    ic: "tugla",
+    n: "Sarı Kola",
+    clip: "fiskirt",
+    i: "zone",
+    ic: "kola",
     range: 8,
-    cd: [7.5, 7, 6.5, 6],
-    ind: {
-      t: "line",
-      len: 8,
-      w: 0.6,
-    },
-    d: "Kafaya tuğla. Yiyen geri savrulur ve yavaşlar.",
-    say: "Baret takın demiştim!",
+    cd: [8, 7.4, 6.8, 6.2],
+    ind: { t: "spot", len: 8, r: 2.1 },
+    d: "Çalkaladığı sarı kolayı hedefe fışkırtır. Patladığı yerde herkes ıslanır, yapış yapış olup yavaşlar.",
+    say: "Çalkaladım, açıyorum!",
     use: "hit",
-    sp: 15,
+    wait: 0.5,
     farm: 1,
-    go: (game, me, rank, x, z) =>
-      game.shot(me, x, z, {
-        k: "tugla",
-        sp: 15,
-        r: 0.6,
-        range: 8,
-        knock: 1.3,
+    go: (game, me, rank, x, z) => {
+      const s = game.aim(me, x, z, 8);
+      game.lob(me, s.x, s.z, {
+        k: "kola",
+        wait: 0.5,
+        r: 2.1,
+        dmg: perRank(rank, 72, 40) + me.st.hp * 0.03 + me.st.ap * 0.5,
         slow: 0.3,
-        slowT: 1.2,
-        dmg: perRank(rank, 62, 34) + me.st.hp * 0.025 + me.st.ap * 0.4,
-      }),
+        slowT: 1.4,
+      });
+      game.later(0.52, () =>
+        game.zone(me, s.x, s.z, {
+          k: "kolagol",
+          r: 1.9,
+          wait: 0.1,
+          dur: 1.8,
+          every: 0.4,
+          dmg: perRank(rank, 5, 3),
+          slow: 0.2,
+          slowT: 0.5,
+        }),
+      );
+    },
   },
   w: {
-    n: "Beton Bariyer",
-    i: "wall",
-    ic: "duvar",
-    range: 4.5,
-    cd: [18, 17, 16, 15],
-    ind: {
-      t: "wall",
-      len: 2.6,
-      r: 2.8,
-    },
-    d: "Önüne sabit bariyer dizer. Rakipler de atışları da geçemez.",
-    say: "Şantiyeye girmek yasak!",
-    ai: (view) =>
-      view.f && (view.fleeing || (view.d < 7 && (view.f.st.range > 3 || view.odds < 0))) && view.f,
+    n: "İnşaat Demiri",
+    clip: "demir",
+    i: "cone",
+    ic: "demir",
+    range: 3.6,
+    cd: [15, 14, 13, 12],
+    ind: { t: "cone", len: 3.8, h: 1 },
+    d: "Eline on altılık inşaat demirini alıp önünü biçer. Beş saniye onunla vurur: menzili uzar, her vuruş ağır iner. Alırken kalkan da kazanır.",
+    say: "Nervürlü bu, nervürlü!",
+    use: "near",
     go: (game, me, rank, x, z) => {
-      const s = game.aim(me, x, z, 2.6);
-      game.wall(me, s.x, s.z, Math.atan2(x - me.x, z - me.z), 2.6 + rank * 0.25, 4 + rank * 0.7);
-      game.shield(me, me, perRank(rank, 50, 30) + me.st.hp * 0.03, 3);
+      game.buff(me, "demir", 1, 5);
+      game.shield(me, me, perRank(rank, 60, 34) + me.st.hp * 0.05, 3.5);
+      me.atk = 0;
+      game.later(0.18, () => {
+        if (!me.dead) {
+          game.cone(me, x, z, 3.8, 1, perRank(rank, 62, 34) + me.st.ad * 0.5, {
+            knock: 1,
+            slow: 0.25,
+            slowT: 1,
+          });
+        }
+      });
     },
   },
   e: {
-    n: "Beton Dök",
-    clip: "firla",
+    n: "Çimento Dök",
+    clip: "dok",
     i: "zone",
     ic: "mikser",
     range: 6.5,
     cd: [15, 14, 13, 12],
-    ind: {
-      t: "spot",
-      len: 6.5,
-      r: 2.4,
-    },
-    d: "Yere yaş beton döker: içindeki yavaşlar. İki saniye sonra donar, çıkmayan yapışır kalır.",
+    ind: { t: "spot", len: 6.5, r: 2.5 },
+    d: "Torbayı açıp yere yaş çimento döker: içindeki yavaşlar. İki saniye sonra donar, çıkmayan olduğu yere yapışır.",
     say: "Basmayın, yaş!",
     use: "hit",
     wait: 0.6,
     go: (game, me, rank, x, z) => {
       const s = game.aim(me, x, z, 6.5);
-      game.zone(me, s.x, s.z, {
-        k: "beton",
-        r: 2.4,
-        wait: 0.35,
-        dur: 2,
-        every: 0.4,
-        dmg: perRank(rank, 8, 5),
-        slow: 0.4,
-        slowT: 0.6,
-      });
+      game.lob(me, s.x, s.z, { k: "cimento", wait: 0.4, r: 2.5, dmg: perRank(rank, 30, 18) });
+      game.later(0.42, () =>
+        game.zone(me, s.x, s.z, {
+          k: "beton",
+          r: 2.5,
+          wait: 0.05,
+          dur: 1.9,
+          every: 0.4,
+          dmg: perRank(rank, 8, 5),
+          slow: 0.42,
+          slowT: 0.6,
+        }),
+      );
       game.later(2.4, () =>
-        game.circle(me, s.x, s.z, 2.4, perRank(rank, 60, 34) + me.st.hp * 0.02, {
+        game.circle(me, s.x, s.z, 2.5, perRank(rank, 60, 34) + me.st.hp * 0.02, {
           k: "dondu",
           root: 1 + rank * 0.12,
         }),

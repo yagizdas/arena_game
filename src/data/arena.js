@@ -17,7 +17,28 @@ export const ARENA = {
     [-17, -12.8],
     [17, -12.8],
   ],
+  // tall grass: centre x, centre z, half width, half depth
+  BUSHES: [
+    [0, 5.2, 2.7, 1.05],
+    [-11, 5.2, 2.3, 1.05],
+    [11, 5.2, 2.3, 1.05],
+    [-22, 5.2, 2.3, 1.05],
+    [22, 5.2, 2.3, 1.05],
+    [-16, -5.6, 2.3, 0.95],
+    [16, -5.6, 2.3, 0.95],
+    [0, -5.6, 2.5, 0.95],
+    [-8.5, -15.9, 2.4, 1.2],
+    [8.5, -15.9, 2.4, 1.2],
+    [-27, -10.6, 2.2, 1.2],
+    [27, -10.6, 2.2, 1.2],
+  ],
+  // the guard at each spawn: how far he reaches
+  GUARD: { x: 47.1, z: -4.6, reach: 5.4 },
 };
+
+/** Index of the bush a point is in, or -1. */
+export const bushAt = (x, z) =>
+  ARENA.BUSHES.findIndex(([bx, bz, w, d]) => ((x - bx) / w) ** 2 + ((z - bz) / d) ** 2 < 1);
 
 export const { WZ: WALL_Z, WT: WALL_HALF_THICKNESS, GAPS: WALL_GAPS, GW: GAP_HALF_WIDTH } = ARENA;
 

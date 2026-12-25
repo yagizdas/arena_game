@@ -134,7 +134,7 @@ export const initDrawingBoard = (send) => {
       if (!want) {
         return close(false);
       }
-      const l = 1 - (performance.now() - t0) / 5e3;
+      const l = 1 - (performance.now() - t0) / 8e3;
       bar.style.setProperty("--v", Math.max(0, l * 100) + "%");
       if (l <= 0) {
         close(true);

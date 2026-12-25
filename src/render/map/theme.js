@@ -60,7 +60,7 @@ export const createRug = (side) =>
     e.textBaseline = "middle";
     e.fillStyle = c[2];
     e.font = '110px "Bagel Fat One",Gabarito,sans-serif';
-    e.fillText(world.currentMap ? "7TEPE" : "PEPI", t / 2, i / 2 + 6, t - 100);
+    e.fillText(world.currentMap ? "7TEPE" : "BİLGİ", t / 2, i / 2 + 6, t - 100);
     for (const q of [74, t - 74]) {
       for (const v of [74, i - 74]) {
         e.beginPath();

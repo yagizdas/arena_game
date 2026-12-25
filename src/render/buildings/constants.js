@@ -54,4 +54,4 @@ export const SIGN_ATLAS = {
 export const signTexts = () =>
   world.currentMap
     ? ["PFC", "TAVUK BİTTİ!", "YEDİTEPE", "ÜNİVERSİTESİ", "YAZ", "TATİLİ!", "PFC", "TAVUK"]
-    : ["ADAKULE", "TAŞINDIK!", "PEPI", "STÜDYO", "SES", "KESİLDİ!", "ADAKULE", "PEPI"];
+    : ["ADAKULE", "TAŞINDIK!", "BİLGİ", "ÜNİVERSİTESİ", "DERSLER", "İPTAL!", "ADAKULE", "BİLGİ"];

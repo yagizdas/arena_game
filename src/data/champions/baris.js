@@ -5,7 +5,7 @@ export const baris = {
   name: "Barış",
   role: "Dövüşçü",
   about: "Ranked’da Riven main. İçi karanlık, klavyesi ışıklı.",
-  hp: 640,
+  hp: 670,
   hpl: 100,
   ad: 60,
   adl: 3.4,
@@ -30,7 +30,7 @@ export const baris = {
   hit(game, me) {
     if (me.kombo) {
       me.kombo--;
-      return 10 + me.lvl * 3 + me.st.ad * 0.22;
+      return 8 + me.lvl * 2.5 + me.st.ad * 0.2;
     }
     return 0;
   },
@@ -40,7 +40,7 @@ export const baris = {
     i: "dash",
     ic: "kilic",
     range: 3.6,
-    cd: [10, 9.2, 8.4, 7.6],
+    cd: [14, 13, 12, 11],
     ind: {
       t: "line",
       len: 2.6,
@@ -66,7 +66,7 @@ export const baris = {
               me.x + Math.sin(me.yaw) * 0.9,
               me.z + Math.cos(me.yaw) * 0.9,
               (s === 3 ? 2.4 : 1.9) + R,
-              perRank(rank, 26, 16) + me.st.ad * 0.4,
+              perRank(rank, 24, 14) + me.st.ad * 0.36,
               {
                 k: s === 3 ? "kombo3" : "kombo",
                 pop: s === 3 ? 0.7 : 0,

@@ -4,13 +4,13 @@ export const emre = {
   name: "Emre",
   role: "Büyücü",
   about: "Sanatçı. Ne çizerse o oluyor, o yüzden çizerken dikkat ediyor.",
-  hp: 520,
-  hpl: 78,
-  ad: 49,
+  hp: 550,
+  hpl: 84,
+  ad: 50,
   adl: 2.6,
   ar: 21,
   as: 0.62,
-  range: 5.5,
+  range: 5.8,
   ms: 4.6,
   shot: "boya",
   apHit: 0.2,
@@ -22,7 +22,7 @@ export const emre = {
     i: "zone",
     ic: "firca",
     range: 7.5,
-    cd: [7, 6.4, 5.8, 5.2],
+    cd: [7.5, 7, 6.5, 6],
     ind: {
       t: "draw",
       len: 7.5,
@@ -54,7 +54,7 @@ export const emre = {
           dur: 45,
           max: 3,
           on: () =>
-            game.circle(me, s.x, s.z, 2.4, perRank(rank, 85, 46) + me.st.ap * 0.6, {
+            game.circle(me, s.x, s.z, 2.4, perRank(rank, 78, 42) + me.st.ap * 0.55, {
               k: "boyapat",
               slow: 0.35,
               slowT: 1.4,
@@ -65,73 +65,71 @@ export const emre = {
           k: "daire",
           r: 2.2,
           wait: 0.6,
-          dmg: perRank(rank, 58, 32) + me.st.ap * 0.45,
+          dmg: perRank(rank, 52, 29) + me.st.ap * 0.4,
           stun: 0.95 + rank * 0.1,
         });
       }
     },
   },
   w: {
-    n: "Boya Kovası",
+    n: "Tek Çizgi",
+    clip: "ciz",
+    i: "shot",
+    ic: "cizgi",
+    range: 9,
+    cd: [9, 8.3, 7.6, 7],
+    ind: { t: "line", len: 9.2, w: 0.7 },
+    d: "İleriye tek hamlede kalın bir çizgi çeker. Çizilirken değen hasar yer. Boya iki buçuk saniye yaş kalır, üstüne basan yine yanar.",
+    say: "Cetvelsiz çizdim.",
+    use: "hit",
+    wait: 0.3,
+    farm: 1,
+    go: (game, me, rank, x, z) =>
+      game.line(me, x, z, {
+        k: "cizgi",
+        len: 8.6,
+        w: 0.75,
+        wait: 0.28,
+        dur: 2.5,
+        every: 0.7,
+        dmg: perRank(rank, 72, 37) + me.st.ap * 0.55,
+        slow: 0.2,
+        slowT: 0.7,
+        shred: 8,
+      }),
+  },
+  e: {
+    n: "Sulu Boya",
     clip: "firca",
     i: "zone",
     ic: "kova",
-    range: 7.5,
-    cd: [9, 8.4, 7.8, 7],
-    ind: {
-      t: "spot",
-      len: 7.5,
-      r: 2,
-    },
-    d: "Bir kova boya savurur. Boyanan yavaşlar, zırhı akar.",
-    say: "Pastel sevmem.",
-    use: "hit",
-    wait: 0.5,
-    farm: 1,
+    range: 7,
+    cd: [15, 14, 13, 12],
+    ind: { t: "spot", len: 7, r: 2.8 },
+    d: "Yere kocaman bir boya gölü açar. İçindeki rakipler çok yavaşlar, Emre ve dostları üstünde kayarak hızlanır.",
+    say: "Zemin kaygan, uyarayım.",
+    ai: (view) => (view.fleeing ? view.d < 7 && view.f : view.f && view.d < 7.5 && view.f),
     go: (game, me, rank, x, z) => {
-      const s = game.aim(me, x, z, 7.5);
-      game.lob(me, s.x, s.z, {
-        k: "boyakova",
-        wait: 0.5,
-        r: 2,
-        dmg: perRank(rank, 65, 36) + me.st.ap * 0.55,
-        slow: 0.35,
-        slowT: 1.5,
-        shred: 10,
-      });
-    },
-  },
-  e: {
-    n: "Fırça Darbesi",
-    clip: "firca",
-    i: "dash",
-    ic: "simsek",
-    range: 5,
-    cd: [16, 15, 14, 13],
-    ind: {
-      t: "line",
-      len: 5,
-      w: 0.5,
-      stop: 1,
-    },
-    d: "Fırçanın ucunda kayar, arkasında kaygan boya bırakır.",
-    say: "Tek fırçada.",
-    use: "flee",
-    go: (game, me, rank, x, z) => {
-      game.zone(me, me.x, me.z, {
-        k: "boyaiz",
-        r: 1.8,
-        wait: 0.1,
-        dur: 2.6,
-        every: 0.4,
-        dmg: perRank(rank, 8, 5),
-        slow: 0.4,
+      const s = game.aim(me, x, z, 7);
+      game.zone(me, s.x, s.z, {
+        k: "boyagol",
+        r: 2.8,
+        wait: 0.3,
+        dur: 4,
+        every: 0.35,
+        dmg: perRank(rank, 6, 4) + me.st.ap * 0.04,
+        slow: 0.36 + rank * 0.05,
         slowT: 0.6,
       });
-      game.dash(me, x, z, {
-        max: 5,
-        sp: 17,
-      });
+      for (let i = 1; i <= 10; i++) {
+        game.later(0.3 + i * 0.4, () => {
+          for (const o of [me, ...game.pals(me, 14)]) {
+            if (Math.hypot(o.x - s.x, o.z - s.z) < 3) {
+              game.buff(o, "haste", 0.25, 0.6);
+            }
+          }
+        });
+      }
     },
   },
   r: {
@@ -144,16 +142,16 @@ export const emre = {
       t: "self",
       r: 1.6,
     },
-    d: "Beş saniyen var: ne çizersen canlanıp yanında savaşır. Çok boya sürersen dayanıklı, az sürersen hızlı olur. Ölebilir.",
+    d: "Sekiz saniyen var: ne çizersen canlanıp bir dakika yanında savaşır. Çok boya sürersen dayanıklı, az sürersen hızlı olur. Ölebilir.",
     say: "Modelim kıpırdamasın!",
     ai: (view) => view.f && view.d < 9 && view.odds > -0.6 && !view.fleeing && view.f,
     go: (game, me, rank) => {
       me.art = {
-        till: game.t + 5.6,
+        till: game.t + 8.6,
         t: rank,
       };
-      game.buff(me, "root", 1, 5.6);
-      game.buff(me, "ciz", 1, 5.6);
+      game.buff(me, "root", 1, 8.6);
+      game.buff(me, "ciz", 1, 8.6);
       me.path = [];
       if (me.bot) {
         game.later(2.2, () => game.paint(me.slot, null));

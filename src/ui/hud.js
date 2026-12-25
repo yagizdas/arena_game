@@ -1,5 +1,6 @@
 import { $, createEl } from "../core/dom.js";
-import { ARENA, WALL_SEGMENTS } from "../data/arena.js";
+import { VIEW, screenToWorld, worldToView } from "../render/view.js";
+import { ARENA } from "../data/arena.js";
 import { TEAM_COLORS, TEAM_TEXT_COLORS } from "../data/colors.js";
 import { paintMinimap } from "../render/map/ground-texture.js";
 import { installFeed } from "./feed.js";
@@ -105,11 +106,22 @@ export function createHud({ act: act, faces: faces, still: still }) {
   const mapZ0 = ARENA.Z0;
   const mapZ1 = ARENA.Z1;
 
+  // the minimap is turned like the camera: the lane goes from the bottom left to the top right
+  const MAP_SPAN_X = 2 * ARENA.X * VIEW.cos + (mapZ1 - mapZ0) * VIEW.sin;
+  const midZ = (mapZ0 + mapZ1) / 2;
+  const toMap = (x, z) => {
+    const [right, down] = worldToView(x, z - midZ);
+    const scale = mapWidth / MAP_SPAN_X;
+    return [mapWidth / 2 + right * scale, mapHeight / 2 + down * scale];
+  };
+
   hud.mapAt = (P, ie) => {
     const he = mapCanvas.getBoundingClientRect();
+    const scale = MAP_SPAN_X / he.width;
+    const [x, z] = screenToWorld((P - he.left - he.width / 2) * scale, (ie - he.top - he.height / 2) * scale);
     return {
-      x: ((P - he.left) / he.width) * 2 * ARENA.X - ARENA.X,
-      z: mapZ0 + ((ie - he.top) / he.height) * (mapZ1 - mapZ0),
+      x: Math.max(-ARENA.X, Math.min(ARENA.X, x)),
+      z: Math.max(mapZ0, Math.min(mapZ1, z + midZ)),
     };
   };
 
@@ -123,44 +135,46 @@ export function createHud({ act: act, faces: faces, still: still }) {
     lastUnit = document.createElement("canvas");
     lastUnit.width = mapWidth;
     lastUnit.height = mapHeight;
-    const he = lastUnit.getContext("2d");
-    let le = false;
-    if (paintMinimap) {
-      try {
-        paintMinimap(he, mapWidth, mapHeight);
-        le = true;
-      } catch {}
+    // painted straight first, then turned into place
+    const scale = mapWidth / MAP_SPAN_X;
+    const flat = document.createElement("canvas");
+    flat.width = Math.round(2 * ARENA.X * scale);
+    flat.height = Math.round((mapZ1 - mapZ0) * scale);
+    const he = flat.getContext("2d");
+    he.fillStyle = "#5a4323";
+    he.fillRect(0, 0, flat.width, flat.height);
+    try {
+      paintMinimap?.(he, flat.width, flat.height);
+    } catch {}
+    he.fillStyle = "#4f9a3cd0";
+    for (const [x, z, w, d] of ARENA.BUSHES) {
+      he.beginPath();
+      he.ellipse((x + ARENA.X) * scale, (z - mapZ0) * scale, w * scale, d * scale, 0, 0, 7);
+      he.fill();
     }
-    if (!le) {
-      const De = (Ve) => ((Ve + ARENA.X) / 2 / ARENA.X) * mapWidth;
-      const Re = (Ve) => ((Ve - mapZ0) / (mapZ1 - mapZ0)) * mapHeight;
-      he.fillStyle = "#2c1a0b";
-      he.fillRect(0, 0, mapWidth, mapHeight);
-      he.fillStyle = "#5a4323";
-      he.fillRect(0, Re(-6.4), mapWidth, mapHeight);
-      he.fillStyle = "#3c3216";
-      he.fillRect(De(-35), 0, De(35) - De(-35), Re(-8.5));
-      he.fillStyle = "#17100a";
-      for (const [Ve, et] of WALL_SEGMENTS) {
-        he.fillRect(De(Ve), Re(ARENA.WZ - ARENA.WT), De(et) - De(Ve), mapHeight * 0.08);
-      }
-    }
+    const out = lastUnit.getContext("2d");
+    out.translate(mapWidth / 2, mapHeight / 2);
+    out.rotate(-VIEW.angle);
+    out.lineWidth = 3 * P;
+    out.strokeStyle = "#1f0f05";
+    out.beginPath();
+    out.roundRect(-flat.width / 2, -flat.height / 2, flat.width, flat.height, 7 * P);
+    out.stroke();
+    out.clip();
+    out.drawImage(flat, -flat.width / 2, -flat.height / 2);
   };
 
   hud.drawMap = (P, ie, he) => {
     if (!lastUnit) {
       return;
     }
-    const le = (Ve) => ((Ve + ARENA.X) / 2 / ARENA.X) * mapWidth;
-    const De = (Ve) => ((Ve - mapZ0) / (mapZ1 - mapZ0)) * mapHeight;
-    const Re = mapHeight / 74;
+    const Re = mapHeight / 150;
     mapCtx.clearRect(0, 0, mapWidth, mapHeight);
     mapCtx.drawImage(lastUnit, 0, 0);
     for (const Ve of P) {
       if (Ve.kind !== "c") {
         mapCtx.fillStyle = TEAM_COLORS[Ve.team];
-        const et = le(Ve.x);
-        const $e = De(Ve.z);
+        const [et, $e] = toMap(Ve.x, Ve.z);
         if (Ve.kind === "t" || Ve.kind === "n") {
           const L = (Ve.kind === "n" ? 13 : 9) * Re;
           mapCtx.strokeStyle = "#1f0f05";
@@ -178,8 +192,7 @@ export function createHud({ act: act, faces: faces, still: still }) {
     }
     for (const Ve of P) {
       if (Ve.kind === "c") {
-        const et = le(Ve.x);
-        const $e = Math.min(mapHeight - 9 * Re, Math.max(9 * Re, De(Ve.z)));
+        const [et, $e] = toMap(Ve.x, Ve.z);
         const L = (Ve.me ? 10 : 8.5) * Re;
         mapCtx.save();
         mapCtx.beginPath();
@@ -202,14 +215,21 @@ export function createHud({ act: act, faces: faces, still: still }) {
     }
     mapCtx.strokeStyle = "#ffeacbcc";
     mapCtx.lineWidth = 1.5 * Re;
-    mapCtx.strokeRect(le(ie.x0), De(ie.z0), le(ie.x1) - le(ie.x0), De(ie.z1) - De(ie.z0));
+    mapCtx.beginPath();
+    for (const { x, z } of ie) {
+      mapCtx.lineTo(...toMap(x, z));
+    }
+    mapCtx.closePath();
+    mapCtx.stroke();
   };
+
+  const depth = (unit) => worldToView(unit.x, unit.z)[1];
 
   hud.bars = (P, ie, he, le, De, Re, Ve) => {
     P.textAlign = "center";
     P.textBaseline = "middle";
     P.lineJoin = "round";
-    const et = [...he].sort((L, ze) => (L.kind === "c") - (ze.kind === "c") || L.z - ze.z);
+    const et = [...he].sort((L, ze) => (L.kind === "c") - (ze.kind === "c") || depth(L) - depth(ze));
     const $e = [];
 
     for (const L of et) {
@@ -218,7 +238,7 @@ export function createHud({ act: act, faces: faces, still: still }) {
 
     for (const L of et
       .filter((ze) => ze.kind === "c" && ze.hp > 0)
-      .sort((ze, Oe) => Oe.me - ze.me || Oe.z - ze.z)) {
+      .sort((ze, Oe) => Oe.me - ze.me || depth(Oe) - depth(ze))) {
       const ze = le(L.x, L.y + (L.$h || 2), L.z);
       if (!ze) {
         continue;

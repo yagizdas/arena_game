@@ -1,5 +1,6 @@
 import { updateMasterVolume } from "../audio/context.js";
 import { music, musicContext, updateMusicVolume } from "../audio/music.js";
+import { openHistory } from "./history.js";
 import { endMatch, togglePause } from "./match.js";
 import { createSessionEvents, joinRoom, leaveSession, renderRoom, returnToRoom } from "./rooms.js";
 import { BOT_LEVELS, CHAMPION_IDS, TEAM_SIZES, app, portraitCache, roomOptions, settings } from "./state.js";
@@ -342,12 +343,16 @@ export function initMenu() {
   });
 
   $("#how").addEventListener("click", () => toggleHelp(true));
+  $("#his").addEventListener("click", openHistory);
   $("#p-how").addEventListener("click", () => toggleHelp(true));
 
   for (const c of $$("[data-close]")) {
     c.addEventListener("click", () => {
       if (c.dataset.close === "shop") {
         app.hud.shop(false);
+      } else if (c.dataset.close === "history") {
+        $("#history").hidden = true;
+        $("#his").focus({ preventScroll: true });
       } else {
         toggleHelp(false);
       }

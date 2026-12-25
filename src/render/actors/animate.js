@@ -2,6 +2,7 @@ import { playVoice } from "../../audio/voices.js";
 import { TAU, clamp, hash1, lerpAngle, smoothstep, wrapAngle } from "../../core/math.js";
 import { CHAMPIONS } from "../../data/champions/index.js";
 import { IDLE_FIDGETS, TAUNTS } from "./clips.js";
+import { STATE } from "./state-flags.js";
 import {
   POSE_CHANNEL_COUNT,
   P_armInA,
@@ -46,6 +47,7 @@ export function installAnimation(cast) {
     f.max = J.max;
     f.hpv = J.hp;
     f.flags = re;
+    f.fx2 = J.fx2 | 0;
     f.me = !!J.me;
     f.champ = J.champ;
     let kt = J.x - f.px;
@@ -68,7 +70,12 @@ export function installAnimation(cast) {
     f.yaw = lerpAngle(f.yaw, J.yaw, 1 - Math.exp(-(je ? 6 : 15) * y));
     const mA = ZA > 1e-5 ? (kt * Math.sin(f.yaw) + gA * Math.cos(f.yaw)) / ZA : 1;
     const aA = y > 0 ? ZA / y / v : 0;
+    const before = f.sp;
     f.sp += (aA - f.sp) * (1 - Math.exp(-14 * y));
+    // smoothed acceleration: the body leans into a start and back into a stop
+    f.accel =
+      (f.accel || 0) +
+      (clamp((f.sp - before) / Math.max(y, 0.004) / 40, -1, 1) - (f.accel || 0)) * (1 - Math.exp(-9 * y));
     const lA = !!(re & 2);
     const tA = !!(re & 32);
     const $A = !!(re & 16);
@@ -80,9 +87,9 @@ export function installAnimation(cast) {
     f.flash = Math.max(0, f.flash - y * 5);
     f.gold += ((re & 8 ? 1 : 0) - f.gold) * Math.min(1, y * 4);
     f.cold += ((re & 64 ? 1 : 0) - f.cold) * Math.min(1, y * 8);
-    f.alpha += ((re & 4 ? 0.36 : 1) - f.alpha) * Math.min(1, y * 9);
+    f.alpha += ((re & 4 ? 0.36 : f.fx2 & STATE.hidden ? 0.55 : 1) - f.alpha) * Math.min(1, y * 9);
 
-    if (!(re & 4) && f.alpha > 0.985) {
+    if (!(re & 4) && !(f.fx2 & STATE.hidden) && f.alpha > 0.985) {
       f.alpha = 1;
     }
 
@@ -154,7 +161,10 @@ export function installAnimation(cast) {
       }
     }
 
-    V[P_roll] -= f.turn * 0.16 * f.w;
+    V[P_roll] -= f.turn * 0.3 * f.w;
+    V[P_spineSide] -= f.turn * 0.12 * f.w;
+    V[P_spinePitch] += f.accel * 0.3;
+    V[P_headPitch] -= f.accel * 0.18;
     V[P_headYaw] += clamp(f.turn * 0.7, -0.5, 0.5);
 
     if (re & 64) {
@@ -396,7 +406,10 @@ export function installAnimation(cast) {
     V[P_spinePitch] += f.fp;
     V[P_spineSide] += f.fr;
     V[P_headPitch] += f.fp * 0.8;
-    const un = 1 - Math.exp(-(f.clip ? 42 : 20) * y);
+    // ease into a new clip instead of snapping to its first pose
+    f.blend = f.clip ? Math.min(1, (f.blendOf === f.clip ? f.blend : 0.25) + y * 9) : 1;
+    f.blendOf = f.clip;
+    const un = 1 - Math.exp(-(f.clip ? 18 + 34 * f.blend : 16) * y);
     const kn = 1 - (1 - un) * (1 - f.w);
 
     for (let it = 0; it < POSE_CHANNEL_COUNT; it++) {

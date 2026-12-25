@@ -1,12 +1,8 @@
 import {
-  BoxGeometry,
   CanvasTexture,
   Color,
-  ConeGeometry,
-  CylinderGeometry,
   DoubleSide,
   Group,
-  IcosahedronGeometry,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
@@ -14,10 +10,9 @@ import {
   PlaneGeometry,
   SRGBColorSpace,
   SphereGeometry,
-  TorusGeometry,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { TAU } from "../../core/math.js";
+import { createBoss } from "./bosses.js";
 import { BOSSES } from "../../data/bosses.js";
 import { TEAM_COLORS } from "../../data/colors.js";
 import {
@@ -42,8 +37,9 @@ import {
   REST_POSE,
 } from "./pose.js";
 import { box, cylinder, paintGeometry, place } from "../map/geometry.js";
+import { VIEW } from "../view.js";
 
-// ---------- pepi kapak canavarları ve çağrılanlar ----------
+// Summoned helpers: Kemal’s agents, the twins’ brother, Emre’s living drawings. Bosses are in bosses.js.
 const creatureCache = {};
 let creatureMaterials = null;
 
@@ -65,530 +61,6 @@ const addPart = (creature, name, piv, geos, emissive) => {
 };
 
 const CREATURES = {
-  yuttum() {
-    const o = {
-      parts: [],
-      h: 3.1,
-      s: 1.25,
-    };
-
-    const K = "#17120f";
-    const R = "#b3161c";
-    const C = "#f2dfb8";
-
-    const half = (t0, t1, y) => {
-      const g = new SphereGeometry(1.25, 30, 12, 0, Math.PI * 2, t0, t1);
-      return place(paintGeometry(g, K), 0, y, 0, 0, [1.08, 0.98, 0.92]);
-    };
-
-    const teeth = (dir, y, n, r) => {
-      const g = [];
-      for (let i = 0; i < n; i++) {
-        const a = ((i / (n - 1)) * 2 - 1) * 1.12;
-        g.push(
-          place(
-            paintGeometry(new ConeGeometry(0.13, 0.42, 5), C),
-            Math.sin(a) * r * 1.08,
-            y + dir * 0.19,
-            Math.cos(a) * r * 0.92,
-            0,
-            1,
-            dir > 0 ? 0 : Math.PI,
-          ),
-        );
-      }
-      return g;
-    };
-
-    addPart(
-      o,
-      "alt",
-      [0, 1.05, -0.9],
-      [
-        half(Math.PI * 0.53, Math.PI * 0.47, 1.35),
-        ...teeth(1, 1.22, 7, 1.12),
-        place(paintGeometry(new CylinderGeometry(1.14, 1.0, 0.12, 24), R), 0, 1.2, 0, 0, [1.06, 1, 0.9]),
-      ],
-    );
-
-    addPart(
-      o,
-      "ust",
-      [0, 1.55, -0.9],
-      [
-        half(0, Math.PI * 0.46, 1.5),
-        ...teeth(-1, 1.62, 8, 1.13),
-        place(paintGeometry(new CylinderGeometry(1.0, 1.14, 0.12, 24), R), 0, 1.62, 0, 0, [1.06, 1, 0.9]),
-        ...[-0.5, 0.5].flatMap((x) => [
-          place(paintGeometry(new TorusGeometry(0.24, 0.035, 6, 18, Math.PI), C), x, 2.24, 0.82, 0, 1, -0.5),
-          place(paintGeometry(new SphereGeometry(0.09, 10, 8), C), x, 2.24, 0.88),
-        ]),
-      ],
-    );
-
-    addPart(
-      o,
-      "para",
-      [0, 1.4, 0.5],
-      [
-        place(
-          paintGeometry(new CylinderGeometry(0.34, 0.34, 0.1, 22), "#e2a63a"),
-          0,
-          1.42,
-          0.55,
-          0,
-          1,
-          Math.PI / 2,
-        ),
-        place(paintGeometry(new TorusGeometry(0.28, 0.03, 6, 20), "#6b4310"), 0, 1.42, 0.61),
-        box(0.06, 0.3, 0.03, "#6b4310", -0.08, 1.42, 0.61),
-        box(0.05, 0.2, 0.03, "#6b4310", 0.03, 1.48, 0.61, 0, 0, -0.7),
-        box(0.05, 0.2, 0.03, "#6b4310", 0.03, 1.36, 0.61, 0, 0, 0.7),
-      ],
-    );
-
-    addPart(
-      o,
-      "bacak0",
-      [-0.5, 0.35, 0],
-      [cylinder(0.16, 0.2, 0.4, K, -0.5, 0.2, 0, 10), box(0.42, 0.14, 0.62, R, -0.5, 0.07, 0.1)],
-    );
-
-    addPart(
-      o,
-      "bacak1",
-      [0.5, 0.35, 0],
-      [cylinder(0.16, 0.2, 0.4, K, 0.5, 0.2, 0, 10), box(0.42, 0.14, 0.62, R, 0.5, 0.07, 0.1)],
-    );
-
-    return o;
-  },
-  kaset() {
-    const o = {
-      parts: [],
-      h: 3,
-      s: 1.05,
-    };
-
-    const K = "#1a1411";
-    const R = "#b3161c";
-    const C = "#f2dfb8";
-    const G = "#d99a2e";
-
-    const g = [
-      box(2.3, 1.5, 0.42, K, 0, 1.5, 0),
-      box(2.1, 0.05, 0.44, G, 0, 2.16, 0.01),
-      box(2.1, 0.05, 0.44, G, 0, 0.98, 0.01),
-      box(1.5, 0.28, 0.5, K, 0, 0.78, 0),
-      box(0.5, 0.34, 0.46, R, 0, 1.68, 0.01),
-    ];
-
-    for (let x = -4; x <= 4; x++) {
-      for (const y of [2.06, 1.09]) {
-        g.push(place(paintGeometry(new IcosahedronGeometry(0.06, 0), G), x * 0.23, y, 0.22));
-      }
-    }
-
-    for (let i = 0; i < 3; i++) {
-      g.push(box(0.34, 0.03, 0.02, C, 0, 1.78 - i * 0.1, 0.25));
-    }
-
-    for (const x of [-1, 1]) {
-      g.push(box(0.12, 0.1, 0.02, C, x * 0.16, 1.24, 0.22), box(0.3, 0.05, 0.02, C, x * 0.12, 1.24, 0.215));
-    }
-
-    addPart(o, "govde", [0, 0.7, 0], g);
-
-    for (const [n, x] of [
-      ["mak0", -0.6],
-      ["mak1", 0.6],
-    ]) {
-      const q = [
-        place(paintGeometry(new CylinderGeometry(0.34, 0.34, 0.06, 24), C), x, 1.68, 0.23, 0, 1, Math.PI / 2),
-        place(paintGeometry(new CylinderGeometry(0.13, 0.13, 0.08, 14), K), x, 1.68, 0.25, 0, 1, Math.PI / 2),
-      ];
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2;
-        q.push(
-          place(
-            paintGeometry(new ConeGeometry(0.055, 0.16, 3), R),
-            x + Math.sin(a) * 0.23,
-            1.68 + Math.cos(a) * 0.23,
-            0.27,
-            0,
-            1,
-            0,
-            -a,
-          ),
-        );
-      }
-      addPart(o, n, [x, 1.68, 0.23], q);
-    }
-
-    for (const [i, x] of [
-      [0, -0.5],
-      [1, 0.5],
-    ]) {
-      addPart(
-        o,
-        "bacak" + i,
-        [x, 0.65, 0],
-        [cylinder(0.09, 0.09, 0.6, G, x, 0.35, 0, 8), box(0.34, 0.14, 0.56, R, x, 0.07, 0.08)],
-      );
-    }
-
-    for (const [i, x] of [
-      [0, -1],
-      [1, 1],
-    ]) {
-      addPart(
-        o,
-        "kol" + i,
-        [x * 1.15, 1.7, 0],
-        [
-          cylinder(0.08, 0.08, 0.7, G, x * 1.24, 1.38, 0, 8),
-          place(paintGeometry(new SphereGeometry(0.19, 12, 8), C), x * 1.24, 0.98, 0),
-        ],
-      );
-    }
-
-    return o;
-  },
-  neon() {
-    const o = {
-      parts: [],
-      h: 3.2,
-      s: 1.1,
-    };
-
-    const B = "#1c2c6b";
-    const L = "#2f49b5";
-    const C = "#6ff2ff";
-    const P = "#ff7ad0";
-
-    addPart(
-      o,
-      "govde",
-      [0, 1.2, 0],
-      [
-        box(0.95, 0.85, 0.6, L, 0, 1.75, 0),
-        box(0.6, 0.4, 0.45, B, 0, 1.2, 0),
-        box(0.3, 0.16, 0.3, B, 0, 2.24, 0),
-      ],
-    );
-
-    addPart(
-      o,
-      "isik",
-      [0, 1.2, 0],
-      [
-        box(0.5, 0.28, 0.03, C, 0, 1.86, 0.31),
-        box(0.44, 0.05, 0.03, P, 0, 1.56, 0.31),
-        box(0.62, 0.05, 0.03, C, 0, 1.22, 0.23),
-      ],
-      1,
-    );
-
-    addPart(
-      o,
-      "kafa",
-      [0, 2.3, 0],
-      [
-        place(paintGeometry(new SphereGeometry(0.42, 18, 14), L), 0, 2.62, 0, 0, [1, 1.05, 1.05]),
-        cylinder(0.1, 0.1, 0.96, B, 0, 2.62, 0, 10, 0, Math.PI / 2),
-      ],
-    );
-
-    addPart(
-      o,
-      "vizor",
-      [0, 2.3, 0],
-      [place(paintGeometry(new SphereGeometry(0.36, 18, 12), C), 0, 2.64, 0.14, 0, [1, 0.72, 0.95])],
-      1,
-    );
-
-    for (const [i, x] of [
-      [0, -1],
-      [1, 1],
-    ]) {
-      addPart(
-        o,
-        "kol" + i,
-        [x * 0.62, 2.05, 0],
-        [
-          place(paintGeometry(new SphereGeometry(0.24, 12, 9), L), x * 0.66, 2.02, 0),
-          cylinder(0.11, 0.13, 0.55, B, x * 0.7, 1.68, 0, 10),
-          cylinder(0.17, 0.13, 0.5, L, x * 0.72, 1.24, 0.04, 10),
-        ],
-      );
-      addPart(
-        o,
-        "koli" + i,
-        [x * 0.62, 2.05, 0],
-        [cylinder(0.18, 0.18, 0.07, C, x * 0.72, 1.12, 0.04, 12)],
-        1,
-      );
-      addPart(
-        o,
-        "bacak" + i,
-        [x * 0.26, 1.05, 0],
-        [
-          cylinder(0.15, 0.17, 0.5, B, x * 0.26, 0.82, 0, 10),
-          cylinder(0.2, 0.15, 0.5, L, x * 0.26, 0.36, 0, 10),
-          box(0.34, 0.14, 0.52, B, x * 0.26, 0.07, 0.07),
-        ],
-      );
-      addPart(
-        o,
-        "bacaki" + i,
-        [x * 0.26, 1.05, 0],
-        [
-          cylinder(0.21, 0.21, 0.06, C, x * 0.26, 0.42, 0, 12),
-          box(0.36, 0.04, 0.54, P, x * 0.26, 0.02, 0.07),
-        ],
-        1,
-      );
-    }
-
-    return o;
-  },
-  // record from the "zevgi" cover: rolls on little legs, note card in hand
-  plak() {
-    const o = {
-      parts: [],
-      h: 3.1,
-      s: 1.15,
-    };
-
-    const K = "#15120f";
-    const C = "#e6e8c4";
-    const W = "#8a5a30";
-
-    const g = [
-      place(paintGeometry(new CylinderGeometry(1.2, 1.2, 0.12, 44), K), 0, 1.75, 0, 0, 1, Math.PI / 2),
-    ];
-
-    for (const q of [1.08, 0.94, 0.8, 0.66]) {
-      for (const z of [0.065, -0.065]) {
-        g.push(place(paintGeometry(new TorusGeometry(q, 0.014, 4, 40), "#4a443c"), 0, 1.75, z));
-      }
-    }
-
-    for (const z of [0.07, -0.07]) {
-      g.push(
-        place(paintGeometry(new CylinderGeometry(0.42, 0.42, 0.03, 30), C), 0, 1.75, z, 0, 1, Math.PI / 2),
-      );
-    }
-
-    g.push(
-      box(0.3, 0.05, 0.02, "#5f7a4a", 0, 1.94, 0.09),
-      box(0.5, 1.6, 0.02, "#37322b", 0.52, 2.1, 0.066, 0, 0, -0.8),
-    );
-
-    addPart(o, "disk", [0, 1.75, 0], g);
-
-    addPart(
-      o,
-      "yuz",
-      [0, 1.75, 0],
-      [
-        ...[-0.17, 0.17].flatMap((x) => [
-          place(paintGeometry(new SphereGeometry(0.13, 12, 9), "#fffdf0"), x, 1.8, 0.12),
-          place(paintGeometry(new SphereGeometry(0.06, 8, 6), K), x, 1.79, 0.24),
-        ]),
-        place(
-          paintGeometry(new TorusGeometry(0.13, 0.03, 5, 14, Math.PI), K),
-          0,
-          1.62,
-          0.11,
-          0,
-          1,
-          0,
-          Math.PI,
-        ),
-      ],
-    );
-
-    for (const [i, x] of [
-      [0, -0.36],
-      [1, 0.36],
-    ]) {
-      addPart(
-        o,
-        "bacak" + i,
-        [x, 0.65, 0],
-        [cylinder(0.08, 0.08, 0.6, W, x, 0.36, 0, 8), box(0.34, 0.15, 0.56, "#c04a2a", x, 0.07, 0.08)],
-      );
-    }
-
-    addPart(
-      o,
-      "kol0",
-      [-1.12, 1.75, 0],
-      [
-        cylinder(0.07, 0.07, 0.6, W, -1.22, 1.46, 0.05, 8),
-        place(paintGeometry(new SphereGeometry(0.17, 12, 8), C), -1.22, 1.12, 0.05),
-      ],
-    );
-
-    addPart(
-      o,
-      "kol1",
-      [1.12, 1.75, 0],
-      [
-        cylinder(0.07, 0.07, 0.6, W, 1.22, 1.46, 0.05, 8),
-        place(paintGeometry(new SphereGeometry(0.17, 12, 8), C), 1.22, 1.12, 0.05),
-        box(0.62, 0.42, 0.03, "#fffaf0", 1.28, 0.96, 0.24, 0, -0.2, 0.12),
-        box(0.4, 0.04, 0.02, K, 1.27, 1.04, 0.27, 0, -0.2, 0.12),
-        box(0.3, 0.04, 0.02, K, 1.27, 0.93, 0.28, 0, -0.2, 0.12),
-      ],
-    );
-
-    return o;
-  },
-  // "okyanus burger" mix cover: a burning red-eyed car, with the burger on its roof
-  araba() {
-    const o = {
-      parts: [],
-      h: 2.7,
-      s: 1.12,
-    };
-
-    const K = "#1a1012";
-    const R = "#a3121a";
-    const hot = "#ff6a2a";
-
-    const g = [
-      box(1.9, 0.5, 3.0, K, 0, 0.62, 0),
-      box(1.7, 0.18, 1.0, R, 0, 0.93, 0.95, 0, 0.14),
-      box(1.86, 0.12, 3.04, R, 0, 0.45, 0),
-      box(1.5, 0.5, 1.4, K, 0, 1.08, -0.35),
-      box(1.38, 0.4, 0.05, "#3a4a5c", 0, 1.1, 0.38, 0, -0.5),
-      box(1.54, 0.3, 0.9, "#2c3a4a", 0, 1.13, -0.35),
-      box(2.0, 0.08, 0.4, R, 0, 1.3, -1.5),
-      box(0.1, 0.4, 0.2, K, -0.7, 1.08, -1.45),
-      box(0.1, 0.4, 0.2, K, 0.7, 1.08, -1.45),
-      box(1.2, 0.28, 0.06, "#2a2224", 0, 0.55, 1.51),
-    ];
-
-    for (let i = 0; i < 6; i++) {
-      g.push(box(0.04, 0.24, 0.03, "#6a5a5c", -0.5 + i * 0.2, 0.55, 1.55));
-    }
-
-    for (let i = 0; i < 9; i++) {
-      g.push(
-        place(
-          paintGeometry(new ConeGeometry(0.07, 0.17, 4), "#f2ead8"),
-          -0.52 + i * 0.13,
-          i % 2 ? 0.44 : 0.66,
-          1.58,
-          0,
-          1,
-          i % 2 ? 0 : Math.PI,
-        ),
-      );
-    }
-
-    addPart(o, "govde", [0, 0.5, 0], g);
-
-    addPart(
-      o,
-      "isik",
-      [0, 0.5, 0],
-      [
-        box(0.44, 0.14, 0.06, "#ff3a20", -0.66, 0.8, 1.5, 0, 0, -0.3),
-        box(0.44, 0.14, 0.06, "#ff3a20", 0.66, 0.8, 1.5, 0, 0, 0.3),
-        box(1.92, 0.05, 2.6, hot, 0, 0.3, 0),
-        box(1.4, 0.07, 0.04, "#ff3a20", 0, 0.8, -1.52),
-      ],
-      1,
-    );
-
-    addPart(
-      o,
-      "alev",
-      [0, 0.6, -1.5],
-      [-0.5, 0.5, -0.2, 0.25].flatMap((x, i) => [
-        place(
-          paintGeometry(
-            new ConeGeometry(0.2 - (i > 1) * 0.06, 0.9 + (i % 2) * 0.3, 7),
-            i > 1 ? "#ffd24a" : hot,
-          ),
-          x,
-          0.55,
-          -1.95,
-          0,
-          1,
-          -Math.PI / 2,
-        ),
-      ]),
-      1,
-    );
-
-    addPart(
-      o,
-      "burger",
-      [0, 1.4, -0.35],
-      [
-        place(
-          paintGeometry(new SphereGeometry(0.62, 20, 10, 0, TAU, 0, Math.PI / 2), "#e0953c"),
-          0,
-          1.85,
-          -0.35,
-          0,
-          [1, 0.8, 1],
-        ),
-        place(paintGeometry(new CylinderGeometry(0.66, 0.66, 0.1, 20), "#5fb03a"), 0, 1.8, -0.35),
-        place(paintGeometry(new CylinderGeometry(0.6, 0.6, 0.15, 20), "#6b3518"), 0, 1.68, -0.35),
-        box(0.96, 0.04, 0.96, "#ffc83a", 0, 1.77, -0.35, 0.78),
-        place(paintGeometry(new CylinderGeometry(0.62, 0.54, 0.16, 20), "#e0953c"), 0, 1.52, -0.35),
-        ...[0, 1, 2, 3, 4, 5, 6].map((i) =>
-          place(
-            paintGeometry(new SphereGeometry(0.04, 6, 4), "#fff2d0"),
-            Math.sin(i * 2.4) * 0.12 * (i % 4),
-            2.3 - (i % 4) * 0.045,
-            -0.35 + Math.cos(i * 2.4) * 0.12 * (i % 4),
-          ),
-        ),
-      ],
-    );
-
-    for (const [i, x, z] of [
-      [0, -0.95, 1.0],
-      [1, 0.95, 1.0],
-      [2, -0.95, -1.0],
-      [3, 0.95, -1.0],
-    ]) {
-      const q = [
-        place(
-          paintGeometry(new CylinderGeometry(0.4, 0.4, 0.3, 18), "#141214"),
-          x,
-          0.4,
-          z,
-          0,
-          1,
-          0,
-          Math.PI / 2,
-        ),
-        place(
-          paintGeometry(new CylinderGeometry(0.22, 0.22, 0.33, 10), "#c9c2c4"),
-          x,
-          0.4,
-          z,
-          0,
-          1,
-          0,
-          Math.PI / 2,
-        ),
-      ];
-      for (let a = 0; a < 3; a++) {
-        q.push(place(paintGeometry(new BoxGeometry(0.35, 0.36, 0.05), R), x, 0.4, z, 0, 1, a * 1.047));
-      }
-      addPart(o, "tek" + i, [x, 0.4, z], q);
-    }
-
-    return o;
-  },
   ajan() {
     const o = {
       parts: [],
@@ -705,7 +177,7 @@ export function createCreatures(scene) {
   const createCreature = (u) => {
     const L =
       u.kind === "b" || u.kind === "j"
-        ? BOSSES[u.tier]?.k || "yuttum"
+        ? "boss"
         : ["", "ajan", "ikiz", "tablo"][Math.floor(u.tier / 10)] || "ajan";
 
     const o = {
@@ -728,7 +200,9 @@ export function createCreatures(scene) {
       big: u.big,
     };
 
-    if (L === "ikiz") {
+    if (L === "boss") {
+      o.boss = createBoss(scene, BOSSES[u.tier]?.k, u);
+    } else if (L === "ikiz") {
       o.rig = createRig(scene, "ikiz");
       o.f = {
         P: Float32Array.from(REST_POSE),
@@ -802,6 +276,7 @@ export function createCreatures(scene) {
     if (o.rig) {
       disposeRig(o.rig);
     }
+    o.boss?.dispose();
     o.tx?.dispose();
     o.mats?.forEach((m) => m.dispose());
     creatures.delete(o.id);
@@ -850,6 +325,11 @@ export function createCreatures(scene) {
       o.mats[0].emissive.setRGB(o.flash * 0.7, o.flash * 0.4, o.flash * 0.3);
     }
 
+    if (o.boss) {
+      o.boss.draw(u, dt, { yaw: o.yaw, walk: o.w, flash: o.flash, size: pop * (1 - die), stun: st_ });
+      return;
+    }
+
     if (o.L === "ikiz") {
       const f = o.f;
       const V = f.P;
@@ -882,7 +362,7 @@ export function createCreatures(scene) {
     }
 
     const G = o.G;
-    const sc = (G ? G.s * (u.kind === "b" ? 1.32 : u.kind === "j" ? 0.92 : 1) : 1) * pop * (1 - die);
+    const sc = (G ? G.s : 1) * pop * (1 - die);
 
     if (o.L === "tablo") {
       const sq = 1 + Math.sin(o.t * 6) * 0.04;
@@ -890,7 +370,7 @@ export function createCreatures(scene) {
       R.scale.set(sc * sq, sc * (2 - sq), sc);
       R.rotation.set(
         -0.25 + a * 0.6,
-        Math.max(-0.7, Math.min(0.7, Math.sin(o.yaw) * 0.6)),
+        VIEW.yaw + Math.max(-0.7, Math.min(0.7, Math.sin(o.yaw - VIEW.yaw) * 0.6)),
         Math.sin(o.t * 9) * 0.16 * o.w + st_ + die * 1.4,
         "YXZ",
       );
@@ -899,81 +379,21 @@ export function createCreatures(scene) {
 
     R.position.set(
       u.x + Math.sin(o.yaw) * a * 0.35,
-      u.y +
-        (o.L === "ajan"
-          ? 0.12 + Math.sin(o.t * 3.1) * 0.08
-          : hop * (o.L === "neon" || o.L === "araba" ? 0.05 : 0.22)) -
-        die * 0.6,
+      u.y + (o.L === "ajan" ? 0.12 + Math.sin(o.t * 3.1) * 0.08 : hop * 0.22) - die * 0.6,
       u.z + Math.cos(o.yaw) * a * 0.35,
     );
 
     R.scale.set(sc, sc * (1 + Math.sin(o.t * 2.2) * 0.015), sc);
 
-    R.rotation.set(
-      o.L === "ajan"
-        ? 0.2 * o.w + a * 0.5
-        : o.L === "kaset" || o.L === "plak"
-          ? a * 0.35
-          : o.L === "araba"
-            ? a * -0.22 - (o.slam < 1 ? 0.5 * Math.sin(o.slam * Math.PI) : 0)
-            : 0,
-      o.yaw,
-      st_ + (o.L === "kaset" ? Math.sin(o.t * 9) * 0.09 * o.w + Math.sin(o.t * 2.6) * 0.03 : 0),
-      "YXZ",
-    );
+    R.rotation.set(o.L === "ajan" ? 0.2 * o.w + a * 0.5 : 0, o.yaw, st_, "YXZ");
 
     const P = o.P;
     const s = Math.sin(o.t * 9) * o.w;
-
-    if (P.ust) {
-      const j =
-        0.16 + Math.sin(o.t * 1.7) * 0.06 + a * 0.55 + (o.slam < 1 ? 0.7 * Math.sin(o.slam * Math.PI) : 0);
-      P.ust.rotation.x = -j;
-      P.alt.rotation.x = j * 0.25;
-      P.para.rotation.y = Math.sin(o.t * 2) * 0.4;
-    }
-
-    if (P.disk) {
-      P.disk.rotation.z -= dt * (1.2 + a * 22 + o.w * 4);
-      P.yuz.rotation.z = Math.sin(o.t * 2.1) * 0.12;
-    }
-
-    if (P.tek0) {
-      for (let i = 0; i < 4; i++) {
-        P["tek" + i].rotation.x += dt * (o.w * 11 + a * 26);
-      }
-      P.alev.scale.set(1, 1, 0.7 + Math.abs(Math.sin(o.t * 21)) * 0.4 + o.w * 0.5 + a);
-      P.burger.position.y = 1.4 + Math.abs(Math.sin(o.t * 5)) * 0.05 + a * 0.2;
-      P.burger.rotation.z = Math.sin(o.t * 3.3) * 0.05;
-    }
-
-    if (P.mak0) {
-      P.mak0.rotation.z -= dt * (2 + a * 14);
-      P.mak1.rotation.z -= dt * (2 + a * 14);
-    }
 
     if (P.kol0) {
       const L0 = o.n % 2;
       P.kol0.rotation.x = -s * 0.5 - (L0 ? a * 1.9 : 0);
       P.kol1.rotation.x = s * 0.5 - (L0 ? 0 : a * 1.9);
-      if (P.koli0) {
-        P.koli0.rotation.x = P.kol0.rotation.x;
-        P.koli1.rotation.x = P.kol1.rotation.x;
-      }
-    }
-
-    if (P.bacak0) {
-      P.bacak0.rotation.x = s * 0.6;
-      P.bacak1.rotation.x = -s * 0.6;
-      if (P.bacaki0) {
-        P.bacaki0.rotation.x = s * 0.6;
-        P.bacaki1.rotation.x = -s * 0.6;
-      }
-    }
-
-    if (P.kafa) {
-      P.kafa.rotation.y = Math.sin(o.t * 1.1) * 0.3;
-      P.vizor.rotation.y = P.kafa.rotation.y;
     }
   };
 
